@@ -14,8 +14,8 @@
   "dependencies": {
     "@apnaspace/config": "workspace:*",
     "@apnaspace/database": "workspace:*",
-    "@apnaspace/validation": "workspace:*",
     "@apnaspace/types": "workspace:*",
+    "@apnaspace/validation": "workspace:*",
     "@nestjs/common": "^11.0.11",
     "@nestjs/core": "^11.0.11",
     "@prisma/client": "^6.5.0",
