@@ -1,0 +1,1792 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum RoleCode {
+  PLATFORM_SUPER_ADMIN
+  PG_OWNER
+  PG_MANAGER
+  PG_STAFF
+  RESIDENT
+}
+
+enum DomainVerificationStatus {
+  PENDING
+  VERIFIED
+  FAILED
+}
+
+enum SslStatus {
+  PENDING
+  ACTIVE
+  FAILED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  UNSPECIFIED
+}
+
+enum RoomKind {
+  SINGLE
+  DOUBLE
+  TRIPLE
+  FOUR_BED
+  CUSTOM
+}
+
+enum StructureStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum RoomStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+  BLOCKED
+}
+
+enum BedStatus {
+  AVAILABLE
+  OCCUPIED
+  RESERVED
+  MAINTENANCE
+  BLOCKED
+}
+
+enum ResidentLifecycleStatus {
+  INVITED
+  OTP_VERIFIED
+  PROFILE_PENDING
+  KYC_PENDING
+  KYC_VERIFIED
+  BED_ALLOCATED
+  AGREEMENT_PENDING
+  PAYMENT_PENDING
+  READY_FOR_CHECKIN
+  CHECKED_IN
+  ACTIVE
+  CHECKOUT_REQUESTED
+  CHECKED_OUT
+  ARCHIVED
+}
+
+enum StayStatus {
+  DRAFT
+  ONBOARDING
+  CHECKED_IN
+  ACTIVE
+  CHECKOUT_REQUESTED
+  CHECKED_OUT
+  CANCELLED
+}
+
+enum KycStatus {
+  PENDING
+  IN_PROGRESS
+  VERIFIED
+  FAILED
+  EXPIRED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentStatus {
+  CREATED
+  INITIATED
+  PENDING
+  SUCCESS
+  FAILED
+  EXPIRED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentMethod {
+  ONLINE
+  UPI
+  CASH
+  BANK_TRANSFER
+  OTHER
+}
+
+enum PaymentProvider {
+  STUB
+  RAZORPAY
+  CASHFREE
+  MANUAL
+}
+
+enum RefundStatus {
+  REQUESTED
+  PENDING
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
+enum WebhookEventType {
+  PAYMENT_SUCCESS
+  PAYMENT_FAILED
+  PAYMENT_EXPIRED
+  REFUND_SUCCESS
+  REFUND_FAILED
+}
+
+enum ComplaintStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum CheckoutRequestStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  CHANGES_REQUESTED
+  SETTLED
+  COMPLETED
+}
+
+enum AgreementStatus {
+  DRAFT
+  SENT
+  SIGNED
+  DECLINED
+  EXPIRED
+}
+
+enum NotificationChannel {
+  WHATSAPP
+  SMS
+  EMAIL
+  IN_APP
+  PUSH
+}
+
+enum NotificationStatus {
+  PENDING
+  QUEUED
+  SENDING
+  SENT
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+enum DocumentVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum TenantVisibility {
+  PUBLIC
+  UNLISTED
+  SUSPENDED
+}
+
+model User {
+  id                    String     @id @default(uuid())
+  mobile                String     @unique
+  email                 String?    @unique
+  passwordHash          String?    @map("password_hash")
+  status                UserStatus @default(ACTIVE)
+  isPlatformSuperAdmin  Boolean    @default(false) @map("is_platform_super_admin")
+  createdAt             DateTime   @default(now()) @map("created_at")
+  updatedAt             DateTime   @updatedAt @map("updated_at")
+
+  userRoles     UserRole[]
+  memberships   TenantMembership[]
+  residents     Resident[]
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+  assignedComplaints Complaint[] @relation("ComplaintAssignee")
+  complaintComments  ComplaintComment[]
+  createdPayments    Payment[]  @relation("PaymentCreatedBy")
+  createdRefunds     Refund[]   @relation("RefundCreatedBy")
+  createdReceipts    Receipt[]  @relation("ReceiptCreatedBy")
+  operatedCheckIns   CheckInEvent[]  @relation("CheckInOperator")
+  operatedCheckOuts  CheckOutEvent[] @relation("CheckOutOperator")
+  createdCheckoutRequests  CheckoutRequest[] @relation("CheckoutRequestCreator")
+  approvedCheckoutRequests CheckoutRequest[] @relation("CheckoutRequestApprover")
+  rejectedCheckoutRequests CheckoutRequest[] @relation("CheckoutRequestRejector")
+  completedCheckoutRequests CheckoutRequest[] @relation("CheckoutRequestCompleter")
+
+  @@map("users")
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  code        RoleCode @unique
+  name        String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  permissions RolePermission[]
+  userRoles   UserRole[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  id       String  @id @default(uuid())
+  userId   String  @map("user_id")
+  roleId   String  @map("role_id")
+  tenantId String? @map("tenant_id")
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId, tenantId])
+  @@index([tenantId])
+  @@map("user_roles")
+}
+
+model TenantMembership {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  userId    String   @map("user_id")
+  role      RoleCode
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@index([userId])
+  @@map("tenant_memberships")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  tenantId  String?   @map("tenant_id")
+  tokenHash String    @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  userAgent String?   @map("user_agent")
+  ip        String?
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
+}
+
+model Tenant {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  name      String
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  domains          TenantDomain[]
+  branding         TenantBranding?
+  settings         TenantSettings?
+  features         TenantFeature[]
+  memberships      TenantMembership[]
+  userRoles        UserRole[]
+  properties       Property[]
+  residents        Resident[]
+  stays            Stay[]
+  invoices         Invoice[]
+  payments         Payment[]
+  complaints       Complaint[]
+  notices          Notice[]
+  auditLogs        AuditLog[]
+  refreshTokens    RefreshToken[]
+  documents        Document[]
+  documentTemplates DocumentTemplate[]
+  agreements       Agreement[]
+  rentPlans        RentPlan[]
+  allocations      Allocation[]
+  checkoutRequests CheckoutRequest[]
+  deposits         Deposit[]
+  kycRecords       ResidentKyc[]
+  notificationLogs NotificationLog[]
+  notificationTemplates NotificationTemplate[]
+  maintenanceRequests MaintenanceRequest[]
+  visitors         Visitor[]
+  leaveRequests    LeaveRequest[]
+  mealPlans        MealPlan[]
+  menus            Menu[]
+  mealAttendance   MealAttendance[]
+  messCharges      MessCharge[]
+  inventoryItems   InventoryItem[]
+  publicListings   PublicListing[]
+  enquiries        Enquiry[]
+  amenities        Amenity[]
+  roomTypes        RoomType[]
+  idempotencyKeys  IdempotencyKey[]
+  receipts         Receipt[]
+  refunds          Refund[]
+  paymentTransactions PaymentTransaction[]
+  invoiceItems     InvoiceItem[]
+  residentProfiles ResidentProfile[]
+  residentDocuments ResidentDocument[]
+  residentAddresses ResidentAddress[]
+  emergencyContacts EmergencyContact[]
+  checkInEvents    CheckInEvent[]
+  checkOutEvents   CheckOutEvent[]
+  complaintComments ComplaintComment[]
+  noticeTargets    NoticeTarget[]
+  inventoryTransactions InventoryTransaction[]
+  notificationJobs NotificationJob[]
+  buildings        Building[]
+  floors           Floor[]
+  rooms            Room[]
+  beds             Bed[]
+  invoiceSequences TenantInvoiceSequence[]
+  receiptSequences TenantReceiptSequence[]
+  finalSettlements FinalSettlement[]
+  notifications    Notification[]
+  notificationSettings TenantNotificationSettings?
+  publicProfile    TenantPublicProfile?
+  subscriptions    Subscription[]
+  subscriptionInvoices SubscriptionInvoice[]
+  subscriptionPayments SubscriptionPayment[]
+
+  @@map("tenants")
+}
+
+model TenantDomain {
+  id                 String                     @id @default(uuid())
+  tenantId           String                     @map("tenant_id")
+  domain             String                     @unique
+  isPrimary          Boolean                    @default(false) @map("is_primary")
+  verificationStatus DomainVerificationStatus   @default(PENDING) @map("verification_status")
+  sslStatus          SslStatus                  @default(PENDING) @map("ssl_status")
+  createdAt          DateTime                   @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("tenant_domains")
+}
+
+model TenantBranding {
+  id             String  @id @default(uuid())
+  tenantId       String  @unique @map("tenant_id")
+  displayName    String  @map("display_name")
+  tagline        String?
+  logoUrl        String? @map("logo_url")
+  faviconUrl     String? @map("favicon_url")
+  primaryColor   String? @map("primary_color")
+  secondaryColor String? @map("secondary_color")
+  typography     String?
+  phone          String?
+  email          String?
+  address        String?
+  socialLinks    Json?   @map("social_links")
+  heroImages     Json?   @map("hero_images")
+  gallery        Json?
+  showPoweredBy  Boolean @default(true) @map("show_powered_by")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_branding")
+}
+
+model TenantSettings {
+  id                           String  @id @default(uuid())
+  tenantId                     String  @unique @map("tenant_id")
+  timezone                     String  @default("Asia/Kolkata")
+  currency                     String  @default("INR")
+  billingDay                   Int     @default(1) @map("billing_day")
+  kycMandatory                 Boolean @default(true) @map("kyc_mandatory")
+  agreementMandatory           Boolean @default(true) @map("agreement_mandatory")
+  paymentMandatoryBeforeCheckin Boolean @default(true) @map("payment_mandatory_before_checkin")
+  lateFeePaise                 Int     @default(0) @map("late_fee_paise")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_settings")
+}
+
+model TenantFeature {
+  id        String  @id @default(uuid())
+  tenantId  String  @map("tenant_id")
+  key       String
+  enabled   Boolean @default(false)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, key])
+  @@map("tenant_features")
+}
+
+model Property {
+  id           String          @id @default(uuid())
+  tenantId     String          @map("tenant_id")
+  name         String
+  displayName  String?         @map("display_name")
+  slug         String
+  address      String?
+  city         String?
+  state        String?
+  pincode      String?
+  latitude     Float?
+  longitude    Float?
+  description  String?
+  contactPhone String?         @map("contact_phone")
+  contactEmail String?         @map("contact_email")
+  genderPolicy String?         @map("gender_policy")
+  status       StructureStatus @default(ACTIVE)
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  buildings Building[]
+  amenities PropertyAmenity[]
+  stays     Stay[]
+  listings  PublicListing[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, status])
+  @@map("properties")
+}
+
+model Building {
+  id             String          @id @default(uuid())
+  tenantId       String          @map("tenant_id")
+  propertyId     String          @map("property_id")
+  name           String
+  code           String?
+  numberOfFloors Int?            @map("number_of_floors")
+  status         StructureStatus @default(ACTIVE)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  floors   Floor[]
+
+  @@unique([tenantId, propertyId, code])
+  @@index([tenantId])
+  @@index([propertyId])
+  @@map("buildings")
+}
+
+model Floor {
+  id           String          @id @default(uuid())
+  tenantId     String          @map("tenant_id")
+  buildingId   String          @map("building_id")
+  name         String
+  number       Int
+  displayOrder Int             @default(0) @map("display_order")
+  status       StructureStatus @default(ACTIVE)
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  rooms    Room[]
+  notices  NoticeTarget[]
+
+  @@unique([tenantId, buildingId, number])
+  @@index([tenantId])
+  @@index([buildingId])
+  @@map("floors")
+}
+
+model RoomType {
+  id       String   @id @default(uuid())
+  tenantId String   @map("tenant_id")
+  name     String
+  kind     RoomKind
+  capacity Int
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  rooms  Room[]
+
+  @@index([tenantId])
+  @@map("room_types")
+}
+
+model Room {
+  id                  String     @id @default(uuid())
+  tenantId            String     @map("tenant_id")
+  floorId             String     @map("floor_id")
+  roomTypeId          String?    @map("room_type_id")
+  number              String
+  roomKind            RoomKind   @default(CUSTOM) @map("room_kind")
+  capacity            Int        @default(1)
+  monthlyRentPaise    Int        @default(0) @map("monthly_rent_paise")
+  securityDepositPaise Int       @default(0) @map("security_deposit_paise")
+  description         String?
+  status              RoomStatus @default(ACTIVE)
+  createdAt           DateTime   @default(now()) @map("created_at")
+  updatedAt           DateTime   @updatedAt @map("updated_at")
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  floor    Floor     @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  roomType RoomType? @relation(fields: [roomTypeId], references: [id])
+  beds     Bed[]
+  inventory InventoryItem[]
+  notices  NoticeTarget[]
+
+  @@unique([tenantId, floorId, number])
+  @@index([tenantId, status])
+  @@map("rooms")
+}
+
+model Bed {
+  id        String    @id @default(uuid())
+  tenantId  String    @map("tenant_id")
+  roomId    String    @map("room_id")
+  label     String
+  bedNumber String?   @map("bed_number")
+  status    BedStatus @default(AVAILABLE)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  room        Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  allocations Allocation[]
+  stays       Stay[]
+
+  @@unique([tenantId, roomId, label])
+  @@index([tenantId, status])
+  @@map("beds")
+}
+
+model Amenity {
+  id       String @id @default(uuid())
+  tenantId String @map("tenant_id")
+  name     String
+  code     String
+
+  tenant     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  properties PropertyAmenity[]
+
+  @@unique([tenantId, code])
+  @@map("amenities")
+}
+
+model PropertyAmenity {
+  propertyId String @map("property_id")
+  amenityId  String @map("amenity_id")
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  amenity  Amenity  @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@id([propertyId, amenityId])
+  @@map("property_amenities")
+}
+
+model Resident {
+  id               String                   @id @default(uuid())
+  tenantId         String                   @map("tenant_id")
+  userId           String?                  @map("user_id")
+  mobile           String
+  lifecycleStatus  ResidentLifecycleStatus  @default(INVITED) @map("lifecycle_status")
+  expectedCheckIn  DateTime?                @map("expected_check_in")
+  createdAt        DateTime                 @default(now()) @map("created_at")
+  updatedAt        DateTime                 @updatedAt @map("updated_at")
+
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user      User?             @relation(fields: [userId], references: [id])
+  profile   ResidentProfile?
+  addresses ResidentAddress[]
+  emergencyContacts EmergencyContact[]
+  documents ResidentDocument[]
+  kyc       ResidentKyc[]
+  stays     Stay[]
+  complaints Complaint[]
+  checkoutRequests CheckoutRequest[]
+  leaveRequests LeaveRequest[]
+  mealAttendance MealAttendance[]
+  payments  Payment[]
+  receipts  Receipt[]
+  notifications Notification[]
+
+  @@unique([tenantId, mobile])
+  @@index([tenantId, lifecycleStatus])
+  @@index([userId])
+  @@map("residents")
+}
+
+model ResidentProfile {
+  id         String    @id @default(uuid())
+  tenantId   String    @map("tenant_id")
+  residentId String    @unique @map("resident_id")
+  fullName   String?   @map("full_name")
+  photoKey   String?   @map("photo_key")
+  dateOfBirth DateTime? @map("date_of_birth")
+  gender     Gender    @default(UNSPECIFIED)
+  email      String?
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("resident_profiles")
+}
+
+model ResidentAddress {
+  id         String  @id @default(uuid())
+  tenantId   String  @map("tenant_id")
+  residentId String  @map("resident_id")
+  kind       String
+  line1      String
+  line2      String?
+  city       String?
+  state      String?
+  pincode    String?
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, residentId])
+  @@map("resident_addresses")
+}
+
+model EmergencyContact {
+  id           String  @id @default(uuid())
+  tenantId     String  @map("tenant_id")
+  residentId   String  @map("resident_id")
+  name         String
+  phone        String
+  relationship String
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, residentId])
+  @@map("emergency_contacts")
+}
+
+model ResidentDocument {
+  id         String @id @default(uuid())
+  tenantId   String @map("tenant_id")
+  residentId String @map("resident_id")
+  kind       String
+  storageKey String @map("storage_key")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, residentId])
+  @@map("resident_documents")
+}
+
+model ResidentKyc {
+  id                   String    @id @default(uuid())
+  tenantId             String    @map("tenant_id")
+  residentId           String    @map("resident_id")
+  provider             String
+  providerReferenceId  String?   @map("provider_reference_id")
+  status               KycStatus @default(PENDING)
+  verifiedAt           DateTime? @map("verified_at")
+  failureReason        String?   @map("failure_reason")
+  consentGivenAt       DateTime? @map("consent_given_at")
+  consentVersion       String?   @map("consent_version")
+  consentIp            String?   @map("consent_ip")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, residentId])
+  @@index([providerReferenceId])
+  @@map("resident_kyc")
+}
+
+model RentPlan {
+  id           String   @id @default(uuid())
+  tenantId     String   @map("tenant_id")
+  name         String
+  rentPaise    Int      @map("rent_paise")
+  depositPaise Int      @map("deposit_paise")
+  cycle        String   @default("MONTHLY")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stays  Stay[]
+
+  @@index([tenantId])
+  @@map("rent_plans")
+}
+
+model Stay {
+  id              String     @id @default(uuid())
+  tenantId        String     @map("tenant_id")
+  residentId      String     @map("resident_id")
+  propertyId      String     @map("property_id")
+  bedId           String?    @map("bed_id")
+  rentPlanId      String?    @map("rent_plan_id")
+  status          StayStatus @default(ONBOARDING)
+  checkInDate     DateTime?  @map("check_in_date")
+  expectedCheckout DateTime? @map("expected_checkout")
+  actualCheckout  DateTime?  @map("actual_checkout")
+  rentPaise       Int        @map("rent_paise")
+  depositPaise    Int        @map("deposit_paise")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resident   Resident    @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  property   Property    @relation(fields: [propertyId], references: [id])
+  bed        Bed?        @relation(fields: [bedId], references: [id])
+  rentPlan   RentPlan?   @relation(fields: [rentPlanId], references: [id])
+  allocations Allocation[]
+  invoices    Invoice[]
+  deposits    Deposit[]
+  agreements  Agreement[]
+  checkoutRequests CheckoutRequest[]
+  checkIns    CheckInEvent[]
+  checkOuts   CheckOutEvent[]
+  finalSettlement FinalSettlement?
+
+  @@index([tenantId, status])
+  @@index([tenantId, residentId])
+  @@index([tenantId, expectedCheckout])
+  @@index([tenantId, bedId, status])
+  @@map("stays")
+}
+
+model Allocation {
+  id        String    @id @default(uuid())
+  tenantId  String    @map("tenant_id")
+  stayId    String    @map("stay_id")
+  bedId     String    @map("bed_id")
+  startsAt  DateTime  @map("starts_at")
+  endsAt    DateTime? @map("ends_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stay   Stay   @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  bed    Bed    @relation(fields: [bedId], references: [id])
+
+  @@index([tenantId])
+  @@index([bedId, endsAt])
+  @@map("allocations")
+}
+
+model CheckInEvent {
+  id           String    @id @default(uuid())
+  tenantId     String    @map("tenant_id")
+  stayId       String    @map("stay_id")
+  occurredAt   DateTime  @default(now()) @map("occurred_at")
+  notes        String?
+  operatorId   String?   @map("operator_id")
+  operatorRole RoleCode? @map("operator_role")
+
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stay     Stay   @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  operator User?  @relation("CheckInOperator", fields: [operatorId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([stayId, occurredAt])
+  @@map("check_in_events")
+}
+
+model CheckOutEvent {
+  id           String    @id @default(uuid())
+  tenantId     String    @map("tenant_id")
+  stayId       String    @map("stay_id")
+  occurredAt   DateTime  @default(now()) @map("occurred_at")
+  notes        String?
+  operatorId   String?   @map("operator_id")
+  operatorRole RoleCode? @map("operator_role")
+
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stay     Stay   @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  operator User?  @relation("CheckOutOperator", fields: [operatorId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([stayId, occurredAt])
+  @@map("check_out_events")
+}
+
+model CheckoutRequest {
+  id                  String                 @id @default(uuid())
+  tenantId            String                 @map("tenant_id")
+  residentId          String                 @map("resident_id")
+  stayId              String                 @map("stay_id")
+  requestedDate       DateTime               @map("requested_date")
+  expectedCheckoutDate DateTime              @map("expected_checkout_date")
+  reason              String?
+  comment             String?
+  status              CheckoutRequestStatus  @default(REQUESTED)
+  createdById         String?                @map("created_by_id")
+  createdByRole       RoleCode?              @map("created_by_role")
+  approvedById        String?                @map("approved_by_id")
+  approvedAt          DateTime?              @map("approved_at")
+  rejectedById        String?                @map("rejected_by_id")
+  rejectedAt          DateTime?              @map("rejected_at")
+  rejectReason        String?                @map("reject_reason")
+  completedById       String?                @map("completed_by_id")
+  completedAt         DateTime?              @map("completed_at")
+  settlementId        String?                @unique(map: "idx_checkout_requests_settlement_id")
+  createdAt           DateTime               @default(now()) @map("created_at")
+  updatedAt           DateTime               @updatedAt @map("updated_at")
+
+  tenant     Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resident   Resident         @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  stay       Stay             @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  createdBy  User?            @relation("CheckoutRequestCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy User?            @relation("CheckoutRequestApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  rejectedBy User?            @relation("CheckoutRequestRejector", fields: [rejectedById], references: [id], onDelete: SetNull)
+  completedBy User?           @relation("CheckoutRequestCompleter", fields: [completedById], references: [id], onDelete: SetNull)
+  settlement FinalSettlement? @relation(fields: [settlementId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status])
+  @@index([tenantId, expectedCheckoutDate])
+  @@index([tenantId, stayId, status])
+  @@map("checkout_requests")
+}
+
+model FinalSettlement {
+  id                        String   @id @default(uuid())
+  tenantId                  String   @map("tenant_id")
+  stayId                    String   @unique(map: "idx_final_settlements_stay_id") @map("stay_id")
+  checkoutRequestId         String?  @unique(map: "idx_final_settlements_checkout_request_id") @map("checkout_request_id")
+  totalRentDuePaise         Int      @default(0) @map("total_rent_due_paise")
+  totalOtherChargesPaise    Int      @default(0) @map("total_other_charges_paise")
+  totalInvoicePaise         Int      @default(0) @map("total_invoice_paise")
+  totalPaymentsPaise        Int      @default(0) @map("total_payments_paise")
+  depositAmountPaise        Int      @default(0) @map("deposit_amount_paise")
+  depositHeldPaise          Int      @default(0) @map("deposit_held_paise")
+  depositRefundablePaise    Int      @default(0) @map("deposit_refundable_paise")
+  depositRefundedPaise      Int      @default(0) @map("deposit_refunded_paise")
+  outstandingAmountPaise    Int      @default(0) @map("outstanding_amount_paise")
+  refundDueAmountPaise      Int      @default(0) @map("refund_due_amount_paise")
+  netPayableByResidentPaise Int      @default(0) @map("net_payable_by_resident_paise")
+  netRefundableToResidentPaise Int   @default(0) @map("net_refundable_to_resident_paise")
+  notes                     String?
+  metadata                  Json?
+  createdAt                 DateTime @default(now()) @map("created_at")
+  updatedAt                 DateTime @updatedAt @map("updated_at")
+
+  tenant          Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stay            Stay            @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  checkoutRequest CheckoutRequest? @relation(fields: [checkoutRequestId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt])
+  @@map("final_settlements")
+}
+
+model Deposit {
+  id           String   @id @default(uuid())
+  tenantId     String   @map("tenant_id")
+  stayId       String   @map("stay_id")
+  amountPaise  Int      @map("amount_paise")
+  heldPaise    Int      @map("held_paise")
+  refundedPaise Int     @default(0) @map("refunded_paise")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stay   Stay   @relation(fields: [stayId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("deposits")
+}
+
+model Invoice {
+  id              String        @id @default(uuid())
+  tenantId        String        @map("tenant_id")
+  stayId          String?       @map("stay_id")
+  number          String
+  status          InvoiceStatus @default(DRAFT)
+  periodStart     DateTime?     @map("period_start")
+  periodEnd       DateTime?     @map("period_end")
+  dueDate         DateTime?     @map("due_date")
+  totalPaise      Int           @map("total_paise")
+  paidPaise       Int           @default(0) @map("paid_paise")
+  idempotencyKey  String?       @map("idempotency_key")
+  issuedAt        DateTime?     @map("issued_at")
+  cancelledAt     DateTime?     @map("cancelled_at")
+  cancelReason    String?       @map("cancel_reason")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stay   Stay?         @relation(fields: [stayId], references: [id])
+  items  InvoiceItem[]
+  payments Payment[]
+  receipts Receipt[]
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, status])
+  @@index([tenantId, stayId])
+  @@map("invoices")
+}
+
+model TenantInvoiceSequence {
+  tenantId  String @id @map("tenant_id")
+  nextValue Int    @default(1) @map("next_value")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_invoice_sequences")
+}
+
+model InvoiceItem {
+  id          String @id @default(uuid())
+  tenantId    String @map("tenant_id")
+  invoiceId   String @map("invoice_id")
+  description String
+  amountPaise Int    @map("amount_paise")
+  kind        String
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, invoiceId])
+  @@map("invoice_items")
+}
+
+model Payment {
+  id                String        @id @default(uuid())
+  tenantId          String        @map("tenant_id")
+  invoiceId         String?       @map("invoice_id")
+  residentId        String?       @map("resident_id")
+  amountPaise       Int           @map("amount_paise")
+  status            PaymentStatus @default(CREATED)
+  method            PaymentMethod?
+  provider          PaymentProvider?
+  utr               String?
+  reference         String?
+  notes             String?
+  receivedAt        DateTime?     @map("received_at")
+  expiresAt         DateTime?     @map("expires_at")
+  providerPaymentId String?       @map("provider_payment_id")
+  providerOrderId   String?       @map("provider_order_id")
+  providerEventId   String?       @map("provider_event_id")
+  gatewayMetadata   Json?         @map("gateway_metadata")
+  createdById       String?       @map("created_by_id")
+  createdByRole     RoleCode?     @map("created_by_role")
+  idempotencyKey    String?       @unique(map: "idx_payments_idempotency_key")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  tenant       Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoice      Invoice?              @relation(fields: [invoiceId], references: [id])
+  resident     Resident?             @relation(fields: [residentId], references: [id])
+  createdBy    User?                 @relation("PaymentCreatedBy", fields: [createdById], references: [id])
+  transactions PaymentTransaction[]
+  refunds      Refund[]
+  receipts     Receipt[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, invoiceId])
+  @@index([tenantId, residentId])
+  @@index([providerPaymentId])
+  @@index([providerOrderId])
+  @@index([providerEventId])
+  @@map("payments")
+}
+
+model PaymentTransaction {
+  id                String              @id @default(uuid())
+  tenantId          String              @map("tenant_id")
+  paymentId         String              @map("payment_id")
+  provider          PaymentProvider
+  providerPaymentId String?             @unique(map: "idx_payment_transactions_provider_payment_id") @map("provider_payment_id")
+  providerOrderId   String?             @map("provider_order_id")
+  providerEventId   String?             @unique(map: "idx_payment_transactions_provider_event_id") @map("provider_event_id")
+  eventType         WebhookEventType?   @map("event_type")
+  status            PaymentStatus
+  amountPaise       Int?                @map("amount_paise")
+  rawPayloadHash    String?             @map("raw_payload_hash")
+  verified          Boolean             @default(false)
+  createdAt         DateTime            @default(now()) @map("created_at")
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([providerOrderId])
+  @@map("payment_transactions")
+}
+
+model Refund {
+  id                String       @id @default(uuid())
+  tenantId          String       @map("tenant_id")
+  paymentId         String       @map("payment_id")
+  amountPaise       Int          @map("amount_paise")
+  status            RefundStatus @default(REQUESTED)
+  reason            String?
+  providerRefundId  String?      @map("provider_refund_id")
+  createdById       String?      @map("created_by_id")
+  createdByRole     RoleCode?    @map("created_by_role")
+  processedAt       DateTime?    @map("processed_at")
+  failureReason     String?      @map("failure_reason")
+  notes             String?
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  tenant    Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  createdBy User?   @relation("RefundCreatedBy", fields: [createdById], references: [id])
+
+  @@index([tenantId, status])
+  @@index([providerRefundId])
+  @@map("refunds")
+}
+
+model TenantReceiptSequence {
+  tenantId  String @id @map("tenant_id")
+  nextValue Int    @default(1) @map("next_value")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_receipt_sequences")
+}
+
+model Receipt {
+  id           String         @id @default(uuid())
+  tenantId     String         @map("tenant_id")
+  invoiceId    String?        @map("invoice_id")
+  paymentId    String?        @map("payment_id")
+  residentId   String?        @map("resident_id")
+  propertyId   String?        @map("property_id")
+  number       String
+  amountPaise  Int            @map("amount_paise")
+  method       PaymentMethod?
+  paymentDate  DateTime       @map("payment_date")
+  status       String         @default("ISSUED")
+  storageKey   String?        @map("storage_key")
+  metadata     Json?
+  createdById  String?        @map("created_by_id")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoice    Invoice?   @relation(fields: [invoiceId], references: [id])
+  payment    Payment?   @relation(fields: [paymentId], references: [id])
+  resident   Resident?  @relation(fields: [residentId], references: [id])
+  property   Property?  @relation(fields: [propertyId], references: [id])
+  createdBy  User?      @relation("ReceiptCreatedBy", fields: [createdById], references: [id])
+
+  @@unique([tenantId, number])
+  @@index([tenantId, residentId])
+  @@index([tenantId, paymentDate])
+  @@map("receipts")
+}
+
+model Complaint {
+  id          String          @id @default(uuid())
+  tenantId    String          @map("tenant_id")
+  residentId  String          @map("resident_id")
+  category    String
+  title       String
+  description String
+  status      ComplaintStatus @default(OPEN)
+  assigneeId  String?         @map("assignee_id")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  tenant   Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resident Resident           @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  assignee User?              @relation("ComplaintAssignee", fields: [assigneeId], references: [id])
+  comments ComplaintComment[]
+
+  @@index([tenantId, status])
+  @@map("complaints")
+}
+
+model ComplaintComment {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  complaintId String   @map("complaint_id")
+  userId      String?  @map("user_id")
+  body        String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  user      User?     @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, complaintId])
+  @@map("complaint_comments")
+}
+
+model MaintenanceRequest {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  title       String
+  description String
+  status      String   @default("OPEN")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("maintenance_requests")
+}
+
+model Notice {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  title     String
+  body      String
+  category  String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant  Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  targets NoticeTarget[]
+
+  @@index([tenantId])
+  @@map("notices")
+}
+
+model NoticeTarget {
+  id         String  @id @default(uuid())
+  tenantId   String  @map("tenant_id")
+  noticeId   String  @map("notice_id")
+  scope      String
+  floorId    String? @map("floor_id")
+  roomId     String? @map("room_id")
+  residentId String? @map("resident_id")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  notice Notice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  floor  Floor? @relation(fields: [floorId], references: [id])
+  room   Room?  @relation(fields: [roomId], references: [id])
+
+  @@index([tenantId, noticeId])
+  @@map("notice_targets")
+}
+
+model Visitor {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  name      String
+  phone     String?
+  visitedAt DateTime @map("visited_at")
+  notes     String?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("visitors")
+}
+
+model LeaveRequest {
+  id         String   @id @default(uuid())
+  tenantId   String   @map("tenant_id")
+  residentId String   @map("resident_id")
+  fromDate   DateTime @map("from_date")
+  toDate     DateTime @map("to_date")
+  reason     String?
+  status     String   @default("REQUESTED")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("leave_requests")
+}
+
+model MealPlan {
+  id       String @id @default(uuid())
+  tenantId String @map("tenant_id")
+  name     String
+  pricePaise Int  @map("price_paise")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  menus  Menu[]
+
+  @@index([tenantId])
+  @@map("meal_plans")
+}
+
+model Menu {
+  id         String   @id @default(uuid())
+  tenantId   String   @map("tenant_id")
+  mealPlanId String   @map("meal_plan_id")
+  dayOfWeek  Int      @map("day_of_week")
+  meal       String
+  items      String
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  mealPlan MealPlan @relation(fields: [mealPlanId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("menus")
+}
+
+model MealAttendance {
+  id         String   @id @default(uuid())
+  tenantId   String   @map("tenant_id")
+  residentId String   @map("resident_id")
+  date       DateTime
+  meal       String
+  present    Boolean  @default(true)
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, date])
+  @@map("meal_attendance")
+}
+
+model MessCharge {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  amountPaise Int      @map("amount_paise")
+  periodStart DateTime @map("period_start")
+  periodEnd   DateTime @map("period_end")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("mess_charges")
+}
+
+model InventoryItem {
+  id           String    @id @default(uuid())
+  tenantId     String    @map("tenant_id")
+  name         String
+  category     String
+  quantity     Int       @default(1)
+  condition    String?
+  roomId       String?   @map("room_id")
+  purchaseDate DateTime? @map("purchase_date")
+
+  tenant        Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  room          Room?                    @relation(fields: [roomId], references: [id])
+  transactions  InventoryTransaction[]
+
+  @@index([tenantId])
+  @@map("inventory_items")
+}
+
+model InventoryTransaction {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  itemId    String   @map("item_id")
+  kind      String
+  quantity  Int
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  item   InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("inventory_transactions")
+}
+
+model Document {
+  id         String             @id @default(uuid())
+  tenantId   String             @map("tenant_id")
+  kind       String
+  storageKey String             @map("storage_key")
+  visibility DocumentVisibility @default(PRIVATE)
+  createdAt  DateTime           @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("documents")
+}
+
+model DocumentTemplate {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  name      String
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  agreements Agreement[]
+
+  @@index([tenantId])
+  @@map("document_templates")
+}
+
+model Agreement {
+  id           String          @id @default(uuid())
+  tenantId     String          @map("tenant_id")
+  stayId       String          @map("stay_id")
+  templateId   String?         @map("template_id")
+  status       AgreementStatus @default(DRAFT)
+  provider     String?
+  providerRef  String?         @map("provider_ref")
+  storageKey   String?         @map("storage_key")
+  signedAt     DateTime?       @map("signed_at")
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stay     Stay              @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  template DocumentTemplate? @relation(fields: [templateId], references: [id])
+
+  @@index([tenantId])
+  @@map("agreements")
+}
+
+model NotificationTemplate {
+  id        String              @id @default(uuid())
+  tenantId  String              @map("tenant_id")
+  channel   NotificationChannel
+  key       String
+  body      String
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, channel, key])
+  @@map("notification_templates")
+}
+
+model NotificationJob {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  payload   Json
+  runAt     DateTime @map("run_at")
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@map("notification_jobs")
+}
+
+model NotificationLog {
+  id                String              @id @default(uuid())
+  tenantId          String              @map("tenant_id")
+  channel           NotificationChannel
+  recipient         String
+  templateKey       String              @map("template_key")
+  providerMessageId String?             @map("provider_message_id")
+  status            NotificationStatus  @default(QUEUED)
+  failureReason     String?             @map("failure_reason")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@map("notification_logs")
+}
+
+model Notification {
+  id                String              @id @default(uuid())
+  tenantId          String              @map("tenant_id")
+  residentId        String?             @map("resident_id")
+  type              String
+  channel           NotificationChannel
+  status            NotificationStatus  @default(PENDING)
+  provider          String
+  providerMessageId String?             @map("provider_message_id")
+  recipient         String
+  subject           String?
+  body              String
+  templateKey       String?             @map("template_key")
+  templateVars      Json?               @map("template_vars")
+  entityType        String?             @map("entity_type")
+  entityId          String?             @map("entity_id")
+  idempotencyKey    String?             @unique(map: "idx_notifications_idempotency_key") @map("idempotency_key")
+  retryCount        Int                 @default(0) @map("retry_count")
+  maxRetries        Int                 @default(3) @map("max_retries")
+  scheduledAt       DateTime?           @map("scheduled_at")
+  sentAt            DateTime?           @map("sent_at")
+  failedAt          DateTime?           @map("failed_at")
+  failureReason     String?             @map("failure_reason")
+  metadata          Json?
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resident Resident? @relation(fields: [residentId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, status])
+  @@index([tenantId, residentId])
+  @@index([tenantId, type])
+  @@index([tenantId, scheduledAt])
+  @@index([entityType, entityId])
+  @@map("notifications")
+}
+
+model TenantNotificationSettings {
+  id                     String   @id @default(uuid())
+  tenantId               String   @unique(map: "idx_tenant_notification_settings_tenant_id") @map("tenant_id")
+  whatsappEnabled        Boolean  @default(true) @map("whatsapp_enabled")
+  smsEnabled             Boolean  @default(false) @map("sms_enabled")
+  emailEnabled           Boolean  @default(false) @map("email_enabled")
+  invoiceReminders       Boolean  @default(true) @map("invoice_reminders")
+  paymentNotifications   Boolean  @default(true) @map("payment_notifications")
+  checkoutNotifications  Boolean  @default(true) @map("checkout_notifications")
+  welcomeMessages        Boolean  @default(true) @map("welcome_messages")
+  kycNotifications       Boolean  @default(true) @map("kyc_notifications")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_notification_settings")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  tenantId   String?  @map("tenant_id")
+  userId     String?  @map("user_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  metadata   Json?
+  ip         String?
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
+  user   User?   @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model PublicListing {
+  id          String  @id @default(uuid())
+  tenantId    String  @map("tenant_id")
+  propertyId  String  @map("property_id")
+  city        String
+  published   Boolean @default(false)
+  summary     String?
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([city, published])
+  @@map("public_listings")
+}
+
+model Enquiry {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  name      String
+  phone     String
+  message   String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("enquiries")
+}
+
+model IdempotencyKey {
+  id        String   @id @default(uuid())
+  tenantId  String?  @map("tenant_id")
+  key       String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("idempotency_keys")
+}
+
+model TenantPublicProfile {
+  id                 String           @id @default(uuid())
+  tenantId           String           @unique @map("tenant_id")
+  slug               String           @unique
+  name               String
+  shortDescription   String?          @map("short_description")
+  description        String?
+  visibility         TenantVisibility @default(PUBLIC)
+  customUrl          String?          @map("custom_url")
+  genderPolicy       String?          @map("gender_policy")
+  foodIncluded       Boolean          @default(false) @map("food_included")
+  foodType           String?          @map("food_type")
+  startingPricePaise Int?             @map("starting_price_paise")
+  minPricePaise      Int?             @map("min_price_paise")
+  maxPricePaise      Int?             @map("max_price_paise")
+  roomTypes          Json?            @map("room_types")
+  amenities          Json?
+  rules              Json?
+  photos             Json?
+  coverImageUrl      String?          @map("cover_image_url")
+  logoUrl            String?          @map("logo_url")
+  contactPhone       String?          @map("contact_phone")
+  contactEmail       String?          @map("contact_email")
+  address            String?
+  locality           String?
+  city               String?
+  state              String?
+  pincode            String?
+  latitude           Float?
+  longitude          Float?
+  locationAccuracy   String?          @map("location_accuracy")
+  publishedAt        DateTime?        @map("published_at")
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([visibility, city])
+  @@index([visibility, locality])
+  @@index([latitude, longitude])
+  @@index([startingPricePaise])
+  @@map("tenant_public_profiles")
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  GRACE_PERIOD
+  SUSPENDED
+  CANCELLED
+  EXPIRED
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionInvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  OVERDUE
+  CANCELLED
+  VOID
+}
+
+enum SubscriptionPaymentStatus {
+  CREATED
+  INITIATED
+  PENDING
+  SUCCESS
+  FAILED
+  EXPIRED
+  CANCELLED
+  REFUNDED
+}
+
+enum EntitlementValueType {
+  BOOLEAN
+  INTEGER
+}
+
+enum CouponDiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+model SubscriptionPlan {
+  id                String            @id @default(uuid())
+  name              String
+  slug              String            @unique
+  description       String?
+  monthlyPricePaise Int               @map("monthly_price_paise")
+  yearlyPricePaise  Int               @map("yearly_price_paise")
+  currency          String            @default("INR")
+  active            Boolean           @default(true)
+  displayOrder      Int               @default(0) @map("display_order")
+  trialDays         Int               @default(14) @map("trial_days")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+
+  entitlements  PlanEntitlement[]
+  subscriptions Subscription[]
+  invoices      SubscriptionInvoice[]
+
+  @@map("subscription_plans")
+}
+
+model PlanEntitlement {
+  id         String               @id @default(uuid())
+  planId     String               @map("plan_id")
+  featureKey String               @map("feature_key")
+  valueType  EntitlementValueType @default(BOOLEAN) @map("value_type")
+  intValue   Int?                 @map("int_value")
+  boolValue  Boolean?             @map("bool_value")
+
+  plan SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, featureKey])
+  @@index([featureKey])
+  @@map("plan_entitlements")
+}
+
+model Subscription {
+  id                     String             @id @default(uuid())
+  tenantId               String             @map("tenant_id")
+  planId                 String             @map("plan_id")
+  status                 SubscriptionStatus @default(TRIAL)
+  billingCycle           BillingCycle       @default(MONTHLY) @map("billing_cycle")
+  currentPeriodStart     DateTime           @map("current_period_start")
+  currentPeriodEnd       DateTime           @map("current_period_end")
+  trialStart             DateTime?          @map("trial_start")
+  trialEnd               DateTime?          @map("trial_end")
+  gracePeriodEnd         DateTime?          @map("grace_period_end")
+  cancelledAt            DateTime?          @map("cancelled_at")
+  cancellationReason     String?            @map("cancellation_reason")
+  autoRenew              Boolean            @default(true) @map("auto_renew")
+  providerCustomerId     String?            @map("provider_customer_id")
+  providerSubscriptionId String?            @map("provider_subscription_id")
+  metadata               Json?
+  createdAt              DateTime           @default(now()) @map("created_at")
+  updatedAt              DateTime           @updatedAt @map("updated_at")
+
+  tenant   Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plan     SubscriptionPlan      @relation(fields: [planId], references: [id])
+  invoices SubscriptionInvoice[]
+  payments SubscriptionPayment[]
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([currentPeriodEnd])
+  @@map("subscriptions")
+}
+
+model SubscriptionInvoice {
+  id              String                    @id @default(uuid())
+  invoiceNumber   String                    @unique @map("invoice_number")
+  tenantId        String                    @map("tenant_id")
+  subscriptionId  String                    @map("subscription_id")
+  planId          String                    @map("plan_id")
+  billingCycle    BillingCycle              @default(MONTHLY) @map("billing_cycle")
+  subtotalPaise   Int                       @map("subtotal_paise")
+  discountPaise   Int                       @default(0) @map("discount_paise")
+  taxPaise        Int                       @default(0) @map("tax_paise")
+  totalPaise      Int                       @map("total_paise")
+  amountPaidPaise Int                       @default(0) @map("amount_paid_paise")
+  balancePaise    Int                       @map("balance_paise")
+  issueDate       DateTime                  @default(now()) @map("issue_date")
+  dueDate         DateTime                  @map("due_date")
+  status          SubscriptionInvoiceStatus @default(ISSUED)
+  couponCode      String?                   @map("coupon_code")
+  metadata        Json?
+  createdAt       DateTime                  @default(now()) @map("created_at")
+  updatedAt       DateTime                  @updatedAt @map("updated_at")
+
+  tenant       Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  subscription Subscription          @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  plan         SubscriptionPlan      @relation(fields: [planId], references: [id])
+  payments     SubscriptionPayment[]
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([dueDate])
+  @@map("subscription_invoices")
+}
+
+model SubscriptionPayment {
+  id                String                    @id @default(uuid())
+  paymentNumber     String                    @unique @map("payment_number")
+  tenantId          String                    @map("tenant_id")
+  subscriptionId    String                    @map("subscription_id")
+  invoiceId         String                    @map("invoice_id")
+  amountPaise       Int                       @map("amount_paise")
+  currency          String                    @default("INR")
+  status            SubscriptionPaymentStatus @default(CREATED)
+  paymentMethod     PaymentMethod             @default(ONLINE) @map("payment_method")
+  provider          PaymentProvider           @default(STUB)
+  providerPaymentId String?                   @unique @map("provider_payment_id")
+  providerOrderId   String?                   @map("provider_order_id")
+  providerSignature String?                   @map("provider_signature")
+  idempotencyKey    String?                   @unique @map("idempotency_key")
+  failureReason     String?                   @map("failure_reason")
+  paidAt            DateTime?                 @map("paid_at")
+  metadata          Json?
+  createdAt         DateTime                  @default(now()) @map("created_at")
+  updatedAt         DateTime                  @updatedAt @map("updated_at")
+
+  tenant       Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  subscription Subscription        @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  invoice      SubscriptionInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([paidAt])
+  @@map("subscription_payments")
+}
+
+model Coupon {
+  id                 String             @id @default(uuid())
+  code               String             @unique
+  type               CouponDiscountType @default(PERCENTAGE)
+  value              Int
+  validFrom          DateTime           @map("valid_from")
+  validUntil         DateTime           @map("valid_until")
+  maxRedemptions     Int                @default(100) @map("max_redemptions")
+  currentRedemptions Int                @default(0) @map("current_redemptions")
+  active             Boolean            @default(true)
+  applicablePlanIds  Json?              @map("applicable_plan_ids")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  redemptions CouponRedemption[]
+
+  @@map("coupons")
+}
+
+model CouponRedemption {
+  id             String   @id @default(uuid())
+  couponId       String   @map("coupon_id")
+  tenantId       String   @map("tenant_id")
+  subscriptionId String   @map("subscription_id")
+  invoiceId      String   @map("invoice_id")
+  discountPaise  Int      @map("discount_paise")
+  redeemedAt     DateTime @default(now()) @map("redeemed_at")
+
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, tenantId, invoiceId])
+  @@index([tenantId])
+  @@map("coupon_redemptions")
+}
+
+

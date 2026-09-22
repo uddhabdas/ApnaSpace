@@ -1,0 +1,21 @@
+{
+  "name": "@apnaspace/types",
+  "version": "0.0.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src --ext .ts",
+    "test": "node -e \"process.exit(0)\""
+  },
+  "devDependencies": {
+    "@apnaspace/eslint-config": "workspace:*",
+    "@apnaspace/tsconfig": "workspace:*",
+    "@typescript-eslint/eslint-plugin": "^8.26.1",
+    "@typescript-eslint/parser": "^8.26.1",
+    "eslint": "^8.57.1",
+    "typescript": "^5.8.2"
+  }
+}

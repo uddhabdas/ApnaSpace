@@ -1,0 +1,25 @@
+{
+  "name": "apnaspace",
+  "private": true,
+  "description": "ApnaSpace — multi-tenant PG / hostel / co-living management SaaS",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "db:generate": "pnpm --filter @apnaspace/database generate",
+    "db:migrate": "pnpm --filter @apnaspace/database migrate:dev",
+    "db:migrate:deploy": "pnpm --filter @apnaspace/database migrate:deploy",
+    "db:seed": "pnpm --filter @apnaspace/database seed",
+    "db:push": "pnpm --filter @apnaspace/database push"
+  },
+  "devDependencies": {
+    "turbo": "^2.4.4",
+    "typescript": "^5.8.2"
+  }
+}

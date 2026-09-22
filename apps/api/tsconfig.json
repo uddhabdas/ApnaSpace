@@ -1,0 +1,10 @@
+{
+  "extends": "@apnaspace/tsconfig/nestjs.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false
+  },
+  "include": ["src", "test"]
+}
