@@ -73,12 +73,13 @@ export default function NotificationsPage() {
       if (search.trim()) params.set('search', search.trim());
 
       const res = await apiFetch<any>(`/notifications?${params.toString()}`);
-      if (res && res.items) {
-        setNotifications(res.items);
-        setTotal(res.total || 0);
-      } else if (Array.isArray(res)) {
-        setNotifications(res);
-        setTotal(res.length);
+      const payload = (res?.data ?? res) as any;
+      if (payload && payload.items) {
+        setNotifications(payload.items);
+        setTotal(payload.total || 0);
+      } else if (Array.isArray(payload)) {
+        setNotifications(payload);
+        setTotal(payload.length);
       }
     } catch (err: any) {
       console.error('Failed to load notifications:', err);
@@ -90,7 +91,11 @@ export default function NotificationsPage() {
   const fetchSettings = useCallback(async () => {
     try {
       const res = await apiFetch<NotificationSettings>('/notifications/settings');
-      if (res) setSettings(res);
+      if (res?.data) {
+        setSettings(res.data);
+      } else if (res && !('data' in res)) {
+        setSettings(res as any);
+      }
     } catch (err) {
       console.error('Failed to load notification settings:', err);
     }
@@ -117,9 +122,13 @@ export default function NotificationsPage() {
           rentReminderDays: settings.rentReminderDays,
         }),
       });
-      setSettings(updated);
-      setSettingsOpen(false);
-      setMessage({ text: 'Notification settings updated successfully', type: 'success' });
+      if (updated?.data) {
+        setSettings(updated.data);
+        setSettingsOpen(false);
+        setMessage({ text: 'Notification settings updated successfully', type: 'success' });
+      } else {
+        setMessage({ text: updated?.error?.message || 'Failed to update settings', type: 'error' });
+      }
     } catch (err: any) {
       setMessage({ text: err.message || 'Failed to update settings', type: 'error' });
     } finally {
@@ -163,8 +172,9 @@ export default function NotificationsPage() {
       const res = await apiFetch<{ remindersDispatched: number }>('/notifications/reminders/run', {
         method: 'POST',
       });
+      const count = res?.data?.remindersDispatched ?? (res as any)?.remindersDispatched ?? 0;
       setMessage({
-        text: `Reminders sweep executed! Dispatched ${res?.remindersDispatched ?? 0} reminders.`,
+        text: `Reminders sweep executed! Dispatched ${count} reminders.`,
         type: 'success',
       });
       fetchNotifications();

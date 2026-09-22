@@ -164,8 +164,9 @@ export default function ResidentHome() {
     // Load recent notifications
     try {
       const notifRes = await apiFetch<any>('/resident/notifications?limit=5', { token: t });
-      if (notifRes && notifRes.items) {
-        setNotifications(notifRes.items);
+      const notifPayload = (notifRes?.data ?? notifRes) as any;
+      if (notifPayload && notifPayload.items) {
+        setNotifications(notifPayload.items);
       }
     } catch {
       // Non-blocking
