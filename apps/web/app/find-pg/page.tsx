@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, useTransition } from 'react';
+import { useEffect, useState, useCallback, useTransition, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Search, MapPin, Navigation, IndianRupee, Utensils, Users, Building, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
@@ -24,7 +24,7 @@ type PublicPgCard = {
   distanceKm?: number;
 };
 
-export default function FindPgPage() {
+function FindPgContent() {
   const searchParams = useSearchParams();
   const initialCity = searchParams.get('city') || '';
   const initialQ = searchParams.get('q') || '';
@@ -470,5 +470,22 @@ export default function FindPgPage() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function FindPgPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+          <div className="flex flex-col items-center gap-3">
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+            <p className="text-xs font-medium text-slate-500">Loading discovery...</p>
+          </div>
+        </div>
+      }
+    >
+      <FindPgContent />
+    </Suspense>
   );
 }
