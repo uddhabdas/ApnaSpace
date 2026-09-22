@@ -17,6 +17,8 @@ import {
   PlusCircle,
   ArrowRight,
   TrendingUp,
+  Tag,
+  PieChart,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 
@@ -439,6 +441,12 @@ export default function AdminDashboardPage() {
                 Configure tiers, feature flags, quotas and pricing.
               </p>
             </Link>
+
+            <Link
+              href="/admin/analytics"
+              className="group rounded-xl border border-slate-800 bg-slate-900/60 p-4 hover:border-brand transition"
+            >
+              <PieChart className="h-5 w-5 text-violet-400 mb-2" />
               <h4 className="text-sm font-semibold text-white group-hover:text-violet-400 transition">Global Analytics</h4>
               <p className="text-xs text-slate-400 mt-1">
                 PG-by-PG occupancy rates, capacity distribution, and inventory.
