@@ -121,6 +121,7 @@ export default function ResidentHome() {
     const t = localStorage.getItem('apnaspace_access_token') ?? undefined;
     setToken(t);
     if (t) void loadAll(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadAll = useCallback(async (access?: string) => {

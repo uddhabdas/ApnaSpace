@@ -12,7 +12,7 @@ export default function NotFound() {
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900">Page Not Found</h1>
           <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-            The page you are looking for doesn't exist, has been moved, or belongs to an unlisted private hostel.
+            The page you are looking for doesn&apos;t exist, has been moved, or belongs to an unlisted private hostel.
           </p>
         </div>
 
