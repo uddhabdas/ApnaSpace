@@ -15,6 +15,26 @@ export class PlansService {
     private readonly audit: AuditService,
   ) {}
 
+  private formatPlan(plan: any) {
+    if (!plan) return plan;
+    const entitlements = (plan.entitlements || []).map((ent: any) => ({
+      ...ent,
+      numericValue: ent.intValue ?? null,
+      booleanValue: ent.boolValue ?? null,
+      stringValue: ent.stringValue ?? null,
+    }));
+
+    return {
+      ...plan,
+      code: plan.slug ? plan.slug.toUpperCase() : '',
+      priceMonthlyPaise: plan.monthlyPricePaise,
+      priceAnnualPaise: plan.yearlyPricePaise,
+      isActive: plan.active,
+      isCustom: plan.slug ? !['STARTER', 'GROWTH', 'PROFESSIONAL', 'ENTERPRISE'].includes(plan.slug.toUpperCase()) : false,
+      entitlements,
+    };
+  }
+
   async listPlans(includeInactive = false) {
     const where = includeInactive ? {} : { active: true };
     const plans = await (this.prisma.raw as any).subscriptionPlan.findMany({
@@ -24,7 +44,7 @@ export class PlansService {
         entitlements: true,
       },
     });
-    return plans;
+    return plans.map((p: any) => this.formatPlan(p));
   }
 
   async getPlanById(id: string) {
@@ -33,7 +53,7 @@ export class PlansService {
       include: { entitlements: true },
     });
     if (!plan) throw new NotFoundException('Subscription plan not found');
-    return plan;
+    return this.formatPlan(plan);
   }
 
   async getPlanBySlug(slug: string) {
@@ -42,7 +62,7 @@ export class PlansService {
       include: { entitlements: true },
     });
     if (!plan) throw new NotFoundException(`Plan with slug '${slug}' not found`);
-    return plan;
+    return this.formatPlan(plan);
   }
 
   async createPlan(input: CreatePlanInput, actorUserId?: string) {
@@ -95,7 +115,7 @@ export class PlansService {
       metadata: { slug: plan.slug, name: plan.name },
     });
 
-    return plan;
+    return this.formatPlan(plan);
   }
 
   async updatePlan(id: string, input: UpdatePlanInput, actorUserId?: string) {
@@ -154,7 +174,7 @@ export class PlansService {
       metadata: { slug: updated.slug, name: updated.name },
     });
 
-    return updated;
+    return this.formatPlan(updated);
   }
 
   async deactivatePlan(id: string, actorUserId?: string) {
@@ -173,6 +193,6 @@ export class PlansService {
       metadata: { slug: plan.slug },
     });
 
-    return updated;
+    return this.formatPlan(updated);
   }
 }

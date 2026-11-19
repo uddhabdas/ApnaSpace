@@ -1,6 +1,23 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import {
+  CreditCard,
+  Plus,
+  RefreshCw,
+  Search,
+  CheckCircle2,
+  Clock,
+  AlertTriangle,
+  Receipt,
+  Printer,
+  X,
+  AlertCircle,
+  TrendingUp,
+  Wallet,
+  Calendar,
+  Building2,
+} from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 
 type PaymentDashboardStats = {
@@ -44,6 +61,7 @@ export default function OwnerPaymentsPage() {
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   // Filters
   const [statusFilter, setStatusFilter] = useState<string>('');
@@ -67,6 +85,11 @@ export default function OwnerPaymentsPage() {
   const [receiptLoading, setReceiptLoading] = useState(false);
 
   const token = () => localStorage.getItem('apnaspace_access_token') ?? undefined;
+
+  const showToast = (text: string, type: 'success' | 'error' = 'success') => {
+    setToastMessage({ text, type });
+    setTimeout(() => setToastMessage(null), 4000);
+  };
 
   const loadStats = useCallback(async () => {
     try {
@@ -147,6 +170,7 @@ export default function OwnerPaymentsPage() {
       setManualAmountRupees('');
       setManualReference('');
       setManualNotes('');
+      showToast('Offline payment recorded successfully!', 'success');
       await loadStats();
       await loadPayments();
     } catch {
@@ -165,247 +189,316 @@ export default function OwnerPaymentsPage() {
       if (res.success) {
         setViewingReceipt(res.data);
       } else {
-        alert(res.error?.message ?? 'Receipt not found');
+        showToast(res.error?.message ?? 'Receipt not found', 'error');
       }
     } catch {
-      alert('Failed to load receipt');
+      showToast('Failed to load receipt', 'error');
     } finally {
       setReceiptLoading(false);
     }
   }
 
   return (
-    <div className="space-y-6">
+    <main className="space-y-6 font-sans">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Payment & Collection
-          </h1>
-          <p className="text-sm text-slate-500">
-            Track online collections, manual payments, overdue balances, and download receipts.
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Payments &amp; Collections</h1>
+            <span className="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold">
+              {payments.length} Records
+            </span>
+          </div>
+          <p className="mt-1 text-xs sm:text-sm text-slate-500">
+            Track online collections, manual payments, overdue rent balances, and generate instant receipts
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setManualError(null);
-            setShowManualModal(true);
-          }}
-          className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 transition"
-        >
-          + Record Offline Payment
-        </button>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              void loadStats();
+              void loadPayments();
+            }}
+            className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition border border-slate-200 bg-white"
+            title="Refresh payments"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-blue-600' : ''}`} />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setManualError(null);
+              setShowManualModal(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Record Offline Payment</span>
+          </button>
+        </div>
       </div>
 
-      {/* KPI Stats Grid */}
-      {stats && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Total Collected</span>
-            <p className="mt-1 text-xl font-bold text-emerald-600">
-              ₹{(stats.totalCollected / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-            </p>
+      {/* Toast Feedback */}
+      {toastMessage && (
+        <div
+          className={`rounded-2xl border px-4 py-3 text-xs flex items-center justify-between gap-2 shadow-xs ${
+            toastMessage.type === 'success'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              : 'border-rose-200 bg-rose-50 text-rose-900'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {toastMessage.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            )}
+            <span>{toastMessage.text}</span>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Pending</span>
-            <p className="mt-1 text-xl font-bold text-amber-600">
-              ₹{(stats.pendingAmount / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-            </p>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Failed</span>
-            <p className="mt-1 text-xl font-bold text-rose-600">
-              ₹{(stats.failedAmount / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-            </p>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Overdue</span>
-            <p className="mt-1 text-xl font-bold text-red-700">
-              ₹{(stats.overdueAmount / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-            </p>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <span className="text-xs font-medium text-slate-500">Partial Invoices</span>
-            <p className="mt-1 text-xl font-bold text-indigo-700">{stats.partialCount}</p>
-          </div>
+          <button onClick={() => setToastMessage(null)} className="text-slate-400 hover:text-slate-700">
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
+      {/* KPI Stats Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-subtle hover:border-emerald-300 transition group">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Collected</span>
+            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <TrendingUp className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="mt-2 text-xl font-black text-emerald-600">
+            ₹{stats ? (stats.totalCollected / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '0.00'}
+          </p>
+          <span className="text-[10px] text-slate-400 font-medium">Reconciled inflow</span>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-subtle hover:border-amber-300 transition group">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pending</span>
+            <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <Clock className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="mt-2 text-xl font-black text-amber-600">
+            ₹{stats ? (stats.pendingAmount / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '0.00'}
+          </p>
+          <span className="text-[10px] text-slate-400 font-medium">Processing / In flight</span>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-subtle hover:border-rose-300 transition group">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Failed</span>
+            <div className="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <AlertTriangle className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="mt-2 text-xl font-black text-rose-600">
+            ₹{stats ? (stats.failedAmount / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '0.00'}
+          </p>
+          <span className="text-[10px] text-slate-400 font-medium">Requires retry</span>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-subtle hover:border-purple-300 transition group">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Overdue Invoices</span>
+            <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <AlertCircle className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="mt-2 text-xl font-black text-purple-700">
+            ₹{stats ? (stats.overdueAmount / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '0.00'}
+          </p>
+          <span className="text-[10px] text-slate-400 font-medium">Past due date</span>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-subtle hover:border-blue-300 transition group">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Partial Invoices</span>
+            <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <Wallet className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="mt-2 text-xl font-black text-blue-600">{stats ? stats.partialCount : 0}</p>
+          <span className="text-[10px] text-slate-400 font-medium">Split paid</span>
+        </div>
+      </div>
+
       {/* Filter Bar */}
-      <div className="flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm text-xs">
-        <div className="flex-1 min-w-[180px]">
-          <label className="block text-slate-500 mb-1">Search</label>
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-subtle text-xs">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Resident, invoice, reference…"
+            placeholder="Search resident, invoice, or UTR..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900"
+            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
           />
         </div>
 
-        <div className="w-36">
-          <label className="block text-slate-500 mb-1">Status</label>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs text-slate-900"
-          >
-            <option value="">All Statuses</option>
-            <option value="SUCCESS">SUCCESS</option>
-            <option value="PENDING">PENDING</option>
-            <option value="FAILED">FAILED</option>
-            <option value="EXPIRED">EXPIRED</option>
-            <option value="CANCELLED">CANCELLED</option>
-            <option value="REFUNDED">REFUNDED</option>
-            <option value="PARTIALLY_REFUNDED">PARTIALLY_REFUNDED</option>
-          </select>
-        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+        >
+          <option value="">All Statuses</option>
+          <option value="SUCCESS">Success</option>
+          <option value="PENDING">Pending</option>
+          <option value="FAILED">Failed</option>
+          <option value="REFUNDED">Refunded</option>
+        </select>
 
-        <div className="w-36">
-          <label className="block text-slate-500 mb-1">Method</label>
-          <select
-            value={methodFilter}
-            onChange={(e) => setMethodFilter(e.target.value)}
-            className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs text-slate-900"
-          >
-            <option value="">All Methods</option>
-            <option value="ONLINE">ONLINE</option>
-            <option value="UPI">UPI</option>
-            <option value="CASH">CASH</option>
-            <option value="BANK_TRANSFER">BANK_TRANSFER</option>
-            <option value="OTHER">OTHER</option>
-          </select>
-        </div>
-
-        <div className="w-32">
-          <label className="block text-slate-500 mb-1">From Date</label>
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs text-slate-900"
-          />
-        </div>
-
-        <div className="w-32">
-          <label className="block text-slate-500 mb-1">To Date</label>
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs text-slate-900"
-          />
-        </div>
+        <select
+          value={methodFilter}
+          onChange={(e) => setMethodFilter(e.target.value)}
+          className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+        >
+          <option value="">All Payment Modes</option>
+          <option value="UPI">UPI / QR</option>
+          <option value="CASH">Cash</option>
+          <option value="BANK_TRANSFER">Bank Transfer</option>
+          <option value="CARD">Card</option>
+          <option value="OTHER">Other</option>
+        </select>
 
         {(statusFilter || methodFilter || searchQuery || fromDate || toDate) && (
-          <div className="flex items-end">
-            <button
-              type="button"
-              onClick={() => {
-                setStatusFilter('');
-                setMethodFilter('');
-                setSearchQuery('');
-                setFromDate('');
-                setToDate('');
-              }}
-              className="rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100"
-            >
-              Reset
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setStatusFilter('');
+              setMethodFilter('');
+              setSearchQuery('');
+              setFromDate('');
+              setToDate('');
+            }}
+            className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition"
+          >
+            Reset Filters
+          </button>
         )}
       </div>
 
+      {/* Error state */}
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">
-          {error}
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+          <span>{error}</span>
         </div>
       )}
 
       {/* Payments Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-          <thead className="bg-slate-50 font-semibold text-slate-700">
+      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-subtle">
+        <table className="min-w-full divide-y divide-slate-100 text-left text-xs">
+          <thead className="bg-slate-50 font-bold text-slate-600">
             <tr>
-              <th className="px-4 py-3">Resident</th>
-              <th className="px-4 py-3">Invoice</th>
-              <th className="px-4 py-3">Amount</th>
-              <th className="px-4 py-3">Method</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Date</th>
-              <th className="px-4 py-3">Reference</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-5 py-3.5">Resident</th>
+              <th className="px-4 py-3.5">Invoice #</th>
+              <th className="px-4 py-3.5">Amount</th>
+              <th className="px-4 py-3.5">Payment Mode</th>
+              <th className="px-4 py-3.5">Status</th>
+              <th className="px-4 py-3.5">Received Date</th>
+              <th className="px-4 py-3.5">Reference / UTR</th>
+              <th className="px-5 py-3.5 text-right">Receipt</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan={8} className="p-8 text-center text-slate-400">
-                  Loading payments…
+                <td colSpan={8} className="p-12 text-center text-xs text-slate-400">
+                  <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-600" />
+                  Loading payment logs…
                 </td>
               </tr>
             ) : payments.length === 0 ? (
               <tr>
-                <td colSpan={8} className="p-8 text-center text-slate-400">
-                  No payment records found matching the criteria.
+                <td colSpan={8} className="p-12 text-center text-slate-400">
+                  <CreditCard className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                  <p className="font-bold text-slate-700 text-sm">No payment records found</p>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Try adjusting your filters or record an offline cash / UPI payment.
+                  </p>
                 </td>
               </tr>
             ) : (
-              payments.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50/70 transition">
-                  <td className="px-4 py-3 font-medium text-slate-900">
-                    {p.residentName ?? 'Resident'}
-                  </td>
-                  <td className="px-4 py-3 text-slate-700">
-                    {p.invoiceNumber ?? '—'}
-                  </td>
-                  <td className="px-4 py-3 font-semibold text-slate-900">
-                    ₹{(p.amountPaise / 100).toFixed(2)}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">
-                    {p.method ?? 'ONLINE'}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                        p.status === 'SUCCESS'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : p.status === 'PENDING' || p.status === 'INITIATED'
-                          ? 'bg-amber-100 text-amber-800'
-                          : p.status === 'FAILED'
-                          ? 'bg-rose-100 text-rose-800'
-                          : p.status === 'EXPIRED'
-                          ? 'bg-slate-100 text-slate-700'
-                          : p.status === 'REFUNDED'
-                          ? 'bg-purple-100 text-purple-800'
-                          : 'bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      {p.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-slate-500">
-                    {new Date(p.createdAt).toLocaleDateString()}
-                  </td>
-                  <td className="px-4 py-3 text-slate-500 font-mono text-[11px]">
-                    {p.reference || '—'}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    {p.status === 'SUCCESS' && (
-                      <button
-                        type="button"
-                        disabled={receiptLoading}
-                        onClick={() => void handleViewReceipt(p.id)}
-                        className="rounded border border-indigo-200 bg-indigo-50/50 px-2 py-1 text-[11px] font-medium text-indigo-600 hover:bg-indigo-100"
+              payments.map((p) => {
+                const residentName = p.residentName ?? 'Resident';
+                const initial = residentName.charAt(0).toUpperCase() || 'R';
+
+                return (
+                  <tr key={p.id} className="hover:bg-slate-50/70 transition">
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0">
+                          {initial}
+                        </div>
+                        <span className="font-bold text-slate-900">{residentName}</span>
+                      </div>
+                    </td>
+
+                    <td className="px-4 py-4 font-mono font-medium text-slate-700">
+                      {p.invoiceNumber ?? '—'}
+                    </td>
+
+                    <td className="px-4 py-4 font-black text-slate-900 text-sm">
+                      ₹{(p.amountPaise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </td>
+
+                    <td className="px-4 py-4">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
+                        {p.method ?? 'ONLINE'}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-4">
+                      <span
+                        className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          p.status === 'SUCCESS'
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                            : p.status === 'PENDING' || p.status === 'INITIATED'
+                            ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                            : p.status === 'FAILED'
+                            ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                            : 'bg-slate-100 text-slate-700'
+                        }`}
                       >
-                        Receipt
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))
+                        {p.status}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-4 text-slate-500 font-medium">
+                      {new Date(p.createdAt).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </td>
+
+                    <td className="px-4 py-4 text-slate-500 font-mono text-[11px]">
+                      {p.reference || '—'}
+                    </td>
+
+                    <td className="px-5 py-4 text-right">
+                      {p.status === 'SUCCESS' && (
+                        <button
+                          type="button"
+                          disabled={receiptLoading}
+                          onClick={() => void handleViewReceipt(p.id)}
+                          className="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50/60 px-2.5 py-1 text-xs font-bold text-blue-600 hover:bg-blue-100 transition shadow-2xs"
+                        >
+                          <Receipt className="w-3.5 h-3.5" />
+                          <span>Receipt</span>
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
@@ -413,31 +506,38 @@ export default function OwnerPaymentsPage() {
 
       {/* Manual Payment Modal */}
       {showManualModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-slate-900">
-                Record Offline / Manual Payment
-              </h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" onClick={() => setShowManualModal(false)} />
+          <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl z-10 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                  <CreditCard className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Record Offline Payment</h3>
+                  <p className="text-[11px] text-slate-500">Log cash, direct UPI, or bank transfer</p>
+                </div>
+              </div>
               <button
-                type="button"
                 onClick={() => setShowManualModal(false)}
-                className="text-xs text-slate-400 hover:text-slate-600"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {manualError && (
-              <div className="rounded-lg bg-red-50 p-2.5 text-xs text-red-800 border border-red-200">
-                {manualError}
+              <div className="rounded-xl bg-rose-50 p-3 text-xs text-rose-800 border border-rose-200 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                <span>{manualError}</span>
               </div>
             )}
 
-            <form onSubmit={(e) => void handleRecordManualPayment(e)} className="space-y-3 text-xs">
+            <form onSubmit={(e) => void handleRecordManualPayment(e)} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-medium text-slate-700 mb-1">
-                  Invoice ID <span className="text-red-500">*</span>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Invoice ID <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -445,13 +545,13 @@ export default function OwnerPaymentsPage() {
                   placeholder="UUID of the issued invoice"
                   value={manualInvoiceId}
                   onChange={(e) => setManualInvoiceId(e.target.value)}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">
-                  Amount (₹) <span className="text-red-500">*</span>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Amount (₹) <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -460,18 +560,18 @@ export default function OwnerPaymentsPage() {
                   placeholder="e.g. 5000"
                   value={manualAmountRupees}
                   onChange={(e) => setManualAmountRupees(e.target.value)}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">
-                  Payment Method <span className="text-red-500">*</span>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Payment Method <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={manualMethod}
                   onChange={(e) => setManualMethod(e.target.value)}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                 >
                   <option value="CASH">Cash</option>
                   <option value="UPI">UPI (Direct Transfer / QR)</option>
@@ -481,7 +581,7 @@ export default function OwnerPaymentsPage() {
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 mb-1">
                   Reference / UTR / Cheque Number
                 </label>
                 <input
@@ -489,18 +589,18 @@ export default function OwnerPaymentsPage() {
                   placeholder="Optional bank/UPI transaction reference"
                   value={manualReference}
                   onChange={(e) => setManualReference(e.target.value)}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">Notes</label>
+                <label className="block font-semibold text-slate-700 mb-1">Notes</label>
                 <textarea
                   rows={2}
                   placeholder="Optional notes or context"
                   value={manualNotes}
                   onChange={(e) => setManualNotes(e.target.value)}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                 />
               </div>
 
@@ -508,14 +608,14 @@ export default function OwnerPaymentsPage() {
                 <button
                   type="button"
                   onClick={() => setShowManualModal(false)}
-                  className="flex-1 rounded-lg border border-slate-300 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="flex-1 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={manualSubmitting}
-                  className="flex-1 rounded-lg bg-indigo-600 py-2 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
+                  className="flex-1 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-xl transition shadow-sm disabled:opacity-75"
                 >
                   {manualSubmitting ? 'Recording…' : 'Record Payment'}
                 </button>
@@ -527,65 +627,73 @@ export default function OwnerPaymentsPage() {
 
       {/* Receipt Modal */}
       {viewingReceipt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" onClick={() => setViewingReceipt(null)} />
+          <div className="relative w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl z-10 space-y-4">
             <div className="text-center border-b border-slate-100 pb-3">
-              <span className="text-[10px] font-bold tracking-widest text-indigo-600 uppercase">
+              <span className="text-[10px] font-black tracking-widest text-blue-600 uppercase">
                 Official Payment Receipt
               </span>
-              <h2 className="text-lg font-bold text-slate-900 mt-1">
+              <h3 className="text-lg font-black text-slate-900 mt-1">
                 {viewingReceipt.propertyName ?? 'ApnaSpace PG'}
-              </h2>
-              <p className="text-xs text-slate-500">Receipt #{viewingReceipt.number}</p>
+              </h3>
+              <p className="text-xs text-slate-500 font-mono">Receipt #{viewingReceipt.number}</p>
             </div>
 
             <div className="space-y-2 text-xs">
               <div className="flex justify-between py-1 border-b border-slate-100">
                 <span className="text-slate-500">Resident</span>
-                <span className="font-medium text-slate-800">
+                <span className="font-bold text-slate-900">
                   {viewingReceipt.residentName ?? 'Resident'}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-100">
                 <span className="text-slate-500">Invoice</span>
-                <span className="font-medium text-slate-800">{viewingReceipt.invoiceNumber}</span>
+                <span className="font-mono font-medium text-slate-800">{viewingReceipt.invoiceNumber}</span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-100">
                 <span className="text-slate-500">Payment Date</span>
-                <span className="text-slate-800">
-                  {new Date(viewingReceipt.paymentDate).toLocaleString()}
+                <span className="text-slate-800 font-medium">
+                  {new Date(viewingReceipt.paymentDate).toLocaleString('en-IN', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-100">
                 <span className="text-slate-500">Payment Method</span>
-                <span className="text-slate-800">{viewingReceipt.method ?? 'ONLINE'}</span>
+                <span className="text-slate-800 font-bold">{viewingReceipt.method ?? 'ONLINE'}</span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-100">
                 <span className="text-slate-500">Status</span>
-                <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
+                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
                   {viewingReceipt.status}
                 </span>
               </div>
-              <div className="flex justify-between py-2 bg-slate-50 px-2 rounded-lg mt-2">
-                <span className="font-semibold text-slate-700">Amount Paid</span>
-                <span className="text-sm font-bold text-emerald-700">
+              <div className="flex justify-between items-center py-2.5 bg-slate-50 px-3 rounded-2xl mt-2 border border-slate-100">
+                <span className="font-bold text-slate-700">Amount Paid</span>
+                <span className="text-base font-black text-emerald-600">
                   ₹{(viewingReceipt.amountPaise / 100).toFixed(2)}
                 </span>
               </div>
             </div>
 
-            <div className="flex gap-2 pt-2">
+            <div className="flex gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex-1 rounded-lg border border-slate-300 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl transition border border-slate-200"
               >
-                Print / Save
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print / Save</span>
               </button>
               <button
                 type="button"
                 onClick={() => setViewingReceipt(null)}
-                className="flex-1 rounded-lg bg-indigo-600 py-2 text-xs font-medium text-white shadow-sm hover:bg-indigo-700"
+                className="flex-1 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-xl transition shadow-sm"
               >
                 Close
               </button>
@@ -593,6 +701,6 @@ export default function OwnerPaymentsPage() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 }

@@ -32,6 +32,15 @@ export class PlansController {
   }
 
   /**
+   * Tenant Owner: List active commercial subscription plans
+   */
+  @Get('owner/billing/plans')
+  async getOwnerPlans() {
+    const data = await this.plans.listPlans(false);
+    return { success: true, data };
+  }
+
+  /**
    * Super Admin: List all plans (including inactive)
    */
   @ApiBearerAuth()

@@ -10,12 +10,13 @@ export class PublicDiscoveryController {
   constructor(private readonly discovery: PublicDiscoveryService) {}
 
   @Get()
-  search(@Query(new ZodValidationPipe(publicDiscoveryQuerySchema)) query: unknown) {
-    return this.discovery.searchPgs(publicDiscoveryQuerySchema.parse(query));
+  async search(@Query(new ZodValidationPipe(publicDiscoveryQuerySchema)) query: unknown) {
+    const res = await this.discovery.searchPgs(publicDiscoveryQuerySchema.parse(query));
+    return { ...res, success: true, data: res.items };
   }
 
   @Get('nearby')
-  nearby(
+  async nearby(
     @Query('lat') lat: string,
     @Query('lng') lng: string,
     @Query('radiusKm') radiusKm?: string,
@@ -27,19 +28,22 @@ export class PublicDiscoveryController {
     const parsedLimit = limit ? parseInt(limit, 10) : 12;
 
     if (isNaN(parsedLat) || isNaN(parsedLng)) {
-      return { items: [], total: 0, error: 'Valid lat and lng query parameters are required' };
+      return { success: false, data: [], items: [], total: 0, error: 'Valid lat and lng query parameters are required' };
     }
 
-    return this.discovery.searchNearby(parsedLat, parsedLng, parsedRadius, parsedLimit);
+    const res = await this.discovery.searchNearby(parsedLat, parsedLng, parsedRadius, parsedLimit);
+    return { ...res, success: true, data: res.items };
   }
 
   @Get('cities')
-  cities() {
-    return this.discovery.getDistinctCities();
+  async cities() {
+    const res = await this.discovery.getDistinctCities();
+    return { ...res, success: true, data: res.items };
   }
 
   @Get(':slug')
-  getBySlug(@Param('slug') slug: string) {
-    return this.discovery.getBySlug(slug);
+  async getBySlug(@Param('slug') slug: string) {
+    const res = await this.discovery.getBySlug(slug);
+    return { success: true, data: res, ...res };
   }
 }

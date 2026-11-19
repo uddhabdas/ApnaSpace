@@ -5,6 +5,7 @@ ALTER TYPE "NotificationChannel" ADD VALUE IF NOT EXISTS 'SMS';
 ALTER TYPE "NotificationStatus" ADD VALUE IF NOT EXISTS 'PENDING' BEFORE 'QUEUED';
 ALTER TYPE "NotificationStatus" ADD VALUE IF NOT EXISTS 'SENDING' BEFORE 'SENT';
 ALTER TYPE "NotificationStatus" ADD VALUE IF NOT EXISTS 'CANCELLED';
+COMMIT;
 
 -- CreateTable: notifications
 CREATE TABLE IF NOT EXISTS "notifications" (

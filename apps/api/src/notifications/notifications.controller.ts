@@ -62,17 +62,23 @@ export class NotificationsController {
     const data = sendDirectNotificationSchema.parse(body);
     const tenantId = TenantContext.requireTenantId();
 
-    return this.notifications.dispatch({
+    const recipient = data.recipient || data.recipientPhone || data.recipientEmail || '';
+    const isEmail = data.channel === 'EMAIL' || !!data.recipientEmail || recipient.includes('@');
+    const result: any = await this.notifications.dispatch({
       tenantId,
       residentId: data.residentId,
       type: data.type || 'DIRECT_MESSAGE',
-      channel: data.channel,
-      recipientPhone: data.recipientPhone,
-      recipientEmail: data.recipientEmail,
+      channel: data.channel as any,
+      recipient,
+      recipientPhone: !isEmail ? (data.recipientPhone || recipient) : undefined,
+      recipientEmail: isEmail ? (data.recipientEmail || recipient) : undefined,
       customSubject: data.subject,
       customBody: data.body,
-      variables: data.variables,
     });
+    if (result && result.failureReason && !result.errorReason) {
+      result.errorReason = result.failureReason;
+    }
+    return result;
   }
 
   @Post('notifications/reminders/run')

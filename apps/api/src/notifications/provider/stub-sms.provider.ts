@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { NotificationChannel } from '@apnaspace/database';
 import {
   SmsProvider,
   SendNotificationInput,
@@ -7,6 +8,13 @@ import {
 
 @Injectable()
 export class StubSmsProvider implements SmsProvider {
+  readonly channel = NotificationChannel.SMS;
+  readonly name = 'stub';
+
+  validateConfig(): boolean {
+    return true;
+  }
+
   private readonly logger = new Logger(StubSmsProvider.name);
   public sentMessages: Array<SendNotificationInput & { sentAt: Date; messageId: string }> = [];
   public failNext = false;

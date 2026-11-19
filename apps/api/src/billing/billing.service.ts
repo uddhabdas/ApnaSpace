@@ -21,6 +21,7 @@ import type {
 } from '@apnaspace/validation';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { OutboxService } from '../outbox/outbox.service';
 import { pageMeta, skipTake } from '../common/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { LifecycleService } from '../residents/lifecycle.service';
@@ -38,6 +39,7 @@ export class BillingService {
     private readonly audit: AuditService,
     private readonly lifecycle: LifecycleService,
     @Optional() private readonly notifications?: NotificationsService,
+    @Optional() private readonly outbox?: OutboxService,
   ) {}
 
   // —— Rent plans ——
@@ -415,6 +417,25 @@ export class BillingService {
       entityId: id,
       metadata: { number: invoice.number, totalPaise: invoice.totalPaise },
     });
+
+    if (this.outbox) {
+      await this.outbox.recordEvent(this.prisma.raw, {
+        eventType: 'billing.invoice.issued',
+        tenantId: invoice.tenantId,
+        aggregateId: invoice.id,
+        aggregateVersion: 1,
+        payload: {
+          invoiceId: invoice.id,
+          stayId: invoice.stayId,
+          residentId: invoice.stay?.residentId,
+          totalAmount: invoice.totalPaise,
+          taxAmount: 0,
+          currency: 'INR',
+          issuedAt: updated.issuedAt,
+          dueAt: invoice.dueDate,
+        },
+      });
+    }
 
     if (invoice.stay?.residentId) {
       await this.maybeAdvanceToPaymentPending(invoice.stay.residentId);

@@ -16,7 +16,10 @@ const ALLOWED: Partial<Record<ResidentLifecycleStatus, ResidentLifecycleStatus[]
     ResidentLifecycleStatus.KYC_PENDING,
     ResidentLifecycleStatus.BED_ALLOCATED, // when KYC not required
   ],
-  [ResidentLifecycleStatus.KYC_PENDING]: [ResidentLifecycleStatus.KYC_VERIFIED],
+  [ResidentLifecycleStatus.KYC_PENDING]: [
+    ResidentLifecycleStatus.KYC_VERIFIED,
+    ResidentLifecycleStatus.BED_ALLOCATED,
+  ],
   [ResidentLifecycleStatus.KYC_VERIFIED]: [ResidentLifecycleStatus.BED_ALLOCATED],
   [ResidentLifecycleStatus.BED_ALLOCATED]: [
     ResidentLifecycleStatus.AGREEMENT_PENDING,

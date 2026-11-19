@@ -43,21 +43,30 @@ export const createSubscriptionSchema = z.object({
 });
 
 export const upgradeSubscriptionSchema = z.object({
-  targetPlanId: z.string().min(1),
+  targetPlanId: z.string().min(1).optional(),
+  newPlanId: z.string().min(1).optional(),
   billingCycle: z.enum(['MONTHLY', 'YEARLY']).optional(),
   couponCode: z.string().optional(),
+}).refine((data) => Boolean(data.targetPlanId || data.newPlanId), {
+  message: 'targetPlanId or newPlanId is required',
 });
 
 export const downgradeSubscriptionSchema = z.object({
-  targetPlanId: z.string().min(1),
+  targetPlanId: z.string().min(1).optional(),
+  newPlanId: z.string().min(1).optional(),
+}).refine((data) => Boolean(data.targetPlanId || data.newPlanId), {
+  message: 'targetPlanId or newPlanId is required',
 });
 
 export const initiateSubscriptionPaymentSchema = z.object({
   invoiceId: z.string().min(1),
-  paymentMethod: z.enum(['ONLINE', 'UPI', 'BANK_TRANSFER']).default('ONLINE'),
+  paymentMethod: z.enum(['ONLINE', 'UPI', 'BANK_TRANSFER']).default('ONLINE').optional(),
+  gateway: z.string().optional(),
+  couponCode: z.string().optional(),
 });
 
 export const verifySubscriptionPaymentSchema = z.object({
+  paymentId: z.string().optional(),
   providerPaymentId: z.string().min(1),
   providerOrderId: z.string().optional(),
   providerSignature: z.string().optional(),
@@ -69,18 +78,24 @@ export const createCouponSchema = z.object({
     .min(3)
     .max(30)
     .regex(/^[A-Z0-9_-]+$/, 'Coupon code must be uppercase alphanumeric'),
-  type: z.enum(['PERCENTAGE', 'FIXED']),
-  value: z.number().int().positive(),
-  validFrom: z.string().or(z.date()).transform((val) => new Date(val)),
-  validUntil: z.string().or(z.date()).transform((val) => new Date(val)),
+  name: z.string().optional(),
+  type: z.enum(['PERCENTAGE', 'FIXED']).optional(),
+  discountType: z.enum(['PERCENTAGE', 'FIXED']).optional(),
+  value: z.number().int().positive().optional(),
+  discountValue: z.number().int().positive().optional(),
+  validFrom: z.string().or(z.date()).transform((val) => new Date(val)).optional(),
+  validUntil: z.string().or(z.date()).transform((val) => new Date(val)).optional(),
   maxRedemptions: z.number().int().positive().default(100),
   applicablePlanIds: z.array(z.string()).optional(),
   active: z.boolean().default(true),
 });
 
 export const updateCouponSchema = z.object({
+  name: z.string().optional(),
   type: z.enum(['PERCENTAGE', 'FIXED']).optional(),
+  discountType: z.enum(['PERCENTAGE', 'FIXED']).optional(),
   value: z.number().int().positive().optional(),
+  discountValue: z.number().int().positive().optional(),
   validFrom: z.string().or(z.date()).transform((val) => new Date(val)).optional(),
   validUntil: z.string().or(z.date()).transform((val) => new Date(val)).optional(),
   maxRedemptions: z.number().int().positive().optional(),
@@ -91,11 +106,19 @@ export const updateCouponSchema = z.object({
 export const validateCouponSchema = z.object({
   code: z.string().min(1),
   planId: z.string().optional(),
+  amountPaise: z.number().int().nonnegative().optional(),
 });
 
 export const manualSubscriptionActionSchema = z.object({
-  action: z.enum(['EXTEND', 'GRANT_TRIAL', 'CHANGE_STATUS', 'CHANGE_PLAN']),
+  action: z.enum([
+    'EXTEND',
+    'EXTEND_TRIAL',
+    'GRANT_TRIAL',
+    'CHANGE_STATUS',
+    'CHANGE_PLAN',
+  ]),
   days: z.number().int().positive().optional(),
+  extensionDays: z.number().int().positive().optional(),
   status: z
     .enum([
       'TRIAL',
@@ -138,6 +161,7 @@ export type DowngradeSubscriptionInput = z.infer<typeof downgradeSubscriptionSch
 export type InitiateSubscriptionPaymentInput = z.infer<typeof initiateSubscriptionPaymentSchema>;
 export type VerifySubscriptionPaymentInput = z.infer<typeof verifySubscriptionPaymentSchema>;
 export type CreateCouponInput = z.infer<typeof createCouponSchema>;
+export type UpdateCouponInput = z.infer<typeof updateCouponSchema>;
 export type ValidateCouponInput = z.infer<typeof validateCouponSchema>;
 export type ManualSubscriptionActionInput = z.infer<typeof manualSubscriptionActionSchema>;
 export type SubscriptionListQuery = z.infer<typeof subscriptionListQuerySchema>;

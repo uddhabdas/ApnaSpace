@@ -14,6 +14,7 @@ export class StubWhatsAppProvider implements WhatsAppProvider {
 
   // In-memory log for test verification
   public readonly sentMessages: Array<SendNotificationInput & { providerMessageId: string; sentAt: Date }> = [];
+  public failNext = false;
 
   validateConfig(): boolean {
     return true;
@@ -22,11 +23,13 @@ export class StubWhatsAppProvider implements WhatsAppProvider {
   async send(input: SendNotificationInput): Promise<SendNotificationResult> {
     // Check if test or metadata requested simulated failure
     const simulateFailure =
+      this.failNext ||
       input.metadata?.simulateFailure === true ||
       input.recipient.endsWith('0000000000') ||
       process.env.SIMULATE_WHATSAPP_FAILURE === 'true';
 
     if (simulateFailure) {
+      this.failNext = false;
       return {
         success: false,
         error: 'Simulated WhatsApp gateway delivery error',

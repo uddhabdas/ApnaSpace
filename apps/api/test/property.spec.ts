@@ -226,4 +226,46 @@ describe('property hierarchy', () => {
       .set('Authorization', `Bearer ${betaToken}`);
     expect(onBetaHost.status).toBe(404);
   });
+
+  it('lists rooms with query filters and bed status counts', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/rooms')
+      .set('Host', 'demo-a.localhost')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(Array.isArray(res.body.data)).toBe(true);
+    const room = res.body.data.find((r: any) => r.id === roomId);
+    expect(room).toBeDefined();
+    expect(room.number).toBe('101');
+    expect(room.beds).toHaveLength(3);
+    expect(room.availableBeds).toBe(3);
+  });
+
+  it('safely deletes an unallocated room and beds', async () => {
+    // Create an unallocated test room
+    const create = await request(app.getHttpServer())
+      .post(`/floors/${floorId}/rooms`)
+      .set('Host', 'demo-a.localhost')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ number: '999', capacity: 1, roomKind: 'SINGLE' });
+    expect(create.status).toBe(201);
+    const tempRoomId = create.body.data.id;
+
+    // Delete it
+    const del = await request(app.getHttpServer())
+      .delete(`/rooms/${tempRoomId}`)
+      .set('Host', 'demo-a.localhost')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    expect(del.status).toBe(200);
+    expect(del.body.success).toBe(true);
+    expect(del.body.archived).toBe(false);
+
+    // Ensure it no longer exists
+    const check = await request(app.getHttpServer())
+      .get(`/rooms/${tempRoomId}`)
+      .set('Host', 'demo-a.localhost')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    expect(check.status).toBe(404);
+  });
 });

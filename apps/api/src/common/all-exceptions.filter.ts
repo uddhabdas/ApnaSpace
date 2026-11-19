@@ -69,6 +69,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
         status = HttpStatus.NOT_FOUND;
         message = 'The requested resource was not found';
         code = 'NOT_FOUND';
+      } else if (prismaCode === 'P2003') {
+        status = HttpStatus.BAD_REQUEST;
+        message = 'A referenced resource (tenant, user, room, or bed) does not exist';
+        code = 'FOREIGN_KEY_VIOLATION';
       }
     }
 
@@ -84,14 +88,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
         'Unhandled server exception',
       );
 
-      // Sanitize 500 message in production so raw database errors/stacks are never sent to clients
       if (process.env.NODE_ENV === 'production') {
         message = 'An unexpected internal error occurred. Please contact support with the request ID.';
+      } else if (exception instanceof Error && exception.message) {
+        message = exception.message;
       }
     }
 
     res.status(status).json({
       success: false,
+      message,
       error: {
         code,
         message,

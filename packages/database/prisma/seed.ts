@@ -1,6 +1,6 @@
 import { config as loadDotenv } from 'dotenv';
 import { resolve } from 'node:path';
-import { PrismaClient, RoleCode, BedStatus, ResidentLifecycleStatus, StayStatus, InvoiceStatus, PaymentStatus, ComplaintStatus, DomainVerificationStatus, SslStatus } from '@prisma/client';
+import { PrismaClient, RoleCode, BedStatus, ResidentLifecycleStatus, StayStatus, InvoiceStatus, PaymentStatus, PaymentProvider, ComplaintStatus, DomainVerificationStatus, SslStatus } from '@prisma/client';
 import * as argon2 from 'argon2';
 
 loadDotenv({ path: resolve(__dirname, '../../../.env') });
@@ -321,8 +321,16 @@ async function seedTenant(opts: {
 
   const residentUser = await prisma.user.upsert({
     where: { mobile: opts.residentMobile },
-    create: { mobile: opts.residentMobile, status: 'ACTIVE' },
-    update: {},
+    create: {
+      mobile: opts.residentMobile,
+      email: `resident1@${opts.slug}.example`,
+      passwordHash: await argon2.hash('Password123!'),
+      status: 'ACTIVE',
+    },
+    update: {
+      email: `resident1@${opts.slug}.example`,
+      passwordHash: await argon2.hash('Password123!'),
+    },
   });
 
   const resident = await prisma.resident.upsert({
@@ -452,7 +460,7 @@ async function seedTenant(opts: {
         amountPaise: 1_200_000,
         status: PaymentStatus.SUCCESS,
         method: 'UPI',
-        provider: 'stub',
+        provider: PaymentProvider.STUB,
       },
     }).catch(async () => {
       const existing = await prisma.payment.findFirst({ where: { tenantId: tenant.id } });
@@ -467,6 +475,9 @@ async function seedTenant(opts: {
         invoiceId: invoice.id,
         paymentId: payment.id,
         number: 'RCPT-DEMO-001',
+        amountPaise: 1_200_000,
+        paymentDate: new Date(),
+        method: 'UPI',
       },
       update: {},
     });

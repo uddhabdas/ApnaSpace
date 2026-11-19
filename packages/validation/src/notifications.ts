@@ -27,6 +27,7 @@ export const notificationListQuerySchema = z.object({
   status: notificationStatusSchema.optional(),
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),
+  search: z.string().optional(),
 });
 
 export const updateNotificationSettingsSchema = z.object({
@@ -38,12 +39,15 @@ export const updateNotificationSettingsSchema = z.object({
   checkoutNotifications: z.boolean().optional(),
   welcomeMessages: z.boolean().optional(),
   kycNotifications: z.boolean().optional(),
+  rentReminderDays: z.array(z.number()).optional(),
 });
 
 export const sendDirectNotificationSchema = z.object({
-  recipient: z.string().min(3).max(255),
+  recipient: z.string().min(3).max(255).optional(),
+  recipientPhone: z.string().optional(),
+  recipientEmail: z.string().optional(),
   channel: z.enum(['WHATSAPP', 'SMS', 'EMAIL']).optional(),
-  type: z.string().min(1).max(100),
+  type: z.string().min(1).max(100).optional().default('DIRECT_MESSAGE'),
   body: z.string().min(1).max(4000),
   subject: z.string().max(255).optional(),
   residentId: z.string().uuid().optional(),

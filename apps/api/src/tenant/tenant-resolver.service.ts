@@ -26,4 +26,20 @@ export class TenantResolverService {
     }
     return domain.tenant;
   }
+
+  async resolveFromId(tenantId: string | undefined) {
+    if (!tenantId) return null;
+    const tenant = await this.prisma.raw.tenant.findUnique({
+      where: { id: tenantId },
+    });
+    return tenant;
+  }
+
+  async resolveTenant(params: { host?: string; tenantId?: string }) {
+    if (params.tenantId) {
+      const tenant = await this.resolveFromId(params.tenantId);
+      if (tenant) return tenant;
+    }
+    return this.resolveFromHost(params.host);
+  }
 }

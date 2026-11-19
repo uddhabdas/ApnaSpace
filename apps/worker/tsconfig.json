@@ -1,12 +1,10 @@
 {
-  "extends": "@apnaspace/tsconfig/base.json",
+  "extends": "@apnaspace/tsconfig/nestjs.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "src",
-    "module": "CommonJS",
-    "moduleResolution": "Node",
+    "rootDir": "..",
     "declaration": false,
     "declarationMap": false
   },
-  "include": ["src"]
+  "include": ["src", "../api/src"]
 }

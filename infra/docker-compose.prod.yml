@@ -1,0 +1,106 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: apnaspace-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-apnaspace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-apnaspace_secure_prod_password}
+      POSTGRES_DB: ${POSTGRES_DB:-apnaspace}
+    volumes:
+      - apnaspace_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-apnaspace} -d ${POSTGRES_DB:-apnaspace}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - apnaspace-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: apnaspace-redis
+    restart: always
+    volumes:
+      - apnaspace_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - apnaspace-net
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    container_name: apnaspace-api
+    restart: always
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-apnaspace}:${POSTGRES_PASSWORD:-apnaspace_secure_prod_password}@postgres:5432/${POSTGRES_DB:-apnaspace}?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:4000}
+      OTP_DEV_BYPASS: "false"
+      ENABLE_SWAGGER: ${ENABLE_SWAGGER:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - apnaspace-net
+
+  worker:
+    build:
+      context: ..
+      dockerfile: apps/worker/Dockerfile
+    container_name: apnaspace-worker
+    restart: always
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-apnaspace}:${POSTGRES_PASSWORD:-apnaspace_secure_prod_password}@postgres:5432/${POSTGRES_DB:-apnaspace}?schema=public
+      REDIS_URL: redis://redis:6379
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - apnaspace-net
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+    container_name: apnaspace-web
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+    depends_on:
+      - api
+    networks:
+      - apnaspace-net
+
+volumes:
+  apnaspace_pg_data:
+  apnaspace_redis_data:
+
+networks:
+  apnaspace-net:
+    driver: bridge

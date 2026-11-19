@@ -202,5 +202,51 @@ Security & Isolation Integration Test Suite:
 Documentation:
 - Complete production readiness documentation in `docs/PHASE13.md`.
 
+## Phase 14 — Data Architecture, History Rules & Analytics Strategy UI/UX
+
+Implemented the complete UI/UX design mandated by the 14-page ApnaSpace Data technical specification ("ApnaSpace Data: Data architecture, history rules & analytics strategy").
+
+Key Additions:
+- **PG Owner Analytics & Intelligence Screen (`/owner/analytics`)**:
+  - Executive KPI Ribbon: Occupancy rate vs 30D baseline, Net Collections vs Invoiced, Active Anomaly signals counter, and Section 10 OLTP Reconciliation proof (₹0 drift).
+  - Presentation Layer Currency Toggle: Instant switching between ₹ Rupees display and raw integer Paise (sub-units), illustrating Section 2 storage principles.
+  - Anomaly Radar & Triage: Interactive evaluation cards for the 5 Section 9.2 signals (`OCCUPANCY_DROP`, `COLLECTION_GAP`, `FOOD_PER_HEAD`, `CHECKOUT_BACKLOG`, `OVERDUE_CLUSTER`) with a resolution modal for operator notes.
+  - Occupancy Mart (30D): Interactive SVG chart comparing daily occupancy % against the 85% rolling baseline.
+  - Collections & Invoicing Mart: Fact comparison highlighting Section 8.2 immutable invoices and negative reversing entries.
+  - SCD Type 2 Timeline: Interactive date simulator demonstrating as-of date joins with versioned room tariffs (`valid_from`, `valid_to`, `row_hash`).
+  - Section 10 Data Quality Suite: Live proof of 100% agreement between PostgreSQL OLTP and analytical warehouse facts.
+  - Resident Platform & Privacy: Interactive visual flowchart of Cross-PG User platform identity + Type 4 KYC reuse with complete tenant financial isolation.
+- **Platform Super Admin Data Warehouse Hub (`/admin/analytics`)**:
+  - Visual Two Data Planes Topology: Interactive decoupled architecture from OLTP → Transactional Outbox → Kafka → 3-Layer Warehouse (Raw, Staging, Marts).
+  - Freshness Targets SLA Matrix: Real-time telemetry monitoring for all 4 data products against target SLAs.
+  - Kafka Event Envelope Inspector: Interactive JSON schema previewer for versioned Kafka events.
+  - Pipeline Orchestration Toolbar: One-click actions for ingestion sweeps, OLTP historical backfill, and data quality audits.
+- **Portal Navigation & Integration**:
+  - Added `/owner/analytics` to `OwnerLayout` sidebar (`Analytics & Insights` with `Marts` badge) and `ManagerLayout`.
+  - Added an attractive Data Warehouse Intelligence strip on the main Owner Dashboard (`/owner`).
+- **Documentation**:
+  - Comprehensive documentation in `docs/PHASE14.md`.
+
+## Quality & Tenant Context Resolution Fix (Rent Plans & Residents Management)
+
+- **Root Cause**:
+  - In development on `localhost:3000` / `localhost:4000`, the HTTP `Host` header did not match any tenant custom domain in `TenantDomain`.
+  - When requests were dispatched through NestJS RxJS interceptors and async microtasks, `AsyncLocalStorage.enterWith` lacked scope preservation across asynchronous controller subscriptions.
+  - Furthermore, `authenticateAccessToken` did not fall back to user tenant memberships or support the client-side `X-Tenant-Id` header, causing `TenantContext.requireTenantId()` and `withTenantScope` Prisma extension to throw `TENANT_CONTEXT_MISSING` (`Tenant context is required`).
+- **Fixes Applied**:
+  - **API Multi-Source Tenant Resolution**:
+    - Enhanced `TenantResolverService` with `resolveFromId` and `resolveTenant` methods.
+    - Updated `TenantMiddleware` and `JwtAuthGuard` to read `x-tenant-id` header alongside verified host headers.
+    - Enhanced `AuthService.authenticateAccessToken` to prioritize verified host domains, then client `X-Tenant-Id` header (validated against user's authenticated `TenantMembership`), then JWT payload, and fallback to user's primary membership on `localhost` (or first active tenant for platform super administrators).
+  - **Context Scope Preservation**:
+    - Rewrote `TenantInterceptor` using `TenantContext.run(store, () => next.handle().subscribe(...))` wrapped in an RxJS `Observable` to ensure `AsyncLocalStorage` tenant context persists across all controller handlers, async services, and Prisma query operations.
+  - **Web Client Automatic Tenant Header Forwarding**:
+    - Updated `apps/web/lib/api.ts` to inspect `localStorage.getItem('apnaspace_active_tenant_id')` and automatically attach `X-Tenant-Id` header to every API call.
+    - Updated `LoginForm.tsx`, `residents-page.tsx`, and `properties/page.tsx` to persist `res.data.tenantId` into `apnaspace_active_tenant_id`.
+  - **Rent Plans UX Resilience**:
+    - Updated `RentPlansPage` (`apps/web/components/rent-plans-page.tsx`) with dismissible error banners, an inline "Sign in as Demo Owner" recovery action, and automatic form refresh.
+
+
+
 
 

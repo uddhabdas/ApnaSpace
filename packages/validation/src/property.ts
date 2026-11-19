@@ -7,14 +7,15 @@ export const paginationSchema = z.object({
   status: z.string().optional(),
 });
 
-export const createPropertySchema = z.object({
+const basePropertySchema = z.object({
   name: z.string().min(2).max(200),
   displayName: z.string().min(2).max(200).optional(),
   slug: z
     .string()
     .min(2)
     .max(80)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+    .optional(),
   address: z.string().max(500).optional(),
   city: z.string().max(120).optional(),
   state: z.string().max(120).optional(),
@@ -26,7 +27,18 @@ export const createPropertySchema = z.object({
   contactEmail: z.string().email().optional(),
 });
 
-export const updatePropertySchema = createPropertySchema.partial().omit({ slug: true }).extend({
+export const createPropertySchema = basePropertySchema.transform((val) => ({
+  ...val,
+  slug:
+    val.slug ||
+    val.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') ||
+    'property',
+}));
+
+export const updatePropertySchema = basePropertySchema.partial().omit({ slug: true }).extend({
   status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
 });
 
@@ -81,6 +93,13 @@ export const bedFilterSchema = paginationSchema.extend({
   floorId: z.string().uuid().optional(),
   roomId: z.string().uuid().optional(),
   status: z.enum(['AVAILABLE', 'OCCUPIED', 'RESERVED', 'MAINTENANCE', 'BLOCKED']).optional(),
+});
+
+export const roomFilterSchema = paginationSchema.extend({
+  propertyId: z.string().uuid().optional(),
+  buildingId: z.string().uuid().optional(),
+  floorId: z.string().uuid().optional(),
+  status: z.enum(['ACTIVE', 'INACTIVE', 'MAINTENANCE', 'BLOCKED']).optional(),
 });
 
 export const occupancyFilterSchema = z.object({

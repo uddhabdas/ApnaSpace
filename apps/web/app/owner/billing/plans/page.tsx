@@ -21,19 +21,25 @@ import { apiFetch } from '@/lib/api';
 
 type PlanItem = {
   id: string;
-  code: string;
+  slug?: string;
+  code?: string;
   name: string;
   description: string | null;
-  priceMonthlyPaise: number;
-  priceAnnualPaise: number;
-  isActive: boolean;
-  isCustom: boolean;
+  monthlyPricePaise?: number;
+  yearlyPricePaise?: number;
+  priceMonthlyPaise?: number;
+  priceAnnualPaise?: number;
+  active?: boolean;
+  isActive?: boolean;
+  isCustom?: boolean;
   entitlements: Array<{
     featureKey: string;
     valueType: string;
-    stringValue: string | null;
-    numericValue: number | null;
-    booleanValue: boolean | null;
+    stringValue?: string | null;
+    intValue?: number | null;
+    numericValue?: number | null;
+    boolValue?: boolean | null;
+    booleanValue?: boolean | null;
   }>;
 };
 
@@ -66,10 +72,11 @@ export default function OwnerBillingPlansPage() {
     setLoading(true);
     setError(null);
     try {
-      const [plansRes, billingRes] = await Promise.all([
-        apiFetch<PlanItem[]>('/owner/billing/plans', { token: token() }),
-        apiFetch<CurrentBilling>('/owner/billing', { token: token() }),
-      ]);
+      let plansRes = await apiFetch<PlanItem[]>('/owner/billing/plans', { token: token() });
+      if (!plansRes.success) {
+        plansRes = await apiFetch<PlanItem[]>('/subscriptions/plans');
+      }
+      const billingRes = await apiFetch<CurrentBilling>('/owner/billing', { token: token() });
 
       if (plansRes.success) {
         setPlans(plansRes.data);
@@ -93,8 +100,9 @@ export default function OwnerBillingPlansPage() {
     if (plan.id === currentSub?.planId) return;
 
     // Check if it's an upgrade or downgrade
-    const currentPrice = currentSub?.plan ? (plans.find(p => p.id === currentSub?.planId)?.priceMonthlyPaise || 0) : 0;
-    const isUpgrade = plan.priceMonthlyPaise >= currentPrice;
+    const planPrice = plan.monthlyPricePaise ?? plan.priceMonthlyPaise ?? 0;
+    const currentPrice = currentSub?.plan ? ((plans.find(p => p.id === currentSub?.planId)?.monthlyPricePaise ?? plans.find(p => p.id === currentSub?.planId)?.priceMonthlyPaise) || 0) : 0;
+    const isUpgrade = planPrice >= currentPrice;
 
     setActionLoading(plan.id);
     setError(null);
@@ -149,10 +157,14 @@ export default function OwnerBillingPlansPage() {
   };
 
   const getEntitlementValue = (plan: PlanItem, key: string) => {
-    const ent = plan.entitlements.find(e => e.featureKey === key);
+    const ent = plan.entitlements?.find((e) => e.featureKey === key);
     if (!ent) return null;
-    if (ent.valueType === 'NUMERIC') return ent.numericValue;
-    if (ent.valueType === 'BOOLEAN') return ent.booleanValue;
+    if (ent.valueType === 'NUMERIC' || ent.valueType === 'INTEGER') {
+      return ent.intValue ?? ent.numericValue;
+    }
+    if (ent.valueType === 'BOOLEAN') {
+      return ent.boolValue ?? ent.booleanValue;
+    }
     return ent.stringValue;
   };
 
@@ -219,7 +231,8 @@ export default function OwnerBillingPlansPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
         {plans.map((plan) => {
           const isCurrent = plan.id === currentSub?.planId;
-          const isPopular = plan.code === 'GROWTH' || plan.code === 'PROFESSIONAL';
+          const planCode = (plan.code || plan.slug || '').toUpperCase();
+          const isPopular = planCode === 'GROWTH' || planCode === 'PROFESSIONAL';
           const maxProps = getEntitlementValue(plan, 'MAX_PROPERTIES');
           const maxBeds = getEntitlementValue(plan, 'MAX_BEDS');
           const maxResidents = getEntitlementValue(plan, 'MAX_RESIDENTS');
@@ -228,8 +241,10 @@ export default function OwnerBillingPlansPage() {
           const hasPrioritySupport = getEntitlementValue(plan, 'PRIORITY_SUPPORT') === true;
           const hasApiAccess = getEntitlementValue(plan, 'API_ACCESS') === true;
 
-          const pricePaise = billingCycle === 'ANNUAL' ? plan.priceAnnualPaise : plan.priceMonthlyPaise;
-          const monthlyEquivalent = billingCycle === 'ANNUAL' ? Math.round(plan.priceAnnualPaise / 12) : plan.priceMonthlyPaise;
+          const priceMonthly = plan.monthlyPricePaise ?? plan.priceMonthlyPaise ?? 0;
+          const priceAnnual = plan.yearlyPricePaise ?? plan.priceAnnualPaise ?? 0;
+          const pricePaise = billingCycle === 'ANNUAL' ? priceAnnual : priceMonthly;
+          const monthlyEquivalent = billingCycle === 'ANNUAL' ? Math.round(priceAnnual / 12) : priceMonthly;
 
           return (
             <div

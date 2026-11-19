@@ -16,7 +16,8 @@
     "db:migrate": "pnpm --filter @apnaspace/database migrate:dev",
     "db:migrate:deploy": "pnpm --filter @apnaspace/database migrate:deploy",
     "db:seed": "pnpm --filter @apnaspace/database seed",
-    "db:push": "pnpm --filter @apnaspace/database push"
+    "db:push": "pnpm --filter @apnaspace/database push",
+    "deploy:preflight": "bash scripts/deploy-preflight.sh"
   },
   "devDependencies": {
     "turbo": "^2.4.4",

@@ -36,6 +36,7 @@ describe('Phase 9: check-in, checkout & stay operations (23+ scenarios)', () => 
   const mobilePast3 = `+91000913${String(Date.now()).slice(-4)}`;
   let pastBedId: string;
   let pastResident1Id: string;
+  let pastResident1Token: string;
   let pastResident2Id: string;
   let pastResident3Id: string;
 
@@ -267,6 +268,7 @@ describe('Phase 9: check-in, checkout & stay operations (23+ scenarios)', () => 
       fullName: 'Past Occupant 1',
     });
     pastResident1Id = r1.residentId;
+    pastResident1Token = r1.residentToken;
   }, 120_000);
 
   afterAll(async () => {
@@ -684,16 +686,7 @@ describe('Phase 9: check-in, checkout & stay operations (23+ scenarios)', () => 
           .set('Host', 'demo-a.localhost')
           .set('Authorization', `Bearer ${managerTokenA}`)
           .send({});
-        // Need resident token for past 1 → re-get via mobile OTP not possible? actually send OTP → verify → token
-        await request(app.getHttpServer())
-          .post('/auth/resident/send-otp')
-          .set('Host', 'demo-a.localhost')
-          .send({ mobile: mobilePast1 });
-        const v = await request(app.getHttpServer())
-          .post('/auth/resident/verify-otp')
-          .set('Host', 'demo-a.localhost')
-          .send({ mobile: mobilePast1, code: '123456' });
-        const t = v.body.data.accessToken as string;
+        const t = pastResident1Token;
         const ex = new Date(Date.now() + 86_400_000);
         const creq = await request(app.getHttpServer())
           .post('/residents/me/checkout-request')
@@ -726,15 +719,7 @@ describe('Phase 9: check-in, checkout & stay operations (23+ scenarios)', () => 
           .set('Host', 'demo-a.localhost')
           .set('Authorization', `Bearer ${managerTokenA}`)
           .send({});
-        await request(app.getHttpServer())
-          .post('/auth/resident/send-otp')
-          .set('Host', 'demo-a.localhost')
-          .send({ mobile: mobilePast2 });
-        const v = await request(app.getHttpServer())
-          .post('/auth/resident/verify-otp')
-          .set('Host', 'demo-a.localhost')
-          .send({ mobile: mobilePast2, code: '123456' });
-        const t = v.body.data.accessToken as string;
+        const t = r2.residentToken;
         const ex = new Date(Date.now() + 86_400_000 * 2);
         const creq = await request(app.getHttpServer())
           .post('/residents/me/checkout-request')
@@ -913,7 +898,8 @@ describe('Phase 9: check-in, checkout & stay operations (23+ scenarios)', () => 
     }
     const mob1 = `+91000982${String(Date.now()).slice(-4)}`;
     const mob2 = `+91000983${String(Date.now()).slice(-4)}`;
-    const [c1, c2] = await Promise.all([makeCandidateResident(mob1), makeCandidateResident(mob2)]);
+    const c1 = await makeCandidateResident(mob1);
+    const c2 = await makeCandidateResident(mob2);
 
     // Concurrently try to allocate the SAME bed
     const tryAlloc1 = request(app.getHttpServer())

@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
 import { AuthService } from './auth.service';
+import { TenantContext } from '../tenant/tenant-context';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -15,7 +16,24 @@ export class JwtAuthGuard implements CanActivate {
     if (!token) {
       throw new UnauthorizedException('Authentication required');
     }
-    req.user = await this.auth.authenticateAccessToken(token, req.apnaTenantId);
+    const rawHeaderTenantId = (req.headers['x-tenant-id'] as string) || undefined;
+    const headerTenantId =
+      rawHeaderTenantId && rawHeaderTenantId !== 'undefined' && rawHeaderTenantId !== 'null'
+        ? rawHeaderTenantId
+        : undefined;
+
+    req.user = await this.auth.authenticateAccessToken(token, req.apnaTenantId, headerTenantId);
+    if (req.user.tenantId) {
+      req.apnaTenantId = req.user.tenantId;
+    }
+    const previous = TenantContext.get();
+    TenantContext.enter({
+      tenantId: req.user.tenantId ?? req.apnaTenantId ?? previous?.tenantId,
+      userId: req.user.id ?? previous?.userId,
+      role: req.user.role ?? previous?.role,
+      bypassTenantScope:
+        req.user.isPlatformSuperAdmin && !req.user.tenantId ? true : previous?.bypassTenantScope ?? false,
+    });
     return true;
   }
 }

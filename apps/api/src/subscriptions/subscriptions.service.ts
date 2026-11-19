@@ -1,12 +1,10 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -1142,5 +1140,11 @@ export class SubscriptionsService {
       include: { user: true },
     });
     return mem?.user;
+  }
+
+  private generateNextInvoiceNumber(): string {
+    const dateStr = new Date().toISOString().slice(0, 7).replace('-', '');
+    const randomSuffix = String(Math.floor(10000 + Math.random() * 90000));
+    return `APN-SUB-${dateStr}-${randomSuffix}`;
   }
 }

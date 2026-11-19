@@ -8,12 +8,29 @@ export class TenantInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const req = context.switchToHttp().getRequest<Request>();
     const previous = TenantContext.get();
+    const headerTenantId = (req.headers['x-tenant-id'] as string) || undefined;
+    const cleanHeaderTenantId =
+      headerTenantId && headerTenantId !== 'undefined' && headerTenantId !== 'null'
+        ? headerTenantId
+        : undefined;
+
+    const tenantId =
+      req.user?.tenantId ??
+      req.apnaTenantId ??
+      cleanHeaderTenantId ??
+      previous?.tenantId;
+    const userId = req.user?.id ?? previous?.userId;
+    const role = req.user?.role ?? previous?.role;
+    const bypassTenantScope =
+      req.user?.isPlatformSuperAdmin && !tenantId ? true : previous?.bypassTenantScope ?? false;
+
     TenantContext.enter({
-      tenantId: req.user?.tenantId ?? req.apnaTenantId ?? previous?.tenantId,
-      userId: req.user?.id ?? previous?.userId,
-      role: req.user?.role ?? previous?.role,
-      bypassTenantScope: previous?.bypassTenantScope,
+      tenantId,
+      userId,
+      role,
+      bypassTenantScope,
     });
+
     return next.handle();
   }
 }

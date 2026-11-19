@@ -19,14 +19,35 @@ export const sendOtpSchema = z.object({
   mobile: e164ish,
 });
 
-export const verifyOtpSchema = z.object({
-  mobile: e164ish,
-  code: z.string().regex(/^[0-9]{6}$/),
+export const verifyOtpSchema = z
+  .object({
+    mobile: e164ish,
+    code: z.string().regex(/^[0-9]{6}$/).optional(),
+    otp: z.string().regex(/^[0-9]{6}$/).optional(),
+  })
+  .transform((data) => ({
+    mobile: data.mobile,
+    code: data.code ?? data.otp ?? '',
+  }))
+  .refine((data) => /^[0-9]{6}$/.test(data.code), {
+    message: 'Verification code must be 6 digits',
+    path: ['code'],
+  });
+
+export const forgotPasswordSchema = z.object({
+  identifier: z.string().min(3).max(255),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(16).max(255),
+  newPassword: z.string().min(8).max(128),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type SendOtpInput = z.infer<typeof sendOtpSchema>;
 export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 export * from './property';
 export * from './resident';
@@ -36,3 +57,4 @@ export * from './payments';
 export * from './notifications';
 export * from './platform';
 export * from './subscriptions';
+export * from './analytics';

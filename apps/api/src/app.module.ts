@@ -16,6 +16,8 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { PlatformModule } from './platform/platform.module';
 import { PublicDiscoveryModule } from './public-discovery/public-discovery.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { OutboxModule } from './outbox/outbox.module';
+import { WarehouseModule } from './warehouse/warehouse.module';
 import { TenantInterceptor } from './tenant/tenant.interceptor';
 import { TenantModule } from './tenant/tenant.module';
 
@@ -45,6 +47,8 @@ import { TenantModule } from './tenant/tenant.module';
     PlatformModule,
     PublicDiscoveryModule,
     SubscriptionsModule,
+    OutboxModule,
+    WarehouseModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
