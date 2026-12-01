@@ -489,6 +489,7 @@ model Property {
   amenities PropertyAmenity[]
   stays     Stay[]
   listings  PublicListing[]
+  receipts  Receipt[]
 
   @@unique([tenantId, slug])
   @@index([tenantId, status])
@@ -871,7 +872,7 @@ model CheckoutRequest {
   rejectReason        String?                @map("reject_reason")
   completedById       String?                @map("completed_by_id")
   completedAt         DateTime?              @map("completed_at")
-  settlementId        String?                @unique(map: "idx_checkout_requests_settlement_id")
+  settlementId        String?                @unique(map: "idx_checkout_requests_settlement_id") @map("settlement_id")
   createdAt           DateTime               @default(now()) @map("created_at")
   updatedAt           DateTime               @updatedAt @map("updated_at")
 
@@ -882,7 +883,8 @@ model CheckoutRequest {
   approvedBy User?            @relation("CheckoutRequestApprover", fields: [approvedById], references: [id], onDelete: SetNull)
   rejectedBy User?            @relation("CheckoutRequestRejector", fields: [rejectedById], references: [id], onDelete: SetNull)
   completedBy User?           @relation("CheckoutRequestCompleter", fields: [completedById], references: [id], onDelete: SetNull)
-  settlement FinalSettlement? @relation(fields: [settlementId], references: [id], onDelete: SetNull)
+  settlement FinalSettlement? @relation("CheckoutRequestSettlement", fields: [settlementId], references: [id], onDelete: SetNull)
+  finalSettlement FinalSettlement? @relation("FinalSettlementCheckoutRequest")
 
   @@index([tenantId, status])
   @@index([tenantId, expectedCheckoutDate])
@@ -912,9 +914,10 @@ model FinalSettlement {
   createdAt                 DateTime @default(now()) @map("created_at")
   updatedAt                 DateTime @updatedAt @map("updated_at")
 
-  tenant          Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  stay            Stay            @relation(fields: [stayId], references: [id], onDelete: Cascade)
-  checkoutRequest CheckoutRequest? @relation(fields: [checkoutRequestId], references: [id], onDelete: SetNull)
+  tenant                 Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stay                   Stay             @relation(fields: [stayId], references: [id], onDelete: Cascade)
+  checkoutRequest        CheckoutRequest? @relation("FinalSettlementCheckoutRequest", fields: [checkoutRequestId], references: [id], onDelete: SetNull)
+  settledCheckoutRequest CheckoutRequest? @relation("CheckoutRequestSettlement")
 
   @@index([tenantId, createdAt])
   @@map("final_settlements")
@@ -1011,7 +1014,7 @@ model Payment {
   gatewayMetadata   Json?         @map("gateway_metadata")
   createdById       String?       @map("created_by_id")
   createdByRole     RoleCode?     @map("created_by_role")
-  idempotencyKey    String?       @unique(map: "idx_payments_idempotency_key")
+  idempotencyKey    String?       @unique(map: "idx_payments_idempotency_key") @map("idempotency_key")
   createdAt         DateTime      @default(now()) @map("created_at")
   updatedAt         DateTime      @updatedAt @map("updated_at")
 
@@ -1790,3 +1793,277 @@ model CouponRedemption {
 }
 
 
+
+// -------------------------------------------------------------
+// Data Engineering & Analytics Architecture (Phase 14)
+// Transactional Outbox, Raw, Staging, Marts (Facts & SCD2 Dims)
+// -------------------------------------------------------------
+
+model OutboxEvent {
+  id               String    @id @default(uuid())
+  eventId          String    @unique @map("event_id")
+  eventType        String    @map("event_type")
+  eventVersion     Int       @default(1) @map("event_version")
+  tenantId         String    @map("tenant_id")
+  aggregateId      String    @map("aggregate_id")
+  aggregateVersion Int       @default(1) @map("aggregate_version")
+  occurredAt       DateTime  @default(now()) @map("occurred_at")
+  producedAt       DateTime  @default(now()) @map("produced_at")
+  correlationId    String?   @map("correlation_id")
+  payload          Json
+  publishedAt      DateTime? @map("published_at")
+  retryCount       Int       @default(0) @map("retry_count")
+  status           String    @default("PENDING") // PENDING, PUBLISHED, FAILED
+  deadLetter       Boolean   @default(false) @map("dead_letter")
+  error            String?
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  @@index([status, publishedAt])
+  @@index([tenantId, aggregateId])
+  @@map("outbox_events")
+}
+
+model WarehouseRawEvent {
+  id         String   @id @default(uuid())
+  eventId    String   @map("event_id")
+  eventType  String   @map("event_type")
+  tenantId   String   @map("tenant_id")
+  payload    Json
+  offset     BigInt   @default(0)
+  ingestedAt DateTime @default(now()) @map("ingested_at")
+
+  @@index([tenantId, eventType])
+  @@index([eventId])
+  @@map("warehouse_raw_events")
+}
+
+model WarehouseStagingEvent {
+  id               String   @id @default(uuid())
+  eventId          String   @unique @map("event_id")
+  eventType        String   @map("event_type")
+  tenantId         String   @map("tenant_id")
+  aggregateId      String   @map("aggregate_id")
+  aggregateVersion Int      @map("aggregate_version")
+  occurredAt       DateTime @map("occurred_at")
+  payload          Json
+  processed        Boolean  @default(false)
+  ingestedAt       DateTime @default(now()) @map("ingested_at")
+
+  @@index([tenantId, eventType])
+  @@index([processed])
+  @@map("warehouse_staging_events")
+}
+
+model DimTenant {
+  surrogateKey String    @id @default(uuid()) @map("surrogate_key")
+  tenantId     String    @map("tenant_id")
+  name         String
+  slug         String
+  city         String?
+  isActive     Boolean   @default(true) @map("is_active")
+  validFrom    DateTime  @default(now()) @map("valid_from")
+  validTo      DateTime? @map("valid_to")
+  isCurrent    Boolean   @default(true) @map("is_current")
+  rowHash      String    @map("row_hash")
+
+  @@index([tenantId, isCurrent])
+  @@map("dim_tenant")
+}
+
+model DimRoom {
+  surrogateKey      String    @id @default(uuid()) @map("surrogate_key")
+  tenantId          String    @map("tenant_id")
+  roomId            String    @map("room_id")
+  roomNumber        String    @map("room_number")
+  roomType          String?   @map("room_type")
+  defaultRentAmount BigInt    @map("default_rent_amount")
+  currency          String    @default("INR")
+  validFrom         DateTime  @default(now()) @map("valid_from")
+  validTo           DateTime? @map("valid_to")
+  isCurrent         Boolean   @default(true) @map("is_current")
+  rowHash           String    @map("row_hash")
+
+  @@index([tenantId, roomId, isCurrent])
+  @@map("dim_room")
+}
+
+model DimBed {
+  surrogateKey String    @id @default(uuid()) @map("surrogate_key")
+  tenantId     String    @map("tenant_id")
+  bedId        String    @map("bed_id")
+  roomId       String?   @map("room_id")
+  bedLabel     String    @map("bed_label")
+  status       String    @map("status")
+  validFrom    DateTime  @default(now()) @map("valid_from")
+  validTo      DateTime? @map("valid_to")
+  isCurrent    Boolean   @default(true) @map("is_current")
+  rowHash      String    @map("row_hash")
+
+  @@index([tenantId, bedId, isCurrent])
+  @@map("dim_bed")
+}
+
+model DimRentPlan {
+  surrogateKey  String    @id @default(uuid()) @map("surrogate_key")
+  tenantId      String    @map("tenant_id")
+  planId        String    @map("plan_id")
+  name          String
+  rentAmount    BigInt    @map("rent_amount")
+  depositAmount BigInt    @map("deposit_amount")
+  currency      String    @default("INR")
+  validFrom     DateTime  @default(now()) @map("valid_from")
+  validTo       DateTime? @map("valid_to")
+  isCurrent     Boolean   @default(true) @map("is_current")
+  rowHash       String    @map("row_hash")
+
+  @@index([tenantId, planId, isCurrent])
+  @@map("dim_rent_plan")
+}
+
+model DimResident {
+  surrogateKey String   @id @default(uuid()) @map("surrogate_key")
+  tenantId     String   @map("tenant_id")
+  residentId   String   @map("resident_id")
+  userId       String?  @map("user_id")
+  fullName     String   @map("full_name")
+  phone        String?
+  email        String?
+  status       String   @default("ACTIVE")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, residentId])
+  @@map("dim_resident")
+}
+
+model DimSubscriptionPlan {
+  surrogateKey  String    @id @default(uuid()) @map("surrogate_key")
+  planId        String    @map("plan_id")
+  code          String
+  name          String
+  monthlyAmount BigInt    @map("monthly_amount")
+  yearlyAmount  BigInt    @map("yearly_amount")
+  currency      String    @default("INR")
+  validFrom     DateTime  @default(now()) @map("valid_from")
+  validTo       DateTime? @map("valid_to")
+  isCurrent     Boolean   @default(true) @map("is_current")
+  rowHash       String    @map("row_hash")
+
+  @@index([planId, isCurrent])
+  @@map("dim_subscription_plan")
+}
+
+model FactInvoiceIssued {
+  id          String   @id @default(uuid())
+  invoiceId   String   @map("invoice_id")
+  tenantId    String   @map("tenant_id")
+  stayId      String?  @map("stay_id")
+  residentId  String?  @map("resident_id")
+  totalAmount BigInt   @map("total_amount")
+  taxAmount   BigInt   @default(0) @map("tax_amount")
+  currency    String   @default("INR")
+  issuedAt    DateTime @map("issued_at")
+  dueAt       DateTime @map("due_at")
+  eventId     String   @map("event_id")
+  ingestedAt  DateTime @default(now()) @map("ingested_at")
+
+  @@unique([tenantId, invoiceId])
+  @@index([tenantId, issuedAt])
+  @@map("fact_invoice_issued")
+}
+
+model FactPayment {
+  id         String   @id @default(uuid())
+  paymentId  String   @map("payment_id")
+  tenantId   String   @map("tenant_id")
+  invoiceId  String   @map("invoice_id")
+  stayId     String?  @map("stay_id")
+  amount     BigInt   @map("amount")
+  currency   String   @default("INR")
+  method     String
+  status     String
+  verifiedAt DateTime @map("verified_at")
+  eventId    String   @map("event_id")
+  ingestedAt DateTime @default(now()) @map("ingested_at")
+
+  @@unique([tenantId, paymentId])
+  @@index([tenantId, verifiedAt])
+  @@map("fact_payment")
+}
+
+model FactOccupancyDaily {
+  id           String   @id @default(uuid())
+  tenantId     String   @map("tenant_id")
+  propertyId   String   @map("property_id")
+  bedId        String   @map("bed_id")
+  date         DateTime @map("date")
+  isOccupied   Boolean  @map("is_occupied")
+  residentId   String?  @map("resident_id")
+  allocationId String?  @map("allocation_id")
+  ingestedAt   DateTime @default(now()) @map("ingested_at")
+
+  @@unique([tenantId, bedId, date])
+  @@index([tenantId, date])
+  @@map("fact_occupancy_daily")
+}
+
+model FactStay {
+  id             String    @id @default(uuid())
+  stayId         String    @map("stay_id")
+  tenantId       String    @map("tenant_id")
+  residentId     String    @map("resident_id")
+  bedId          String    @map("bed_id")
+  startedAt      DateTime  @map("started_at")
+  endedAt        DateTime? @map("ended_at")
+  checkoutStatus String?   @map("checkout_status")
+  depositAmount  BigInt    @default(0) @map("deposit_amount")
+  ingestedAt     DateTime  @default(now()) @map("ingested_at")
+
+  @@unique([tenantId, stayId])
+  @@index([tenantId, startedAt])
+  @@map("fact_stay")
+}
+
+model FactPlatformSubscriptionPayment {
+  id         String   @id @default(uuid())
+  paymentId  String   @map("payment_id")
+  tenantId   String   @map("tenant_id")
+  planId     String   @map("plan_id")
+  amount     BigInt   @map("amount")
+  currency   String   @default("INR")
+  verifiedAt DateTime @map("verified_at")
+  eventId    String   @map("event_id")
+  ingestedAt DateTime @default(now()) @map("ingested_at")
+
+  @@unique([paymentId])
+  @@index([tenantId, verifiedAt])
+  @@map("fact_platform_subscription_payment")
+}
+
+model DataQualityLog {
+  id        String   @id @default(uuid())
+  checkName String   @map("check_name")
+  status    String   @map("status") // PASSED, FAILED, WARNING
+  metrics   Json
+  passed    Boolean  @default(true)
+  checkedAt DateTime @default(now()) @map("checked_at")
+
+  @@index([checkName, checkedAt])
+  @@map("data_quality_logs")
+}
+
+model AnomalySignal {
+  id            String   @id @default(uuid())
+  tenantId      String   @map("tenant_id")
+  signalType    String   @map("signal_type") // OCCUPANCY_DROP, COLLECTION_GAP, FOOD_PER_HEAD, CHECKOUT_BACKLOG, OVERDUE_CLUSTER
+  severity      String   @map("severity") // LOW, MEDIUM, HIGH, CRITICAL
+  currentValue  Float    @map("current_value")
+  baselineValue Float    @map("baseline_value")
+  deviationPct  Float    @map("deviation_pct")
+  message       String
+  metadata      Json?
+  resolved      Boolean  @default(false)
+  detectedAt    DateTime @default(now()) @map("detected_at")
+
+  @@index([tenantId, signalType, resolved])
+  @@map("anomaly_signals")
+}

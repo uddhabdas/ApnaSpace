@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   Post,
   Query,
@@ -40,6 +41,7 @@ export class CheckoutRequestsController {
   }
 
   @Post(':id/approve')
+  @HttpCode(200)
   @Roles('PG_OWNER', 'PG_MANAGER')
   approve(
     @Param('id') id: string,
@@ -52,6 +54,7 @@ export class CheckoutRequestsController {
   }
 
   @Post(':id/reject')
+  @HttpCode(200)
   @Roles('PG_OWNER', 'PG_MANAGER')
   reject(
     @Param('id') id: string,
@@ -64,6 +67,7 @@ export class CheckoutRequestsController {
   }
 
   @Post(':id/complete')
+  @HttpCode(200)
   @Roles('PG_OWNER', 'PG_MANAGER')
   complete(
     @Param('id') id: string,

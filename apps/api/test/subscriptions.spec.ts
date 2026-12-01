@@ -33,7 +33,6 @@ describe('Phase 12: SaaS Subscription, Plans, Entitlements & Platform Revenue', 
       superAdmin = await prisma.raw.user.create({
         data: {
           email: superAdminEmail,
-          fullName: 'Super Admin',
           mobile: '9999911111',
           passwordHash,
           isPlatformSuperAdmin: true,
@@ -55,46 +54,46 @@ describe('Phase 12: SaaS Subscription, Plans, Entitlements & Platform Revenue', 
     superAdminToken = adminLoginRes.body.data.accessToken;
 
     // 2. Ensure default plans exist
-    const starter = await prisma.raw.subscriptionPlan.upsert({
-      where: { code: 'STARTER' },
+    const starter = await (prisma.raw as any).subscriptionPlan.upsert({
+      where: { slug: 'starter' },
       update: {},
       create: {
-        code: 'STARTER',
+        slug: 'starter',
         name: 'Starter Plan',
         description: 'Single property starter plan',
-        priceMonthlyPaise: 99900,
-        priceAnnualPaise: 999000,
+        monthlyPricePaise: 99900,
+        yearlyPricePaise: 999000,
         trialDays: 14,
-        isActive: true,
+        active: true,
         entitlements: {
           create: [
-            { featureKey: 'MAX_PROPERTIES', valueType: 'NUMERIC', numericValue: 1 },
-            { featureKey: 'MAX_BEDS', valueType: 'NUMERIC', numericValue: 50 },
-            { featureKey: 'MAX_RESIDENTS', valueType: 'NUMERIC', numericValue: 50 },
-            { featureKey: 'WHATSAPP_NOTIFICATIONS', valueType: 'BOOLEAN', booleanValue: false },
+            { featureKey: 'MAX_PROPERTIES', valueType: 'INTEGER', intValue: 1 },
+            { featureKey: 'MAX_BEDS', valueType: 'INTEGER', intValue: 50 },
+            { featureKey: 'MAX_RESIDENTS', valueType: 'INTEGER', intValue: 50 },
+            { featureKey: 'WHATSAPP_NOTIFICATIONS', valueType: 'BOOLEAN', boolValue: false },
           ],
         },
       },
     });
     starterPlanId = starter.id;
 
-    const growth = await prisma.raw.subscriptionPlan.upsert({
-      where: { code: 'GROWTH' },
+    const growth = await (prisma.raw as any).subscriptionPlan.upsert({
+      where: { slug: 'growth' },
       update: {},
       create: {
-        code: 'GROWTH',
+        slug: 'growth',
         name: 'Growth Plan',
         description: 'Multi-property growth plan',
-        priceMonthlyPaise: 249900,
-        priceAnnualPaise: 2499000,
+        monthlyPricePaise: 249900,
+        yearlyPricePaise: 2499000,
         trialDays: 14,
-        isActive: true,
+        active: true,
         entitlements: {
           create: [
-            { featureKey: 'MAX_PROPERTIES', valueType: 'NUMERIC', numericValue: 3 },
-            { featureKey: 'MAX_BEDS', valueType: 'NUMERIC', numericValue: 200 },
-            { featureKey: 'MAX_RESIDENTS', valueType: 'NUMERIC', numericValue: 200 },
-            { featureKey: 'WHATSAPP_NOTIFICATIONS', valueType: 'BOOLEAN', booleanValue: true },
+            { featureKey: 'MAX_PROPERTIES', valueType: 'INTEGER', intValue: 3 },
+            { featureKey: 'MAX_BEDS', valueType: 'INTEGER', intValue: 200 },
+            { featureKey: 'MAX_RESIDENTS', valueType: 'INTEGER', intValue: 200 },
+            { featureKey: 'WHATSAPP_NOTIFICATIONS', valueType: 'BOOLEAN', boolValue: true },
           ],
         },
       },

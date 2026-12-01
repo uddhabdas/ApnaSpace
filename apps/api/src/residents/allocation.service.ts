@@ -43,15 +43,14 @@ export class AllocationService {
     });
     if (!resident) throw new NotFoundException('Resident not found');
 
-    const kycRequired = await this.isKycRequired(tenantId);
-    const allowedLifecycle = kycRequired
-      ? ResidentLifecycleStatus.KYC_VERIFIED
-      : ResidentLifecycleStatus.PROFILE_PENDING;
-    if (resident.lifecycleStatus !== allowedLifecycle) {
+    const allowedLifecycles: ResidentLifecycleStatus[] = [
+      ResidentLifecycleStatus.PROFILE_PENDING,
+      ResidentLifecycleStatus.KYC_PENDING,
+      ResidentLifecycleStatus.KYC_VERIFIED,
+    ];
+    if (!allowedLifecycles.includes(resident.lifecycleStatus)) {
       throw new BadRequestException(
-        kycRequired
-          ? `Cannot allocate bed when lifecycle is ${resident.lifecycleStatus}. Complete KYC first.`
-          : `Cannot allocate bed when lifecycle is ${resident.lifecycleStatus}. Complete profile first.`,
+        `Cannot allocate bed when lifecycle is ${resident.lifecycleStatus}. Complete profile first.`,
       );
     }
 
@@ -183,9 +182,7 @@ export class AllocationService {
           }
 
           this.lifecycle.assertCanTransition(
-            kycRequired
-              ? ResidentLifecycleStatus.KYC_VERIFIED
-              : ResidentLifecycleStatus.PROFILE_PENDING,
+            resident.lifecycleStatus,
             ResidentLifecycleStatus.BED_ALLOCATED,
           );
 
@@ -217,9 +214,7 @@ export class AllocationService {
               entityType: 'resident',
               entityId: residentId,
               metadata: {
-                from: kycRequired
-                  ? ResidentLifecycleStatus.KYC_VERIFIED
-                  : ResidentLifecycleStatus.PROFILE_PENDING,
+                from: resident.lifecycleStatus,
                 to: ResidentLifecycleStatus.BED_ALLOCATED,
                 stayId: stay.id,
                 bedId: bed.id,

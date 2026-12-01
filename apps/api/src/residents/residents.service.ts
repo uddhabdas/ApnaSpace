@@ -200,7 +200,14 @@ export class ResidentsService {
         emergencyContacts: true,
         stays: {
           where: {
-            status: { in: [StayStatus.ONBOARDING, StayStatus.CHECKED_IN, StayStatus.ACTIVE] },
+            status: {
+              in: [
+                StayStatus.ONBOARDING,
+                StayStatus.CHECKED_IN,
+                StayStatus.ACTIVE,
+                StayStatus.CHECKOUT_REQUESTED,
+              ],
+            },
           },
           take: 1,
           orderBy: { createdAt: 'desc' },
@@ -235,7 +242,14 @@ export class ResidentsService {
           emergencyContacts: true,
           stays: {
             where: {
-              status: { in: [StayStatus.ONBOARDING, StayStatus.CHECKED_IN, StayStatus.ACTIVE] },
+              status: {
+                in: [
+                  StayStatus.ONBOARDING,
+                  StayStatus.CHECKED_IN,
+                  StayStatus.ACTIVE,
+                  StayStatus.CHECKOUT_REQUESTED,
+                ],
+              },
             },
             take: 1,
             orderBy: { createdAt: 'desc' },
@@ -450,4 +464,55 @@ export class ResidentsService {
       },
     };
   }
+
+  async listMyNotices(userId: string) {
+    const resident = await this.prisma.db.resident.findFirst({
+      where: { userId },
+      include: {
+        stays: {
+          where: {
+            status: {
+              in: [
+                StayStatus.ONBOARDING,
+                StayStatus.CHECKED_IN,
+                StayStatus.ACTIVE,
+                StayStatus.CHECKOUT_REQUESTED,
+              ],
+            },
+          },
+          take: 1,
+          include: {
+            bed: {
+              include: {
+                room: true,
+              },
+            },
+          },
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+    });
+    if (!resident) throw new NotFoundException('Resident profile not found');
+
+    const roomId = resident.stays[0]?.bed?.roomId;
+    const floorId = resident.stays[0]?.bed?.room?.floorId;
+
+    const notices = await this.prisma.db.notice.findMany({
+      where: {
+        tenantId: resident.tenantId,
+        OR: [
+          { targets: { none: {} } },
+          { targets: { some: { scope: 'ALL' } } },
+          { targets: { some: { residentId: resident.id } } },
+          ...(roomId ? [{ targets: { some: { roomId } } }] : []),
+          ...(floorId ? [{ targets: { some: { floorId } } }] : []),
+        ],
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+
+    return { success: true, data: notices };
+  }
 }
+

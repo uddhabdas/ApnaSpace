@@ -21,6 +21,7 @@ import type {
   InitiatePaymentInput,
   PaymentListQuery,
   RecordManualPaymentInput,
+  SubmitOfflinePaymentInput,
 } from '@apnaspace/validation';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -31,24 +32,26 @@ import {
   PAYMENT_PROVIDER,
   PaymentProvider,
 } from './payment-provider';
+import { OutboxService } from '../outbox/outbox.service';
 
 type Tx = Prisma.TransactionClient;
 
-const INVOICE_ELIGIBLE_FOR_PAYMENT = [
+const INVOICE_ELIGIBLE_FOR_PAYMENT: readonly InvoiceStatus[] = [
   InvoiceStatus.ISSUED,
   InvoiceStatus.PARTIALLY_PAID,
   InvoiceStatus.OVERDUE,
-] as const;
+];
 
 const SECRET_KEY_RE = /secret|token|key|cvv|pin/i;
 
 @Injectable()
-export default class PaymentsService {
+export class PaymentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
     @Optional() private readonly notifications?: NotificationsService,
+    @Optional() private readonly outbox?: OutboxService,
   ) {}
 
   async initiatePayment(
@@ -72,6 +75,10 @@ export default class PaymentsService {
       throw new ForbiddenException();
     }
 
+    if (invoice.status === InvoiceStatus.PAID || invoice.totalPaise - invoice.paidPaise <= 0) {
+      throw new BadRequestException('Invoice is already fully paid');
+    }
+
     if (!INVOICE_ELIGIBLE_FOR_PAYMENT.includes(invoice.status)) {
       throw new BadRequestException(
         `Cannot pay invoice in status ${invoice.status}`,
@@ -79,9 +86,6 @@ export default class PaymentsService {
     }
 
     const remaining = invoice.totalPaise - invoice.paidPaise;
-    if (remaining <= 0) {
-      throw new BadRequestException('Invoice is already fully paid');
-    }
 
     if (input.amountPaise < 1) {
       throw new BadRequestException('Amount must be at least 1 paise');
@@ -307,7 +311,7 @@ export default class PaymentsService {
           idempotencyKey: `notif:pay:${payment.id}`,
           variables: {
             amount: (payment.amountPaise / 100).toFixed(2),
-            invoiceNumber: invoice.invoiceNumber,
+            invoiceNumber: invoice.number,
             transactionId: payment.id,
           },
         });
@@ -332,6 +336,97 @@ export default class PaymentsService {
         payment: this.scrubPayment(payment),
         invoice: updatedInvoice,
       },
+    };
+  }
+
+  async recordOfflinePayment(
+    userId: string,
+    invoiceId: string,
+    input: SubmitOfflinePaymentInput,
+  ) {
+    const resident = await this.prisma.db.resident.findFirst({
+      where: { userId },
+    });
+    if (!resident) {
+      throw new NotFoundException('Resident profile not found');
+    }
+
+    const invoice = await this.prisma.db.invoice.findFirst({
+      where: { id: invoiceId, stay: { residentId: resident.id } },
+    });
+    if (!invoice) {
+      throw new NotFoundException('Invoice not found');
+    }
+
+    if (!INVOICE_ELIGIBLE_FOR_PAYMENT.includes(invoice.status)) {
+      throw new BadRequestException(
+        `Cannot submit payment for invoice in status ${invoice.status}`,
+      );
+    }
+
+    const remaining = invoice.totalPaise - invoice.paidPaise;
+    if (remaining <= 0) {
+      throw new BadRequestException('Invoice is already fully paid');
+    }
+    if (input.amountPaise < 1) {
+      throw new BadRequestException('Amount must be at least 1 paise');
+    }
+    if (input.amountPaise > remaining) {
+      throw new BadRequestException(
+        `Amount exceeds remaining balance of ₹${(remaining / 100).toFixed(2)}`,
+      );
+    }
+
+    const existingPending = await this.prisma.db.payment.findFirst({
+      where: {
+        invoiceId,
+        reference: input.reference,
+        status: PaymentStatus.PENDING,
+      },
+    });
+    if (existingPending) {
+      throw new ConflictException(
+        'An offline payment with this reference is already pending verification',
+      );
+    }
+
+    const id = crypto.randomUUID();
+    const payment = await this.prisma.raw.payment.create({
+      data: {
+        id,
+        tenantId: resident.tenantId,
+        invoiceId,
+        residentId: resident.id,
+        amountPaise: input.amountPaise,
+        status: PaymentStatus.PENDING,
+        method: input.method as PaymentMethod,
+        provider: DbPaymentProvider.MANUAL,
+        reference: input.reference,
+        utr: input.reference,
+        notes: input.notes ?? null,
+        receivedAt: new Date(),
+        createdById: userId,
+        createdByRole: RoleCode.RESIDENT,
+      },
+    });
+
+    await this.audit.log({
+      action: 'OFFLINE_PAYMENT_SUBMITTED',
+      entityType: 'payment',
+      entityId: payment.id,
+      metadata: {
+        invoiceId,
+        residentId: resident.id,
+        amountPaise: input.amountPaise,
+        method: input.method,
+        reference: input.reference,
+      } as Prisma.InputJsonValue,
+    });
+
+    return {
+      success: true,
+      data: this.scrubPayment(payment),
+      message: 'Offline payment submitted successfully and is pending owner verification',
     };
   }
 
@@ -596,6 +691,7 @@ export default class PaymentsService {
     paymentId: string,
     opts: {
       providerPaymentId: string;
+      providerOrderId?: string;
       providerEventId?: string;
       amountPaise?: number;
       rawPayloadHash?: string;
@@ -699,6 +795,24 @@ export default class PaymentsService {
         },
       });
 
+      if (this.outbox) {
+        await this.outbox.recordEvent(tx, {
+          eventType: 'payments.payment.verified',
+          tenantId: payment.tenantId,
+          aggregateId: payment.id,
+          aggregateVersion: 1,
+          payload: {
+            paymentId: payment.id,
+            invoiceId: payment.invoiceId,
+            amount: payment.amountPaise,
+            currency: 'INR',
+            method: payment.method,
+            status: 'SUCCESS',
+            verifiedAt: payment.receivedAt || new Date(),
+          },
+        });
+      }
+
       const invoice = current.invoiceId
         ? await this.allocateInvoicePayment(tx, current.invoiceId)
         : null;
@@ -787,6 +901,7 @@ export default class PaymentsService {
     paymentId: string,
     opts: {
       providerPaymentId: string;
+      providerOrderId?: string;
       providerEventId?: string;
       failureReason?: string;
       rawPayloadHash?: string;
@@ -990,3 +1105,5 @@ export default class PaymentsService {
     return payment;
   }
 }
+
+export default PaymentsService;

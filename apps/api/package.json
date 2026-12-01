@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "node scripts/dev.js",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "lint": "eslint src test --ext .ts",
@@ -26,6 +26,7 @@
     "bullmq": "^5.44.0",
     "cookie-parser": "^1.4.7",
     "dotenv": "^16.4.7",
+    "express": "^5.0.0",
     "helmet": "^8.0.0",
     "ioredis": "^5.6.0",
     "nestjs-pino": "^4.3.1",

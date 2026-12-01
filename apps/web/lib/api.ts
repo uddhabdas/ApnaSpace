@@ -13,14 +13,86 @@ export type ApiResult<T> = {
   requestId?: string;
 };
 
+let isRefreshing = false;
+let refreshPromise: Promise<string | null> | null = null;
+
+async function attemptTokenRefresh(): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+
+  if (isRefreshing && refreshPromise) {
+    return refreshPromise;
+  }
+
+  isRefreshing = true;
+  refreshPromise = (async () => {
+    try {
+      const storedRefreshToken = localStorage.getItem('apnaspace_refresh_token');
+      const res = await fetch(`${API_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          refreshToken: storedRefreshToken || undefined,
+        }),
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        return null;
+      }
+
+      const json = await res.json();
+      if (json.success && json.data?.accessToken) {
+        const newAccess = json.data.accessToken;
+        localStorage.setItem('apnaspace_access_token', newAccess);
+        if (json.data.refreshToken) {
+          localStorage.setItem('apnaspace_refresh_token', json.data.refreshToken);
+        }
+        if (json.data.tenantId) {
+          localStorage.setItem('apnaspace_active_tenant_id', json.data.tenantId);
+        }
+        try {
+          document.cookie = `apnaspace_access_token=${newAccess}; path=/; max-age=604800; SameSite=Lax`;
+        } catch {}
+        window.dispatchEvent(new Event('apnaspace_auth_change'));
+        return newAccess;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      isRefreshing = false;
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
 export async function apiFetch<T>(
   path: string,
-  options: RequestInit & { host?: string; token?: string } = {},
+  options: RequestInit & { host?: string; token?: string; redirectOn401?: boolean; _retry?: boolean } = {},
 ): Promise<ApiResult<T>> {
   const headers = new Headers(options.headers);
   headers.set('Content-Type', 'application/json');
-  if (options.token) headers.set('Authorization', `Bearer ${options.token}`);
+
+  let activeToken = options.token;
+  if (!activeToken && typeof window !== 'undefined') {
+    activeToken = localStorage.getItem('apnaspace_access_token') || undefined;
+  }
+  if (activeToken) {
+    headers.set('Authorization', `Bearer ${activeToken}`);
+  }
   if (options.host) headers.set('X-Forwarded-Host', options.host);
+  if (typeof window !== 'undefined' && !headers.has('X-Tenant-Id')) {
+    const activeTenantId =
+      localStorage.getItem('apnaspace_active_tenant_id') ||
+      localStorage.getItem('apnaspace_tenant_id');
+    if (activeTenantId && activeTenantId !== 'undefined' && activeTenantId !== 'null') {
+      headers.set('X-Tenant-Id', activeTenantId);
+    }
+  }
 
   try {
     const res = await fetch(`${API_URL}${path}`, {
@@ -29,19 +101,48 @@ export async function apiFetch<T>(
       credentials: 'include',
     });
 
-    if (res.status === 401 && typeof window !== 'undefined') {
-      // Clear expired token if unauthorized
-      localStorage.removeItem('apnaspace_access_token');
-      // If currently on an authenticated portal route, redirect to login
-      const pathname = window.location.pathname;
-      if (
-        (pathname.startsWith('/admin') ||
-          pathname.startsWith('/owner') ||
-          pathname.startsWith('/manager') ||
-          pathname.startsWith('/resident')) &&
-        !pathname.includes('login')
-      ) {
-        window.location.href = '/';
+    // Handle 401 Unauthorized with silent token refresh
+    if (
+      res.status === 401 &&
+      !options._retry &&
+      !path.startsWith('/auth/login') &&
+      !path.startsWith('/auth/refresh') &&
+      typeof window !== 'undefined'
+    ) {
+      const newToken = await attemptTokenRefresh();
+      if (newToken) {
+        // Retry the original request with the fresh access token
+        return apiFetch<T>(path, {
+          ...options,
+          token: newToken,
+          _retry: true,
+        });
+      }
+
+      // If refresh failed and redirect is enabled, clean up and redirect
+      if (options.redirectOn401 !== false) {
+        localStorage.removeItem('apnaspace_access_token');
+        localStorage.removeItem('apnaspace_refresh_token');
+        window.dispatchEvent(new Event('apnaspace_auth_change'));
+
+        const pathname = window.location.pathname;
+        if (
+          (pathname.startsWith('/admin') ||
+            pathname.startsWith('/owner') ||
+            pathname.startsWith('/manager') ||
+            pathname.startsWith('/resident')) &&
+          !pathname.includes('login')
+        ) {
+          if (pathname.startsWith('/resident')) {
+            window.location.href = '/login?role=resident';
+          } else if (pathname.startsWith('/owner')) {
+            window.location.href = '/login?role=owner';
+          } else if (pathname.startsWith('/manager')) {
+            window.location.href = '/login?role=manager';
+          } else {
+            window.location.href = '/login';
+          }
+        }
       }
     }
 
@@ -52,14 +153,21 @@ export async function apiFetch<T>(
     }
     return json;
   } catch (err: any) {
+    const rawMessage = err instanceof Error ? err.message : String(err);
+    const isGenericNetworkFailure =
+      rawMessage === 'Load failed' ||
+      rawMessage === 'Failed to fetch' ||
+      rawMessage.toLowerCase().includes('networkerror');
+
     return {
       success: false,
       data: null as unknown as T,
       error: {
         code: 'NETWORK_ERROR',
-        message: err instanceof Error ? err.message : 'Unable to connect to ApnaSpace API',
+        message: isGenericNetworkFailure
+          ? 'Unable to connect to the ApnaSpace API server. Please check your network connection and ensure the backend is running on port 4000.'
+          : rawMessage,
       },
     };
   }
 }
-

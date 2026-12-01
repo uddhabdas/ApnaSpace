@@ -454,16 +454,115 @@ export class PropertyService {
     }
   }
 
+  async queryRooms(filters: {
+    page: number;
+    limit: number;
+    propertyId?: string;
+    buildingId?: string;
+    floorId?: string;
+    status?: RoomStatus;
+    search?: string;
+  }) {
+    const where: Prisma.RoomWhereInput = {
+      ...(filters.status ? { status: filters.status } : {}),
+      ...(filters.floorId ? { floorId: filters.floorId } : {}),
+      ...(filters.search
+        ? {
+            OR: [
+              { number: { contains: filters.search, mode: 'insensitive' } },
+              { description: { contains: filters.search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+      floor: {
+        ...(filters.buildingId ? { buildingId: filters.buildingId } : {}),
+        building: {
+          ...(filters.propertyId ? { propertyId: filters.propertyId } : {}),
+        },
+      },
+    };
+
+    const [total, rooms] = await Promise.all([
+      this.prisma.db.room.count({ where }),
+      this.prisma.db.room.findMany({
+        where,
+        ...skipTake(filters.page, filters.limit),
+        orderBy: [{ floor: { number: 'asc' } }, { number: 'asc' }],
+        include: {
+          beds: {
+            orderBy: { label: 'asc' },
+            include: {
+              allocations: {
+                where: { endsAt: null },
+                include: {
+                  stay: {
+                    include: {
+                      resident: {
+                        include: { profile: true, user: true },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          floor: {
+            include: {
+              building: {
+                include: {
+                  property: true,
+                },
+              },
+            },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      success: true,
+      data: rooms.map((room) => ({
+        ...room,
+        occupiedBeds: room.beds.filter((b) => b.status === BedStatus.OCCUPIED).length,
+        availableBeds: room.beds.filter((b) => b.status === BedStatus.AVAILABLE).length,
+      })),
+      meta: pageMeta(total, filters.page, filters.limit),
+    };
+  }
+
   async getRoom(id: string) {
     const room = await this.prisma.db.room.findFirst({
       where: { id },
       include: {
-        beds: { orderBy: { label: 'asc' } },
+        beds: {
+          orderBy: { label: 'asc' },
+          include: {
+            allocations: {
+              where: { endsAt: null },
+              include: {
+                stay: {
+                  include: {
+                    resident: {
+                      include: { profile: true, user: true },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
         floor: { include: { building: { include: { property: true } } } },
       },
     });
     if (!room) throw new NotFoundException('Room not found');
-    return { success: true, data: room };
+    return {
+      success: true,
+      data: {
+        ...room,
+        occupiedBeds: room.beds.filter((b) => b.status === BedStatus.OCCUPIED).length,
+        availableBeds: room.beds.filter((b) => b.status === BedStatus.AVAILABLE).length,
+      },
+    };
   }
 
   async updateRoom(id: string, input: UpdateRoom) {
@@ -520,6 +619,82 @@ export class PropertyService {
       entityId: id,
     });
     return { success: true, data: room };
+  }
+
+  async deleteOrArchiveRoom(id: string) {
+    const room = await this.requireRoom(id);
+    const occupied = await this.prisma.db.bed.count({
+      where: { roomId: id, status: BedStatus.OCCUPIED },
+    });
+    if (occupied > 0) {
+      throw new BadRequestException('Cannot delete or archive a room with occupied beds');
+    }
+
+    const beds = await this.prisma.db.bed.findMany({
+      where: { roomId: id },
+      select: { id: true },
+    });
+    const bedIds = beds.map((b) => b.id);
+
+    const [allocationCount, stayCount] = await Promise.all([
+      bedIds.length > 0
+        ? this.prisma.db.allocation.count({ where: { bedId: { in: bedIds } } })
+        : 0,
+      bedIds.length > 0
+        ? this.prisma.db.stay.count({ where: { bedId: { in: bedIds } } })
+        : 0,
+    ]);
+
+    if (allocationCount > 0 || stayCount > 0) {
+      // Historical data exists: Safely archive room and block beds instead of deleting
+      const [updatedRoom] = await this.prisma.db.$transaction([
+        this.prisma.db.room.update({
+          where: { id },
+          data: { status: RoomStatus.INACTIVE },
+        }),
+        this.prisma.db.bed.updateMany({
+          where: { roomId: id },
+          data: { status: BedStatus.BLOCKED },
+        }),
+      ]);
+
+      await this.audit.log({
+        action: 'ROOM_DEACTIVATED',
+        entityType: 'room',
+        entityId: id,
+        metadata: {
+          reason: 'Safe archive due to historical allocations/stays',
+          allocationCount,
+          stayCount,
+        },
+      });
+
+      return {
+        success: true,
+        archived: true,
+        message: 'Room archived because historical allocations or stays exist',
+        data: updatedRoom,
+      };
+    }
+
+    // Clean room with no historical ties: safely delete beds and room
+    await this.prisma.db.$transaction([
+      this.prisma.db.bed.deleteMany({ where: { roomId: id } }),
+      this.prisma.db.room.delete({ where: { id } }),
+    ]);
+
+    await this.audit.log({
+      action: 'ROOM_DELETED',
+      entityType: 'room',
+      entityId: id,
+      metadata: { number: room.number },
+    });
+
+    return {
+      success: true,
+      archived: false,
+      message: 'Room and its unallocated beds were permanently deleted',
+    };
   }
 
   async listBeds(roomId: string) {

@@ -1,3 +1,17 @@
+import { getAppUrl } from '@apnaspace/config';
+
+function appUrl(path: string): string {
+  try {
+    return `${getAppUrl()}${path}`;
+  } catch {
+    const base =
+      process.env.APP_URL?.trim() ||
+      process.env.WEB_ORIGIN?.split(',').map((o) => o.trim()).find(Boolean) ||
+      'http://localhost:3000';
+    return `${base.replace(/\/+$/, '')}${path}`;
+  }
+}
+
 export type NotificationType =
   | 'RESIDENT_OTP'
   | 'RESIDENT_WELCOME'
@@ -51,7 +65,7 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, TemplateRenderer> 
 
   RESIDENT_WELCOME: (v) => ({
     subject: `Welcome to ${v.propertyName || 'your new PG'}!`,
-    body: `🎉 Welcome to ${v.propertyName || 'ApnaSpace'}, ${v.name || 'Resident'}!\nYour stay has been officially registered. Room: ${v.roomNumber || 'TBD'}, Bed: ${v.bedLabel || 'TBD'}.\nYou can view your stay details, rent invoices, and receipts anytime on your resident portal: ${v.portalUrl || 'https://apnaspace.app/resident'}.`,
+    body: `🎉 Welcome to ${v.propertyName || 'ApnaSpace'}, ${v.name || 'Resident'}!\nYour stay has been officially registered. Room: ${v.roomNumber || 'TBD'}, Bed: ${v.bedLabel || 'TBD'}.\nYou can view your stay details, rent invoices, and receipts anytime on your resident portal: ${v.portalUrl || appUrl('/resident')}.`,
   }),
 
   KYC_STARTED: (v) => ({
@@ -76,7 +90,7 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, TemplateRenderer> 
 
   INVOICE_GENERATED: (v) => ({
     subject: `New Invoice #${v.invoiceNumber || ''} - ₹${v.amount} Due on ${v.dueDate || ''}`,
-    body: `📄 Hello ${v.name || 'Resident'}, a new invoice #${v.invoiceNumber || ''} for ₹${v.amount} (${v.period || 'Monthly Rent'}) has been generated for ${v.propertyName || 'your stay'}.\nDue date: ${v.dueDate || 'Soon'}.\nPay securely here: ${v.paymentUrl || 'https://apnaspace.app/resident/payments'}`,
+    body: `📄 Hello ${v.name || 'Resident'}, a new invoice #${v.invoiceNumber || ''} for ₹${v.amount} (${v.period || 'Monthly Rent'}) has been generated for ${v.propertyName || 'your stay'}.\nDue date: ${v.dueDate || 'Soon'}.\nPay securely here: ${v.paymentUrl || appUrl('/resident/payments')}`,
   }),
 
   PAYMENT_SUCCESS: (v) => ({
@@ -86,22 +100,22 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, TemplateRenderer> 
 
   PAYMENT_FAILED: (v) => ({
     subject: `Payment Failed for Invoice #${v.invoiceNumber || ''}`,
-    body: `❌ Hello ${v.name || 'Resident'}, your payment attempt of ₹${v.amount} for invoice #${v.invoiceNumber || ''} could not be processed.\nReason: ${v.reason || 'Transaction failed or timed out'}.\nPlease try again: ${v.retryUrl || 'https://apnaspace.app/resident/payments'}`,
+    body: `❌ Hello ${v.name || 'Resident'}, your payment attempt of ₹${v.amount} for invoice #${v.invoiceNumber || ''} could not be processed.\nReason: ${v.reason || 'Transaction failed or timed out'}.\nPlease try again: ${v.retryUrl || appUrl('/resident/payments')}`,
   }),
 
   RENT_DUE_REMINDER: (v) => ({
     subject: `Reminder: Rent of ₹${v.amount} Due on ${v.dueDate}`,
-    body: `⏰ Friendly reminder, ${v.name || 'Resident'}: Your rent payment of ₹${v.amount} for ${v.propertyName || 'ApnaSpace'} is due in ${v.daysRemaining ?? 'a few'} days on ${v.dueDate}.\nPlease pay on time to avoid late fees: ${v.paymentUrl || 'https://apnaspace.app/resident/payments'}`,
+    body: `⏰ Friendly reminder, ${v.name || 'Resident'}: Your rent payment of ₹${v.amount} for ${v.propertyName || 'ApnaSpace'} is due in ${v.daysRemaining ?? 'a few'} days on ${v.dueDate}.\nPlease pay on time to avoid late fees: ${v.paymentUrl || appUrl('/resident/payments')}`,
   }),
 
   RENT_DUE_TODAY: (v) => ({
     subject: `Urgent: Rent of ₹${v.amount} Due Today!`,
-    body: `⚠️ Hello ${v.name || 'Resident'}, your rent of ₹${v.amount} for ${v.propertyName || 'ApnaSpace'} is due TODAY (${v.dueDate}).\nPlease complete your payment today: ${v.paymentUrl || 'https://apnaspace.app/resident/payments'}`,
+    body: `⚠️ Hello ${v.name || 'Resident'}, your rent of ₹${v.amount} for ${v.propertyName || 'ApnaSpace'} is due TODAY (${v.dueDate}).\nPlease complete your payment today: ${v.paymentUrl || appUrl('/resident/payments')}`,
   }),
 
   RENT_OVERDUE: (v) => ({
     subject: `Overdue Notice: Rent Payment for ${v.propertyName || 'ApnaSpace'}`,
-    body: `🚨 Attention ${v.name || 'Resident'}, your invoice #${v.invoiceNumber || ''} for ₹${v.amount} is now OVERDUE by ${v.daysOverdue || 'several'} days.\nPlease clear the dues immediately to prevent service disruption or late penalty charges: ${v.paymentUrl || 'https://apnaspace.app/resident/payments'}`,
+    body: `🚨 Attention ${v.name || 'Resident'}, your invoice #${v.invoiceNumber || ''} for ₹${v.amount} is now OVERDUE by ${v.daysOverdue || 'several'} days.\nPlease clear the dues immediately to prevent service disruption or late penalty charges: ${v.paymentUrl || appUrl('/resident/payments')}`,
   }),
 
   CHECKIN_READY: (v) => ({
@@ -111,7 +125,7 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, TemplateRenderer> 
 
   CHECKIN_COMPLETED: (v) => ({
     subject: `Check-in Complete! Welcome to ${v.propertyName || 'ApnaSpace'}`,
-    body: `🎉 Check-in completed! Hello ${v.name || 'Resident'}, your check-in at ${v.propertyName || 'ApnaSpace'} (Room ${v.roomNumber}, Bed ${v.bedLabel}) has been verified.\nWi-Fi, rules, and community guidelines can be found on your portal: ${v.portalUrl || 'https://apnaspace.app/resident'}`,
+    body: `🎉 Check-in completed! Hello ${v.name || 'Resident'}, your check-in at ${v.propertyName || 'ApnaSpace'} (Room ${v.roomNumber}, Bed ${v.bedLabel}) has been verified.\nWi-Fi, rules, and community guidelines can be found on your portal: ${v.portalUrl || appUrl('/resident')}`,
   }),
 
   CHECKOUT_REQUESTED: (v) => ({
@@ -141,12 +155,12 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, TemplateRenderer> 
 
   FINAL_SETTLEMENT_AVAILABLE: (v) => ({
     subject: `Security Deposit & Final Settlement Statement Ready`,
-    body: `💰 Hello ${v.name || 'Resident'}, your final checkout settlement for ${v.propertyName || 'ApnaSpace'} is ready.\nOriginal Deposit: ₹${v.depositAmount || '0'}\nDeductions: ₹${v.deductions || '0'}\nNet Refund / Payable: ₹${v.netAmount || '0'}.\nView and download the complete statement: ${v.settlementUrl || 'https://apnaspace.app/resident/settlement'}`,
+    body: `💰 Hello ${v.name || 'Resident'}, your final checkout settlement for ${v.propertyName || 'ApnaSpace'} is ready.\nOriginal Deposit: ₹${v.depositAmount || '0'}\nDeductions: ₹${v.deductions || '0'}\nNet Refund / Payable: ₹${v.netAmount || '0'}.\nView and download the complete statement: ${v.settlementUrl || appUrl('/resident/settlement')}`,
   }),
 
   RECEIPT_AVAILABLE: (v) => ({
     subject: `Payment Receipt #${v.receiptNumber || ''} - ₹${v.amount}`,
-    body: `🧾 Hello ${v.name || 'Resident'}, your payment receipt #${v.receiptNumber || ''} for ₹${v.amount} is ready.\nDownload your receipt here: ${v.receiptUrl || 'https://apnaspace.app/resident/payments'}`,
+    body: `🧾 Hello ${v.name || 'Resident'}, your payment receipt #${v.receiptNumber || ''} for ₹${v.amount} is ready.\nDownload your receipt here: ${v.receiptUrl || appUrl('/resident/payments')}`,
   }),
 
   DIRECT_MESSAGE: (v) => ({
@@ -156,42 +170,42 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, TemplateRenderer> 
 
   SUBSCRIPTION_TRIAL_STARTED: (v) => ({
     subject: `Welcome to ApnaSpace ${v.planName || 'Plan'}! Your ${v.trialDays || 14}-Day Free Trial is Active`,
-    body: `🚀 Welcome ${v.ownerName || 'Partner'}! Your ${v.trialDays || 14}-day free trial of ApnaSpace (${v.planName || 'Starter'} plan) is now live until ${v.trialEndsAt || 'the end of your trial'}. Manage your properties, beds, and residents seamlessly.\nExplore your dashboard: ${v.portalUrl || 'https://apnaspace.app/owner'}`,
+    body: `🚀 Welcome ${v.ownerName || 'Partner'}! Your ${v.trialDays || 14}-day free trial of ApnaSpace (${v.planName || 'Starter'} plan) is now live until ${v.trialEndsAt || 'the end of your trial'}. Manage your properties, beds, and residents seamlessly.\nExplore your dashboard: ${v.portalUrl || appUrl('/owner')}`,
   }),
 
   SUBSCRIPTION_TRIAL_EXPIRING: (v) => ({
     subject: `⏳ ApnaSpace Trial Expiring in ${v.daysLeft || 3} Days`,
-    body: `Hello ${v.ownerName || 'Partner'}, your free trial of the ${v.planName || 'ApnaSpace'} plan expires on ${v.trialEndsAt || 'soon'}. Upgrade your plan today to retain uninterrupted access to automated rent collection, bed management, and tenant KYC.\nUpgrade now: ${v.billingUrl || 'https://apnaspace.app/owner/billing'}`,
+    body: `Hello ${v.ownerName || 'Partner'}, your free trial of the ${v.planName || 'ApnaSpace'} plan expires on ${v.trialEndsAt || 'soon'}. Upgrade your plan today to retain uninterrupted access to automated rent collection, bed management, and tenant KYC.\nUpgrade now: ${v.billingUrl || appUrl('/owner/billing')}`,
   }),
 
   SUBSCRIPTION_PAYMENT_SUCCESS: (v) => ({
     subject: `✅ SaaS Subscription Payment Successful - ₹${v.amount}`,
-    body: `Thank you ${v.ownerName || 'Partner'}! We have received your subscription payment of ₹${v.amount} for invoice #${v.invoiceNumber || ''} (${v.planName || 'SaaS'} plan).\nNext renewal date: ${v.nextBillingDate || 'N/A'}.\nView receipt: ${v.receiptUrl || 'https://apnaspace.app/owner/billing'}`,
+    body: `Thank you ${v.ownerName || 'Partner'}! We have received your subscription payment of ₹${v.amount} for invoice #${v.invoiceNumber || ''} (${v.planName || 'SaaS'} plan).\nNext renewal date: ${v.nextBillingDate || 'N/A'}.\nView receipt: ${v.receiptUrl || appUrl('/owner/billing')}`,
   }),
 
   SUBSCRIPTION_PAYMENT_FAILED: (v) => ({
     subject: `⚠️ Payment Failed: ApnaSpace Subscription Invoice #${v.invoiceNumber || ''}`,
-    body: `Hello ${v.ownerName || 'Partner'}, your recent subscription payment attempt of ₹${v.amount} for your ApnaSpace plan has failed. Reason: ${v.failureReason || 'Payment declined by gateway'}.\nPlease update your payment method or retry the transaction to prevent service interruption: ${v.billingUrl || 'https://apnaspace.app/owner/billing'}`,
+    body: `Hello ${v.ownerName || 'Partner'}, your recent subscription payment attempt of ₹${v.amount} for your ApnaSpace plan has failed. Reason: ${v.failureReason || 'Payment declined by gateway'}.\nPlease update your payment method or retry the transaction to prevent service interruption: ${v.billingUrl || appUrl('/owner/billing')}`,
   }),
 
   SUBSCRIPTION_RENEWAL_REMINDER: (v) => ({
     subject: `Upcoming ApnaSpace Subscription Renewal - ${v.renewalDate || 'Soon'}`,
-    body: `Hello ${v.ownerName || 'Partner'}, your ApnaSpace subscription for the ${v.planName || 'active'} plan is scheduled to renew on ${v.renewalDate || 'soon'} for ₹${v.amount}.\nManage your plan and invoices: ${v.billingUrl || 'https://apnaspace.app/owner/billing'}`,
+    body: `Hello ${v.ownerName || 'Partner'}, your ApnaSpace subscription for the ${v.planName || 'active'} plan is scheduled to renew on ${v.renewalDate || 'soon'} for ₹${v.amount}.\nManage your plan and invoices: ${v.billingUrl || appUrl('/owner/billing')}`,
   }),
 
   SUBSCRIPTION_PAST_DUE: (v) => ({
     subject: `Important: ApnaSpace Subscription Past Due (Invoice #${v.invoiceNumber || ''})`,
-    body: `Hello ${v.ownerName || 'Partner'}, your subscription invoice #${v.invoiceNumber || ''} for ₹${v.amount} is past due. Please complete payment to ensure continued access to all management features: ${v.billingUrl || 'https://apnaspace.app/owner/billing'}`,
+    body: `Hello ${v.ownerName || 'Partner'}, your subscription invoice #${v.invoiceNumber || ''} for ₹${v.amount} is past due. Please complete payment to ensure continued access to all management features: ${v.billingUrl || appUrl('/owner/billing')}`,
   }),
 
   SUBSCRIPTION_GRACE_PERIOD: (v) => ({
     subject: `Urgent: ApnaSpace Account in Grace Period - ${v.daysRemaining || 3} Days Remaining`,
-    body: `Attention ${v.ownerName || 'Partner'}, your subscription is currently in a grace period ending on ${v.gracePeriodEnd || 'soon'}. After this date, your operational account will be suspended. Please clear invoice #${v.invoiceNumber || ''} (₹${v.amount}) immediately: ${v.billingUrl || 'https://apnaspace.app/owner/billing'}`,
+    body: `Attention ${v.ownerName || 'Partner'}, your subscription is currently in a grace period ending on ${v.gracePeriodEnd || 'soon'}. After this date, your operational account will be suspended. Please clear invoice #${v.invoiceNumber || ''} (₹${v.amount}) immediately: ${v.billingUrl || appUrl('/owner/billing')}`,
   }),
 
   SUBSCRIPTION_SUSPENDED: (v) => ({
     subject: `🛑 Notice: Your ApnaSpace Account Has Been Suspended`,
-    body: `Hello ${v.ownerName || 'Partner'}, your ApnaSpace account has been suspended due to unresolved subscription dues. Resident operations, automated messaging, and property management features are temporarily restricted.\nSettle your account to restore full access immediately: ${v.billingUrl || 'https://apnaspace.app/owner/billing'}`,
+    body: `Hello ${v.ownerName || 'Partner'}, your ApnaSpace account has been suspended due to unresolved subscription dues. Resident operations, automated messaging, and property management features are temporarily restricted.\nSettle your account to restore full access immediately: ${v.billingUrl || appUrl('/owner/billing')}`,
   }),
 
   SUBSCRIPTION_REACTIVATED: (v) => ({
@@ -206,12 +220,12 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, TemplateRenderer> 
 
   SUBSCRIPTION_INVOICE_GENERATED: (v) => ({
     subject: `SaaS Billing: Invoice #${v.invoiceNumber || ''} Generated - ₹${v.amount}`,
-    body: `Hello ${v.ownerName || 'Partner'}, your subscription invoice #${v.invoiceNumber || ''} for ₹${v.amount} (${v.planName || 'Plan'} - ${v.cycle || 'Monthly'}) is now ready. Due date: ${v.dueDate || 'Immediate'}.\nPay securely: ${v.paymentUrl || 'https://apnaspace.app/owner/billing'}`,
+    body: `Hello ${v.ownerName || 'Partner'}, your subscription invoice #${v.invoiceNumber || ''} for ₹${v.amount} (${v.planName || 'Plan'} - ${v.cycle || 'Monthly'}) is now ready. Due date: ${v.dueDate || 'Immediate'}.\nPay securely: ${v.paymentUrl || appUrl('/owner/billing')}`,
   }),
 
   SUBSCRIPTION_RECEIPT_AVAILABLE: (v) => ({
     subject: `Receipt Ready: Subscription Payment #${v.receiptNumber || ''}`,
-    body: `Hello ${v.ownerName || 'Partner'}, receipt #${v.receiptNumber || ''} for your payment of ₹${v.amount} has been generated and is ready for download: ${v.receiptUrl || 'https://apnaspace.app/owner/billing'}`,
+    body: `Hello ${v.ownerName || 'Partner'}, receipt #${v.receiptNumber || ''} for your payment of ₹${v.amount} has been generated and is ready for download: ${v.receiptUrl || appUrl('/owner/billing')}`,
   }),
 
   PLAN_UPGRADED: (v) => ({
@@ -221,7 +235,7 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationType, TemplateRenderer> 
 
   PLAN_DOWNGRADED: (v) => ({
     subject: `Plan Changed: ApnaSpace ${v.newPlanName || 'Plan'} Active`,
-    body: `Hello ${v.ownerName || 'Partner'}, your subscription has transitioned to the ${v.newPlanName || ''} tier effective ${v.effectiveDate || 'now'}.\nReview your current entitlements and usage: ${v.billingUrl || 'https://apnaspace.app/owner/billing'}`,
+    body: `Hello ${v.ownerName || 'Partner'}, your subscription has transitioned to the ${v.newPlanName || ''} tier effective ${v.effectiveDate || 'now'}.\nReview your current entitlements and usage: ${v.billingUrl || appUrl('/owner/billing')}`,
   }),
 };
 

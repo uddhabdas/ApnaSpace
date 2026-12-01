@@ -8,6 +8,9 @@ const e164ish = z
 
 export const inviteResidentSchema = z.object({
   mobile: e164ish,
+  fullName: z.string().optional(),
+  name: z.string().optional(),
+  email: z.string().email().optional(),
   expectedCheckIn: z.coerce.date().optional(),
 });
 
@@ -104,6 +107,23 @@ export const bedHistorySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
+export const createComplaintSchema = z.object({
+  category: z.string().min(1).max(100),
+  title: z.string().min(2).max(200),
+  description: z.string().min(5).max(2000),
+});
+
+export const createComplaintCommentSchema = z.object({
+  body: z.string().min(1).max(2000),
+});
+
+export const submitOfflinePaymentSchema = z.object({
+  amountPaise: z.number().int().min(1),
+  method: z.enum(['UPI', 'BANK_TRANSFER', 'CASH']).default('UPI'),
+  reference: z.string().min(1).max(100),
+  notes: z.string().max(1000).optional(),
+});
+
 export type InviteResidentInput = z.infer<typeof inviteResidentSchema>;
 export type UpdateResidentProfileInput = z.infer<typeof updateResidentProfileSchema>;
 export type CreateEmergencyContactInput = z.infer<typeof createEmergencyContactSchema>;
@@ -116,3 +136,6 @@ export type RejectCheckoutRequestInput = z.infer<typeof rejectCheckoutRequestSch
 export type CompleteCheckoutInput = z.infer<typeof completeCheckoutSchema>;
 export type CheckoutRequestListQuery = z.infer<typeof checkoutRequestListSchema>;
 export type BedHistoryQuery = z.infer<typeof bedHistorySchema>;
+export type CreateComplaintInput = z.infer<typeof createComplaintSchema>;
+export type CreateComplaintCommentInput = z.infer<typeof createComplaintCommentSchema>;
+export type SubmitOfflinePaymentInput = z.infer<typeof submitOfflinePaymentSchema>;

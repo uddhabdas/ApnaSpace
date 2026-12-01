@@ -15,6 +15,7 @@ import {
   initiatePaymentSchema,
   paymentListQuerySchema,
   stubSimulatePaymentSchema,
+  submitOfflinePaymentSchema,
 } from '@apnaspace/validation';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -46,6 +47,21 @@ export class ResidentPaymentsController {
       req.user!.id,
       invoiceId,
       initiatePaymentSchema.parse(body),
+    );
+  }
+
+  @Post('residents/me/invoices/:invoiceId/offline-payment')
+  @HttpCode(201)
+  @Roles('RESIDENT')
+  submitOfflinePayment(
+    @Req() req: Request,
+    @Param('invoiceId') invoiceId: string,
+    @Body(new ZodValidationPipe(submitOfflinePaymentSchema)) body: unknown,
+  ) {
+    return this.paymentsService.recordOfflinePayment(
+      req.user!.id,
+      invoiceId,
+      submitOfflinePaymentSchema.parse(body),
     );
   }
 

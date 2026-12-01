@@ -730,15 +730,25 @@ describe('Phase 8: payments and collections', () => {
     expect(auditRes.body.data.length).toBeGreaterThan(0);
   });
 
-  // 23. Refund foundation
   it('23. Refund foundation creates refund record and transitions payment to REFUNDED', async () => {
+    const gen = await request(app.getHttpServer())
+      .post(`/stays/${stayIdA}/invoices/generate`)
+      .set('Host', 'demo-a.localhost')
+      .set('Authorization', `Bearer ${ownerTokenA}`)
+      .send({ asOf: '2027-02-01T00:00:00.000Z', prorate: false, includeDeposit: false });
+    const refInvId = gen.body.data.id as string;
+    await request(app.getHttpServer())
+      .post(`/invoices/${refInvId}/issue`)
+      .set('Host', 'demo-a.localhost')
+      .set('Authorization', `Bearer ${ownerTokenA}`);
+
     // Record a small payment to refund
     const pay = await request(app.getHttpServer())
       .post('/payments/manual')
       .set('Host', 'demo-a.localhost')
       .set('Authorization', `Bearer ${ownerTokenA}`)
       .send({
-        invoiceId: testInvoiceId,
+        invoiceId: refInvId,
         amountPaise: 100000,
         method: 'CASH',
         reference: 'TO-BE-REFUNDED',

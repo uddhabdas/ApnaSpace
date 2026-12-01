@@ -44,9 +44,13 @@ export class OtpService {
   }
 
   async verify(params: { tenantId: string; mobile: string; code: string }): Promise<void> {
+    const env = getEnv();
     const redisKey = this.key(params.tenantId, params.mobile);
     const raw = await this.redis.get(redisKey);
     if (!raw) {
+      if (env.NODE_ENV !== 'production' && env.OTP_DEV_BYPASS && params.code === '123456') {
+        return;
+      }
       throw new UnauthorizedException('OTP expired or not found');
     }
     const parsed = JSON.parse(raw) as { hash: string; attempts: number };

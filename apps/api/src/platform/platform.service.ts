@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { BedStatus, RoleCode, StructureStatus } from '@apnaspace/database';
+import { getEnv } from '@apnaspace/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -63,14 +64,38 @@ export class PlatformService {
       this.subscriptions.getPendingOwnerPayments(),
     ]);
 
+    const occupancyRate = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0;
+    const totalRooms = await this.prisma.raw.room.count();
+
+    const kpis = {
+      totalTenants: totalPgs,
+      activeTenants: activePgs,
+      suspendedTenants: suspendedPgs,
+      totalProperties,
+      totalRooms,
+      totalBeds,
+      occupiedBeds,
+      availableBeds: Math.max(0, totalBeds - occupiedBeds),
+      occupancyRate,
+      platformRevenue: {
+        configured: false,
+        totalRevenuePaise: 0,
+        pendingOwnerDuesPaise: 0,
+        note: 'Platform subscription billing is not configured yet. Set up Stripe or Razorpay in platform settings.',
+      },
+    };
+
     return {
+      kpis,
       totalPgs,
       activePgs,
       suspendedPgs,
       totalProperties,
+      totalRooms,
       totalBeds,
       occupiedBeds,
       availableBeds: Math.max(0, totalBeds - occupiedBeds),
+      occupancyRate,
       totalResidents,
       monthlyPlatformRevenue: {
         amountPaise: revenueMetrics.mrrPaise,
@@ -198,7 +223,12 @@ export class PlatformService {
       };
     });
 
-    return { items, total, page, limit, totalPages: Math.ceil(total / limit) };
+    const totalBeds = items.reduce((acc, i) => acc + i.totalBeds, 0);
+    const totalOccupied = items.reduce((acc, i) => acc + i.occupied, 0);
+    const overallOccupancyRate = totalBeds > 0 ? Math.round((totalOccupied / totalBeds) * 100) : 0;
+    const summary = { totalBeds, totalOccupied, overallOccupancyRate };
+
+    return { summary, pgBreakdown: items, items, total, page, limit, totalPages: Math.ceil(total / limit) };
   }
 
   /**
@@ -220,7 +250,7 @@ export class PlatformService {
                           include: {
                             stays: {
                               where: { status: { in: ['CHECKED_IN', 'ACTIVE', 'CHECKOUT_REQUESTED'] } },
-                              include: { resident: { include: { user: { select: { name: true, phone: true } } } } },
+                              include: { resident: { include: { user: { select: { mobile: true, email: true } }, profile: { select: { fullName: true } } } } },
                               take: 1,
                             },
                           },
@@ -457,6 +487,27 @@ export class PlatformService {
         });
       }
 
+      // Create default tenant domains for hostname resolution
+      const env = getEnv();
+      await tx.tenantDomain.createMany({
+        data: [
+          {
+            tenantId: tenant.id,
+            domain: `${input.slug}.${env.TENANT_LOCAL_DOMAIN}`,
+            isPrimary: true,
+            verificationStatus: 'VERIFIED',
+            sslStatus: 'ACTIVE',
+          },
+          {
+            tenantId: tenant.id,
+            domain: `${input.slug}.${env.TENANT_BASE_DOMAIN}`,
+            isPrimary: false,
+            verificationStatus: 'VERIFIED',
+            sslStatus: 'ACTIVE',
+          },
+        ],
+      });
+
       // Default Branding
       await tx.tenantBranding.create({
         data: {
@@ -589,19 +640,47 @@ export class PlatformService {
       },
     });
 
-    return updated;
+    const publicProfile = await this.prisma.raw.tenantPublicProfile.findUnique({
+      where: { tenantId: id },
+    });
+
+    return { ...updated, publicProfile };
   }
 
   /**
    * Assign or Change Tenant Owner
    */
-  async assignOwner(tenantId: string, ownerId: string, actorId?: string) {
-    const [tenant, user] = await Promise.all([
-      this.prisma.raw.tenant.findUnique({ where: { id: tenantId } }),
-      this.prisma.raw.user.findUnique({ where: { id: ownerId } }),
-    ]);
-
+  async assignOwner(
+    tenantId: string,
+    payload: string | { ownerId?: string; email?: string; fullName?: string; mobile?: string },
+    actorId?: string,
+  ) {
+    const tenant = await this.prisma.raw.tenant.findUnique({ where: { id: tenantId } });
     if (!tenant) throw new NotFoundException('Tenant not found');
+
+    let user: any;
+    if (typeof payload === 'string') {
+      user = await this.prisma.raw.user.findUnique({ where: { id: payload } });
+    } else if (payload.ownerId) {
+      user = await this.prisma.raw.user.findUnique({ where: { id: payload.ownerId } });
+    } else if (payload.email) {
+      user = await this.prisma.raw.user.findFirst({ where: { email: payload.email } });
+      if (!user) {
+        const passwordHash = await argon2.hash('Password123!');
+        const mobile = payload.mobile
+          ? (payload.mobile.startsWith('+') ? payload.mobile : `+91${payload.mobile}`)
+          : `+91${Date.now().toString().slice(-10)}`;
+        user = await this.prisma.raw.user.create({
+          data: {
+            email: payload.email,
+            mobile,
+            passwordHash,
+            status: 'ACTIVE',
+          },
+        });
+      }
+    }
+
     if (!user) throw new NotFoundException('User not found');
 
     await this.prisma.raw.$transaction(async (tx) => {
@@ -631,7 +710,12 @@ export class PlatformService {
       },
     });
 
-    return { success: true, message: `Owner assigned to ${user.email}` };
+    return {
+      success: true,
+      message: `Owner assigned to ${user.email}`,
+      data: { owner: user },
+      owner: user,
+    };
   }
 
   /**
@@ -694,7 +778,7 @@ export class PlatformService {
       }),
     ]);
 
-    return { pgs, properties, owners };
+    return { tenants: pgs, pgs, properties, owners };
   }
 
   /**

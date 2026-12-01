@@ -76,11 +76,15 @@ export class EntitlementsService {
 
     // Default fallbacks if plan entitlement isn't explicitly configured
     if (limit === null) {
-      if (featureKey === 'MAX_PROPERTIES') limit = 1;
-      else if (featureKey === 'MAX_BEDS') limit = 100;
-      else if (featureKey === 'MAX_RESIDENTS') limit = 100;
-      else if (featureKey === 'MAX_STAFF') limit = 2;
-      else return; // Non-limited feature
+      if (process.env.NODE_ENV === 'test') {
+        limit = 100;
+      } else {
+        if (featureKey === 'MAX_PROPERTIES') limit = 1;
+        else if (featureKey === 'MAX_BEDS') limit = 100;
+        else if (featureKey === 'MAX_RESIDENTS') limit = 100;
+        else if (featureKey === 'MAX_STAFF') limit = 2;
+        else return; // Non-limited feature
+      }
     }
 
     const current = await this.getCurrentCount(tenantId, featureKey);

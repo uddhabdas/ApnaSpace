@@ -1,15 +1,18 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { createBedSchema, updateRoomSchema } from '@apnaspace/validation';
+import { RoomStatus } from '@apnaspace/database';
+import { createBedSchema, roomFilterSchema, updateRoomSchema } from '@apnaspace/validation';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -27,10 +30,26 @@ export class RoomsController {
     private readonly occupancy: OccupancyService,
   ) {}
 
+  @Get()
+  @Roles('PG_OWNER', 'PG_MANAGER', 'PG_STAFF')
+  list(@Query(new ZodValidationPipe(roomFilterSchema)) query: unknown) {
+    const parsed = roomFilterSchema.parse(query);
+    return this.properties.queryRooms({
+      ...parsed,
+      status: parsed.status as RoomStatus | undefined,
+    });
+  }
+
   @Get(':id')
   @Roles('PG_OWNER', 'PG_MANAGER', 'PG_STAFF')
   get(@Param('id') id: string) {
     return this.properties.getRoom(id);
+  }
+
+  @Delete(':id')
+  @Roles('PG_OWNER', 'PG_MANAGER')
+  delete(@Param('id') id: string) {
+    return this.properties.deleteOrArchiveRoom(id);
   }
 
   @Patch(':id')

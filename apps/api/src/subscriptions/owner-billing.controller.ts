@@ -38,11 +38,29 @@ export class OwnerBillingController {
   /**
    * Current subscription status, plan details, trial info, and usage vs limits
    */
+  @Get()
   @Get('summary')
   async getSummary() {
     const tenantId = TenantContext.requireTenantId();
     const data = await this.subscriptions.getTenantSubscription(tenantId);
-    return { success: true, data };
+    const invoices = await (this.prisma.raw as any).subscriptionInvoice.findMany({
+      where: { tenantId },
+      orderBy: { issueDate: 'desc' },
+      include: {
+        plan: true,
+        payments: true,
+      },
+    });
+
+    return {
+      success: true,
+      data: {
+        ...data,
+        subscription: data,
+        usage: data.usage,
+        recentInvoices: invoices.length > 0 ? invoices : (data.invoices || []),
+      },
+    };
   }
 
   /**
@@ -129,9 +147,10 @@ export class OwnerBillingController {
   ) {
     const input = upgradeSubscriptionSchema.parse(body);
     const tenantId = TenantContext.requireTenantId();
+    const targetPlanId = (input.targetPlanId || input.newPlanId)!;
     const data = await this.subscriptions.handleUpgrade(
       tenantId,
-      input.targetPlanId,
+      targetPlanId,
       input.couponCode,
       input.billingCycle,
     );
@@ -147,7 +166,8 @@ export class OwnerBillingController {
   ) {
     const input = downgradeSubscriptionSchema.parse(body);
     const tenantId = TenantContext.requireTenantId();
-    const data = await this.subscriptions.handleDowngrade(tenantId, input.targetPlanId);
+    const targetPlanId = (input.targetPlanId || input.newPlanId)!;
+    const data = await this.subscriptions.handleDowngrade(tenantId, targetPlanId);
     return data;
   }
 

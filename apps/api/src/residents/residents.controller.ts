@@ -15,6 +15,8 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   allocateBedSchema,
   checkInResidentSchema,
+  createComplaintCommentSchema,
+  createComplaintSchema,
   createEmergencyContactSchema,
   inviteResidentSchema,
   residentCheckoutRequestSchema,
@@ -28,6 +30,7 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { AllocationService } from './allocation.service';
+import { ComplaintsService } from './complaints.service';
 import { ResidentsService } from './residents.service';
 import { StayOpsService } from './stay-ops.service';
 
@@ -40,6 +43,7 @@ export class ResidentsController {
     private readonly residents: ResidentsService,
     private readonly allocation: AllocationService,
     private readonly stayOps: StayOpsService,
+    private readonly complaints: ComplaintsService,
   ) {}
 
   @Get()
@@ -52,6 +56,13 @@ export class ResidentsController {
   @HttpCode(201)
   @Roles('PG_OWNER', 'PG_MANAGER')
   invite(@Body(new ZodValidationPipe(inviteResidentSchema)) body: unknown) {
+    return this.residents.invite(inviteResidentSchema.parse(body));
+  }
+
+  @Post('invite')
+  @HttpCode(201)
+  @Roles('PG_OWNER', 'PG_MANAGER')
+  inviteAlias(@Body(new ZodValidationPipe(inviteResidentSchema)) body: unknown) {
     return this.residents.invite(inviteResidentSchema.parse(body));
   }
 
@@ -138,6 +149,52 @@ export class ResidentsController {
   @Roles('RESIDENT')
   deleteEmergency(@Req() req: Request, @Param('id') id: string) {
     return this.residents.deleteMyEmergencyContact(req.user!.id, id);
+  }
+
+  @Get('me/complaints')
+  @Roles('RESIDENT')
+  listComplaints(@Req() req: Request) {
+    return this.complaints.listMyComplaints(req.user!.id);
+  }
+
+  @Post('me/complaints')
+  @HttpCode(201)
+  @Roles('RESIDENT')
+  createComplaint(
+    @Req() req: Request,
+    @Body(new ZodValidationPipe(createComplaintSchema)) body: unknown,
+  ) {
+    return this.complaints.createMyComplaint(
+      req.user!.id,
+      createComplaintSchema.parse(body),
+    );
+  }
+
+  @Get('me/complaints/:id')
+  @Roles('RESIDENT')
+  getComplaint(@Req() req: Request, @Param('id') id: string) {
+    return this.complaints.getMyComplaint(req.user!.id, id);
+  }
+
+  @Post('me/complaints/:id/comments')
+  @HttpCode(201)
+  @Roles('RESIDENT')
+  addComplaintComment(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(createComplaintCommentSchema)) body: unknown,
+  ) {
+    return this.complaints.addMyComment(
+      req.user!.id,
+      id,
+      createComplaintCommentSchema.parse(body),
+    );
+  }
+
+  @Get('me/notices')
+  @Roles('RESIDENT')
+  listNotices(@Req() req: Request) {
+    return this.residents.listMyNotices(req.user!.id);
   }
 
   @Get(':id')

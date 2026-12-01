@@ -3,10 +3,19 @@ import type { ReactNode } from 'react';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'ApnaSpace',
+  title: 'ApnaSpace — Better PG Living',
   description: 'Multi-tenant PG, hostel, and co-living operations platform.',
   applicationName: 'ApnaSpace',
   manifest: '/manifest.webmanifest',
+  icons: {
+    icon: [
+      { url: '/favicon.png', sizes: '64x64', type: 'image/png' },
+      { url: '/logo-icon.png', sizes: '283x245', type: 'image/png' },
+    ],
+    apple: [
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+  },
 };
 
 export const viewport: Viewport = {

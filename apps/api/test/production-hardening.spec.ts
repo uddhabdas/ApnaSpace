@@ -34,7 +34,6 @@ describe('Phase 13: Production Readiness & Hardening', () => {
       superAdmin = await prisma.raw.user.create({
         data: {
           email: superAdminEmail,
-          fullName: 'Hardening Admin',
           mobile: '9999922222',
           passwordHash,
           isPlatformSuperAdmin: true,

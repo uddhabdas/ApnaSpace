@@ -3,8 +3,12 @@ import { z } from 'zod';
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
+  APP_NAME: z.string().default('ApnaSpace'),
+  APP_URL: z.string().optional(),
   WEB_ORIGIN: z.string().default('http://localhost:3000'),
   API_PUBLIC_URL: z.string().default('http://localhost:4000'),
+  TENANT_BASE_DOMAIN: z.string().default('apnaspace.com'),
+  TENANT_LOCAL_DOMAIN: z.string().default('localhost'),
   OTP_DEV_BYPASS: z
     .string()
     .optional()
@@ -104,6 +108,17 @@ export function getEnv(): AppEnv {
     return loadEnv();
   }
   return cached;
+}
+
+export function getAppUrl(env: AppEnv = getEnv()): string {
+  const configured = env.APP_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, '');
+  }
+  const firstOrigin = env.WEB_ORIGIN.split(',')
+    .map((o) => o.trim())
+    .find(Boolean);
+  return (firstOrigin || 'http://localhost:3000').replace(/\/+$/, '');
 }
 
 export const FEATURE_KEYS = [

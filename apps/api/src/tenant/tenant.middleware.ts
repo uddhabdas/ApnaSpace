@@ -8,11 +8,20 @@ export class TenantMiddleware implements NestMiddleware {
   constructor(private readonly resolver: TenantResolverService) {}
 
   use(req: Request, res: Response, next: NextFunction): void {
+    const rawHost = (req.headers['x-forwarded-host'] as string) || req.headers.host;
+    const headerTenantId = (req.headers['x-tenant-id'] as string) || undefined;
+    const cleanHeaderTenantId =
+      headerTenantId && headerTenantId !== 'undefined' && headerTenantId !== 'null'
+        ? headerTenantId
+        : undefined;
+
     void this.resolver
-      .resolveFromHost(req.headers.host)
+      .resolveTenant({ host: rawHost, tenantId: cleanHeaderTenantId })
       .then((tenant) => {
         req.apnaTenantId = tenant?.id;
-        TenantContext.run({ tenantId: tenant?.id }, () => next());
+        const store = { tenantId: tenant?.id };
+        (req as any).tenantContextStore = store;
+        TenantContext.run(store, () => next());
       })
       .catch(next);
   }

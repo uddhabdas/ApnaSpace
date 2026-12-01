@@ -16,6 +16,7 @@ export interface SendNotificationResult {
   providerMessageId?: string;
   error?: string;
   retryable?: boolean;
+  metadata?: Record<string, unknown>;
 }
 
 export interface NotificationProvider {
@@ -26,15 +27,15 @@ export interface NotificationProvider {
 }
 
 export interface WhatsAppProvider extends NotificationProvider {
-  readonly channel: NotificationChannel.WHATSAPP;
+  readonly channel: typeof NotificationChannel.WHATSAPP;
 }
 
 export interface SmsProvider extends NotificationProvider {
-  readonly channel: NotificationChannel.SMS;
+  readonly channel: typeof NotificationChannel.SMS;
 }
 
 export interface EmailProvider extends NotificationProvider {
-  readonly channel: NotificationChannel.EMAIL;
+  readonly channel: typeof NotificationChannel.EMAIL;
 }
 
 export const WHATSAPP_PROVIDER = Symbol('WHATSAPP_PROVIDER');

@@ -9,7 +9,13 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { loginSchema, sendOtpSchema, verifyOtpSchema } from '@apnaspace/validation';
+import {
+  loginSchema,
+  sendOtpSchema,
+  verifyOtpSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} from '@apnaspace/validation';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -63,5 +69,23 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.auth.verifyResidentOtp(verifyOtpSchema.parse(body), res);
+  }
+
+  @Post('forgot-password')
+  @HttpCode(200)
+  forgotPassword(
+    @Body(new ZodValidationPipe(forgotPasswordSchema)) body: unknown,
+  ) {
+    const parsed = forgotPasswordSchema.parse(body);
+    return this.auth.forgotPassword(parsed.identifier);
+  }
+
+  @Post('reset-password')
+  @HttpCode(200)
+  resetPassword(
+    @Body(new ZodValidationPipe(resetPasswordSchema)) body: unknown,
+  ) {
+    const parsed = resetPasswordSchema.parse(body);
+    return this.auth.resetPassword(parsed.token, parsed.newPassword);
   }
 }

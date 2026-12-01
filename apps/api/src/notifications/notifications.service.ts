@@ -1,7 +1,8 @@
 import { Injectable, Logger, Inject, Optional, NotFoundException } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import IORedis from 'ioredis';
-import { NotificationChannel, NotificationStatus, Prisma } from '@apnaspace/database';
+import { NotificationChannel, NotificationStatus, InvoiceStatus, CheckoutRequestStatus, Prisma } from '@apnaspace/database';
+import { getAppUrl, getEnv } from '@apnaspace/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { TenantContext } from '../tenant/tenant-context';
@@ -29,7 +30,9 @@ export interface DispatchNotificationParams {
   channel?: NotificationChannel;
   recipientPhone?: string | null;
   recipientEmail?: string | null;
+  recipient?: string | null;
   variables?: Record<string, any>;
+  templateVars?: Record<string, any>;
   customSubject?: string;
   customBody?: string;
   idempotencyKey?: string;
@@ -58,7 +61,7 @@ export class NotificationsService {
     }
 
     try {
-      this.redisClient = new IORedis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
+      this.redisClient = new IORedis(getEnv().REDIS_URL, {
         maxRetriesPerRequest: null,
         enableReadyCheck: false,
         lazyConnect: true,
@@ -92,17 +95,38 @@ export class NotificationsService {
    */
   async dispatch(params: DispatchNotificationParams) {
     try {
-      const { tenantId, type, idempotencyKey } = params;
+      let tenantId = params.tenantId;
+      if (
+        tenantId &&
+        !tenantId.match(
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+        )
+      ) {
+        const found = await this.prisma.raw.tenant.findFirst({
+          where: {
+            OR: [
+              { id: tenantId },
+              { slug: tenantId },
+              {
+                slug:
+                  tenantId === 'demo-a'
+                    ? 'demo-pg-alpha'
+                    : tenantId === 'demo-b'
+                      ? 'demo-pg-beta'
+                      : tenantId,
+              },
+              { domains: { some: { domain: { startsWith: tenantId } } } },
+            ],
+          },
+        });
+        if (found) tenantId = found.id;
+      }
+      const { type, idempotencyKey } = params;
 
       // 1. Idempotency Check
       if (idempotencyKey) {
         const existing = await this.prisma.raw.notification.findUnique({
-          where: {
-            tenantId_idempotencyKey: {
-              tenantId,
-              idempotencyKey,
-            },
-          },
+          where: { idempotencyKey },
         });
 
         if (existing) {
@@ -116,17 +140,24 @@ export class NotificationsService {
       // 2. Resolve recipient phone and email if residentId is provided
       let recipientPhone = params.recipientPhone;
       let recipientEmail = params.recipientEmail;
+      if (params.recipient) {
+        if (params.recipient.includes('@')) {
+          recipientEmail = recipientEmail || params.recipient;
+        } else {
+          recipientPhone = recipientPhone || params.recipient;
+        }
+      }
       let residentName = params.variables?.name;
 
       if (params.residentId && (!recipientPhone || !recipientEmail || !residentName)) {
         const resident = await this.prisma.raw.resident.findUnique({
           where: { id: params.residentId },
-          include: { user: true },
+          include: { user: true, profile: true },
         });
         if (resident) {
-          if (!recipientPhone) recipientPhone = resident.user.phone;
-          if (!recipientEmail) recipientEmail = resident.user.email;
-          if (!residentName) residentName = resident.user.name;
+          if (!recipientPhone) recipientPhone = resident.mobile || resident.user?.mobile;
+          if (!recipientEmail) recipientEmail = resident.user?.email;
+          if (!residentName) residentName = resident.profile?.fullName;
         }
       }
 
@@ -159,6 +190,7 @@ export class NotificationsService {
       delete sanitizedVariables.password;
       delete sanitizedVariables.token;
 
+      const provider = this.getProviderForChannel(channel);
       // 5. Create notification record in DB (status: QUEUED)
       const notification = await this.prisma.raw.notification.create({
         data: {
@@ -166,6 +198,7 @@ export class NotificationsService {
           residentId: params.residentId ?? null,
           channel,
           type,
+          provider: provider.name,
           status: NotificationStatus.QUEUED,
           recipient: targetRecipient,
           subject,
@@ -179,17 +212,16 @@ export class NotificationsService {
         },
       });
 
-      // 6. Queue or process immediately
       if (this.queue && process.env.NODE_ENV !== 'test') {
         await this.queue.add('send-notification', { notificationId: notification.id }, {
           jobId: `notification:${notification.id}`,
         });
+        return notification;
       } else {
         // Run immediately (test or direct synchronous mode)
-        await this.processNotification(notification.id);
+        const processed = await this.processNotification(notification.id);
+        return processed || notification;
       }
-
-      return notification;
     } catch (err: any) {
       this.logger.error(`[Dispatch] Error dispatching notification: ${err.message}`, err.stack);
       // Non-blocking: Return null so caller operations never fail due to notification dispatch
@@ -252,8 +284,8 @@ export class NotificationsService {
           providerMessageId: result.providerMessageId,
           metadata: {
             ...((notification.metadata as Record<string, any>) || {}),
-            providerResult: result.metadata,
-          },
+            providerResult: (result.metadata as any) ?? null,
+          } as Prisma.InputJsonValue,
         },
       });
 
@@ -314,8 +346,8 @@ export class NotificationsService {
               fallbackFrom: notification.channel,
               fallbackSuccess: true,
               primaryError: result.error,
-              providerResult: fallbackResult.metadata,
-            },
+              providerResult: (fallbackResult.metadata as any) ?? null,
+            } as Prisma.InputJsonValue,
           },
         });
 
@@ -341,13 +373,13 @@ export class NotificationsService {
       where: { id: notificationId },
       data: {
         status: NotificationStatus.FAILED,
-        errorReason: result.error || 'Provider delivery failed',
+        failureReason: result.error || 'Provider delivery failed',
         retryCount: { increment: 1 },
         metadata: {
           ...meta,
           failedAt: new Date().toISOString(),
           error: result.error,
-        },
+        } as Prisma.InputJsonValue,
       },
     });
 
@@ -400,11 +432,11 @@ export class NotificationsService {
       ...(query.status ? { status: query.status as NotificationStatus } : {}),
       ...(query.type ? { type: query.type } : {}),
       ...(query.residentId ? { residentId: query.residentId } : {}),
-      ...(query.startDate || query.endDate
+      ...(query.from || query.to
         ? {
             createdAt: {
-              ...(query.startDate ? { gte: new Date(query.startDate) } : {}),
-              ...(query.endDate ? { lte: new Date(query.endDate) } : {}),
+              ...(query.from ? { gte: new Date(query.from) } : {}),
+              ...(query.to ? { lte: new Date(query.to) } : {}),
             },
           }
         : {}),
@@ -429,11 +461,16 @@ export class NotificationsService {
           resident: {
             select: {
               id: true,
+              mobile: true,
               user: {
                 select: {
-                  name: true,
-                  phone: true,
+                  mobile: true,
                   email: true,
+                },
+              },
+              profile: {
+                select: {
+                  fullName: true,
                 },
               },
             },
@@ -468,11 +505,16 @@ export class NotificationsService {
         resident: {
           select: {
             id: true,
+            mobile: true,
             user: {
               select: {
-                name: true,
-                phone: true,
+                mobile: true,
                 email: true,
+              },
+            },
+            profile: {
+              select: {
+                fullName: true,
               },
             },
           },
@@ -550,13 +592,20 @@ export class NotificationsService {
         whatsappEnabled: true,
         smsEnabled: true,
         emailEnabled: true,
-        rentReminderDays: [7, 3, 1],
+        invoiceReminders: true,
+        paymentNotifications: true,
+        checkoutNotifications: true,
+        welcomeMessages: true,
+        kycNotifications: true,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
     }
 
-    return settings;
+    return {
+      ...settings,
+      rentReminderDays: (settings as any).rentReminderDays ?? [7, 3, 1],
+    };
   }
 
   /**
@@ -574,15 +623,23 @@ export class NotificationsService {
       create: {
         tenantId: targetTenantId,
         whatsappEnabled: input.whatsappEnabled ?? true,
-        smsEnabled: input.smsEnabled ?? true,
-        emailEnabled: input.emailEnabled ?? true,
-        rentReminderDays: input.rentReminderDays ?? [7, 3, 1],
+        smsEnabled: input.smsEnabled ?? false,
+        emailEnabled: input.emailEnabled ?? false,
+        invoiceReminders: input.invoiceReminders ?? true,
+        paymentNotifications: input.paymentNotifications ?? true,
+        checkoutNotifications: input.checkoutNotifications ?? true,
+        welcomeMessages: input.welcomeMessages ?? true,
+        kycNotifications: input.kycNotifications ?? true,
       },
       update: {
         ...(input.whatsappEnabled !== undefined ? { whatsappEnabled: input.whatsappEnabled } : {}),
         ...(input.smsEnabled !== undefined ? { smsEnabled: input.smsEnabled } : {}),
         ...(input.emailEnabled !== undefined ? { emailEnabled: input.emailEnabled } : {}),
-        ...(input.rentReminderDays !== undefined ? { rentReminderDays: input.rentReminderDays } : {}),
+        ...(input.invoiceReminders !== undefined ? { invoiceReminders: input.invoiceReminders } : {}),
+        ...(input.paymentNotifications !== undefined ? { paymentNotifications: input.paymentNotifications } : {}),
+        ...(input.checkoutNotifications !== undefined ? { checkoutNotifications: input.checkoutNotifications } : {}),
+        ...(input.welcomeMessages !== undefined ? { welcomeMessages: input.welcomeMessages } : {}),
+        ...(input.kycNotifications !== undefined ? { kycNotifications: input.kycNotifications } : {}),
       },
     });
 
@@ -593,7 +650,10 @@ export class NotificationsService {
       metadata: { ...input },
     });
 
-    return settings;
+    return {
+      ...settings,
+      rentReminderDays: input.rentReminderDays ?? [7, 3, 1],
+    };
   }
 
   /**
@@ -613,17 +673,22 @@ export class NotificationsService {
 
     // 1. Sweep Invoices
     const invoiceWhere: Prisma.InvoiceWhereInput = {
-      status: { in: ['PENDING', 'OVERDUE'] },
+      status: { in: [InvoiceStatus.ISSUED, InvoiceStatus.PARTIALLY_PAID, InvoiceStatus.OVERDUE] },
       ...(targetTenantId ? { tenantId: targetTenantId } : {}),
     };
 
     const unpaidInvoices = await this.prisma.raw.invoice.findMany({
       where: invoiceWhere,
       include: {
-        resident: {
+        stay: {
           include: {
-            user: true,
-            room: { include: { property: true } },
+            resident: {
+              include: {
+                user: true,
+                profile: true,
+              },
+            },
+            property: true,
           },
         },
       },
@@ -633,13 +698,14 @@ export class NotificationsService {
     totalInvoicesChecked = unpaidInvoices.length;
 
     for (const inv of unpaidInvoices) {
-      if (!inv.resident || !inv.dueDate) continue;
+      const resident = inv.stay?.resident;
+      if (!resident || !inv.dueDate) continue;
 
       const dueDate = new Date(inv.dueDate);
       const diffTime = dueDate.getTime() - startOfToday.getTime();
       const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
       const dueDateStr = dueDate.toISOString().split('T')[0];
-      const propertyName = inv.resident.room?.property?.name || 'ApnaSpace PG';
+      const propertyName = inv.stay?.property?.name || 'ApnaSpace PG';
 
       let reminderType: NotificationType | null = null;
       let stage = '';
@@ -665,18 +731,18 @@ export class NotificationsService {
         const idempotencyKey = `reminder:inv:${inv.id}:${stage}:${dueDateStr}`;
         const res = await this.dispatch({
           tenantId: inv.tenantId,
-          residentId: inv.residentId,
+          residentId: resident.id,
           type: reminderType,
           idempotencyKey,
           variables: {
-            name: inv.resident.user.name,
-            amount: (inv.amountPaise / 100).toFixed(2),
-            invoiceNumber: inv.invoiceNumber,
+            name: resident.profile?.fullName || resident.mobile,
+            amount: (inv.totalPaise / 100).toFixed(2),
+            invoiceNumber: inv.number,
             dueDate: dueDateStr,
             daysRemaining: Math.max(diffDays, 0),
             daysOverdue: Math.abs(diffDays),
             propertyName,
-            paymentUrl: 'https://apnaspace.app/resident/payments',
+            paymentUrl: `${getAppUrl()}/resident/payments`,
           },
         });
 
@@ -686,10 +752,10 @@ export class NotificationsService {
 
     // 2. Sweep Upcoming Checkouts
     const twoDaysFromNow = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
-    const checkouts = await this.prisma.raw.checkout.findMany({
+    const checkouts = await this.prisma.raw.checkoutRequest.findMany({
       where: {
-        status: { in: ['APPROVED', 'NOTICE_SERVED'] },
-        expectedExitDate: {
+        status: { in: [CheckoutRequestStatus.APPROVED] },
+        expectedCheckoutDate: {
           gte: startOfToday,
           lte: twoDaysFromNow,
         },
@@ -699,7 +765,13 @@ export class NotificationsService {
         resident: {
           include: {
             user: true,
-            room: { include: { property: true } },
+            profile: true,
+          },
+        },
+        stay: {
+          include: {
+            property: true,
+            bed: { include: { room: true } },
           },
         },
       },
@@ -707,8 +779,8 @@ export class NotificationsService {
     });
 
     for (const co of checkouts) {
-      if (!co.resident || !co.expectedExitDate) continue;
-      const exitDateStr = co.expectedExitDate.toISOString().split('T')[0];
+      if (!co.resident || !co.expectedCheckoutDate) continue;
+      const exitDateStr = co.expectedCheckoutDate.toISOString().split('T')[0];
       const idempotencyKey = `reminder:co:${co.id}:${exitDateStr}`;
 
       const res = await this.dispatch({
@@ -717,10 +789,10 @@ export class NotificationsService {
         type: 'CHECKOUT_REMINDER',
         idempotencyKey,
         variables: {
-          name: co.resident.user.name,
+          name: co.resident.profile?.fullName || co.resident.mobile,
           plannedCheckoutDate: exitDateStr,
-          roomNumber: co.resident.room?.roomNumber || 'TBD',
-          propertyName: co.resident.room?.property?.name || 'ApnaSpace PG',
+          roomNumber: co.stay?.bed?.room?.number || 'TBD',
+          propertyName: co.stay?.property?.name || 'ApnaSpace PG',
         },
       });
 

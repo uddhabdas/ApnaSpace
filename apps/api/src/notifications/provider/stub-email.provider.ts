@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { NotificationChannel } from '@apnaspace/database';
 import {
   EmailProvider,
   SendNotificationInput,
@@ -7,6 +8,13 @@ import {
 
 @Injectable()
 export class StubEmailProvider implements EmailProvider {
+  readonly channel = NotificationChannel.EMAIL;
+  readonly name = 'stub';
+
+  validateConfig(): boolean {
+    return true;
+  }
+
   private readonly logger = new Logger(StubEmailProvider.name);
   public sentMessages: Array<SendNotificationInput & { sentAt: Date; messageId: string }> = [];
   public failNext = false;

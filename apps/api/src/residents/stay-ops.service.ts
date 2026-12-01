@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
   Injectable,
   NotFoundException,
   Optional,
@@ -26,6 +27,7 @@ import type {
   RejectCheckoutRequestInput,
   ResidentCheckoutRequestInput,
 } from '@apnaspace/validation';
+import { getAppUrl } from '@apnaspace/config';
 import { pageMeta, skipTake } from '../common/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantContext } from '../tenant/tenant-context';
@@ -33,16 +35,16 @@ import { LifecycleService } from './lifecycle.service';
 import { NotificationsService } from '../notifications/notifications.service';
 
 type Tx = Prisma.TransactionClient;
-const STAYS_WITH_ACTIVE_RESIDENT = [
+const STAYS_WITH_ACTIVE_RESIDENT: StayStatus[] = [
   StayStatus.CHECKED_IN,
   StayStatus.ACTIVE,
   StayStatus.CHECKOUT_REQUESTED,
-] as const;
-const RESIDENT_ACTIVE_FOR_STAY = [
+];
+const RESIDENT_ACTIVE_FOR_STAY: ResidentLifecycleStatus[] = [
   ResidentLifecycleStatus.CHECKED_IN,
   ResidentLifecycleStatus.ACTIVE,
   ResidentLifecycleStatus.CHECKOUT_REQUESTED,
-] as const;
+];
 
 @Injectable()
 export class StayOpsService {
@@ -73,7 +75,7 @@ export class StayOpsService {
           },
           include: {
             allocations: { where: { endsAt: null }, take: 1 },
-            bed: { include: { room: { include: { floor: { include: { building: { include: { property: true } } } } } } },
+            bed: { include: { room: { include: { floor: { include: { building: { include: { property: true } } } } } } } },
             invoices: { where: { status: { not: InvoiceStatus.CANCELLED } } },
           },
           orderBy: { createdAt: 'desc' },
@@ -279,7 +281,7 @@ export class StayOpsService {
             where: { id: stay.id },
             include: {
               resident: { include: { profile: true } },
-              bed: { include: { room: { include: { floor: { include: { building: true } } } } },
+              bed: { include: { room: { include: { floor: { include: { building: true } } } } } },
             },
           });
 
@@ -296,7 +298,7 @@ export class StayOpsService {
             type: 'CHECKIN_COMPLETED',
             idempotencyKey: `notif:checkin:${result.checkInEvent.id}`,
             variables: {
-              roomNumber: result.stay?.bed?.room?.roomNumber || 'TBD',
+              roomNumber: result.stay?.bed?.room?.number || 'TBD',
               bedLabel: result.stay?.bed?.label || 'TBD',
             },
           });
@@ -345,7 +347,7 @@ export class StayOpsService {
         bed: {
           include: {
             room: {
-              include: { floor: { include: { building: { include: { property: true } } } },
+              include: { floor: { include: { building: { include: { property: true } } } } },
             },
           },
         },
@@ -572,7 +574,7 @@ export class StayOpsService {
           resident: { include: { profile: true } },
           stay: {
             include: {
-              bed: { include: { room: { include: { floor: { include: { building: true } } } } },
+              bed: { include: { room: { include: { floor: { include: { building: true } } } } } },
               property: true,
               invoices: true,
               deposits: true,
@@ -583,6 +585,7 @@ export class StayOpsService {
           approvedBy: true,
           rejectedBy: true,
           completedBy: true,
+          settlement: true,
         },
       }),
     ]);
@@ -602,12 +605,11 @@ export class StayOpsService {
         resident: { include: { profile: true } },
         stay: {
           include: {
-            bed: { include: { room: { include: { floor: { include: { building: { include: { property: true } } } } } },
+            bed: { include: { room: { include: { floor: { include: { building: { include: { property: true } } } } } } } },
             property: true,
             invoices: { include: { items: true } },
             deposits: true,
             finalSettlement: true,
-            payments: true,
           },
         },
         createdBy: true,
@@ -830,6 +832,7 @@ export class StayOpsService {
     const ctx = TenantContext.get();
     const actorId = ctx?.userId;
     const actorRole = ctx?.role;
+    const operatorRole = actorRole as any;
     if (!actorId) throw new ForbiddenException();
 
     const request = await this.prisma.db.checkoutRequest.findFirst({
@@ -839,7 +842,7 @@ export class StayOpsService {
           include: {
             bed: true,
             allocations: { where: { endsAt: null }, take: 1 },
-            invoices: { where: { status: { not: InvoiceStatus.CANCELLED } } },
+            invoices: { where: { status: { not: InvoiceStatus.CANCELLED } }, include: { items: true } },
             deposits: true,
             resident: true,
           },
@@ -891,7 +894,7 @@ export class StayOpsService {
               actualCheckout: actualCheckoutAt,
             },
           });
-          if (stayUpdateCount !== 1) {
+          if (stayUpdateCount.count !== 1) {
             const cur = await tx.stay.findUnique({ where: { id: stay.id } });
             if (cur?.status === StayStatus.CHECKED_OUT) {
               throw new ConflictException('Stay is already checked out');
@@ -920,7 +923,7 @@ export class StayOpsService {
             },
             data: { lifecycleStatus: ResidentLifecycleStatus.CHECKED_OUT },
           });
-          if (residentUpdateCount !== 1) {
+          if (residentUpdateCount.count !== 1) {
             const cur = await tx.resident.findUnique({ where: { id: stay.residentId } });
             if (cur?.lifecycleStatus === ResidentLifecycleStatus.CHECKED_OUT) {
               throw new ConflictException('Resident is already checked out');
@@ -1075,16 +1078,12 @@ export class StayOpsService {
             idempotencyKey: `notif:co_settle:${result.finalSettlement.id}`,
             variables: {
               depositAmount: (result.finalSettlement.depositAmountPaise / 100).toFixed(2),
-              deductions: (
-                (result.finalSettlement.damageDeductionPaise +
-                  result.finalSettlement.otherDeductionPaise) /
-                100
-              ).toFixed(2),
+              deductions: (result.finalSettlement.totalOtherChargesPaise / 100).toFixed(2),
               netAmount:
                 result.finalSettlement.netRefundableToResidentPaise > 0
                   ? (result.finalSettlement.netRefundableToResidentPaise / 100).toFixed(2)
                   : (-result.finalSettlement.netPayableByResidentPaise / 100).toFixed(2),
-              settlementUrl: 'https://apnaspace.app/resident/settlement',
+              settlementUrl: `${getAppUrl()}/resident/settlement`,
             },
           });
         } catch {
@@ -1178,7 +1177,7 @@ export class StayOpsService {
 
     const bed = await this.prisma.db.bed.findFirst({
       where: { id: bedId, tenantId },
-      include: { room: { include: { floor: { include: { building: { include: { property: true } } } } } },
+      include: { room: { include: { floor: { include: { building: { include: { property: true } } } } } } },
     });
     if (!bed) throw new NotFoundException('Bed not found');
 

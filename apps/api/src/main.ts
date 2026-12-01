@@ -20,12 +20,12 @@ async function bootstrap() {
   app.use(json({ limit: '1mb' }));
   app.use(urlencoded({ extended: true, limit: '1mb' }));
 
-  const allowedOrigins = env.WEB_ORIGIN
-    ? env.WEB_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
-    : ['http://localhost:3000'];
+  const allowedOrigins = env.WEB_ORIGIN.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
 
   app.enableCors({
-    origin: (origin, callback) => {
+    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
       // Allow requests with no origin (e.g. mobile apps, server-to-server, health probes)
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
@@ -33,7 +33,11 @@ async function bootstrap() {
       // Allow localhost and local tenant subdomains in development and testing
       try {
         const url = new URL(origin);
-        if (env.NODE_ENV !== 'production' && (url.hostname === 'localhost' || url.hostname.endsWith('.localhost'))) {
+        const localDomain = env.TENANT_LOCAL_DOMAIN;
+        if (
+          env.NODE_ENV !== 'production' &&
+          (url.hostname === localDomain || url.hostname.endsWith(`.${localDomain}`))
+        ) {
           return callback(null, true);
         }
       } catch {
@@ -57,7 +61,7 @@ async function bootstrap() {
     SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, swagger));
   }
 
-  await app.listen(env.PORT);
+  await app.listen(env.PORT, '0.0.0.0');
 }
 
 void bootstrap();

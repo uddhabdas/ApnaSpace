@@ -2,8 +2,9 @@ import 'dotenv/config';
 import 'reflect-metadata';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { Queue, QueueScheduler, Worker } from 'bullmq';
+import { Queue, Worker } from 'bullmq';
 import IORedis from 'ioredis';
+import { getEnv } from '@apnaspace/config';
 import { PaymentStatus } from '@apnaspace/database';
 import { PrismaModule } from '../../api/src/prisma/prisma.module';
 import { AuditModule } from '../../api/src/audit/audit.module';
@@ -16,7 +17,7 @@ import { NotificationsModule } from '../../api/src/notifications/notifications.m
 import { NotificationsService } from '../../api/src/notifications/notifications.service';
 import { SubscriptionsModule } from '../../api/src/subscriptions/subscriptions.module';
 import { SubscriptionsService } from '../../api/src/subscriptions/subscriptions.service';
-import PaymentsService from '../../api/src/payments/payments.service';
+import { PaymentsService } from '../../api/src/payments/payments.service';
 import { PAYMENT_PROVIDER } from '../../api/src/payments/payment-provider';
 import { StubPaymentProvider } from '../../api/src/payments/stub-payment.provider';
 
@@ -44,7 +45,7 @@ async function bootstrap() {
   const notificationsService = app.get(NotificationsService);
   const subscriptionsService = app.get(SubscriptionsService);
 
-  const connection = new IORedis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
+  const connection = new IORedis(getEnv().REDIS_URL, {
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
     retryStrategy: (times) => Math.min(times * 100, 3000),
@@ -58,12 +59,6 @@ async function bootstrap() {
       }),
     );
   });
-
-  const paymentExpiryScheduler = new QueueScheduler('payment-expiry', { connection });
-  const invoiceOverdueScheduler = new QueueScheduler('invoice-overdue', { connection });
-  const notificationsScheduler = new QueueScheduler('notifications', { connection });
-  const notificationRemindersScheduler = new QueueScheduler('notification-reminders', { connection });
-  const subscriptionLifecycleScheduler = new QueueScheduler('subscription-lifecycle', { connection });
 
   const paymentExpiryQueue = new Queue('payment-expiry', { connection });
   const invoiceOverdueQueue = new Queue('invoice-overdue', { connection });
@@ -104,7 +99,8 @@ async function bootstrap() {
         let totalProcessed = 0;
         const now = new Date();
 
-        while (true) {
+        let hasMore = true;
+        while (hasMore) {
           const candidates = await prisma.raw.payment.findMany({
             where: {
               status: { in: [PaymentStatus.PENDING, PaymentStatus.INITIATED] },
@@ -116,7 +112,10 @@ async function bootstrap() {
             select: { id: true, tenantId: true, amountPaise: true, providerPaymentId: true },
           });
 
-          if (candidates.length === 0) break;
+          if (candidates.length === 0) {
+            hasMore = false;
+            break;
+          }
 
           for (const payment of candidates) {
             try {
@@ -136,8 +135,11 @@ async function bootstrap() {
             }
           }
 
-          if (candidates.length < BATCH_SIZE) break;
-          cursor = candidates[candidates.length - 1].id;
+          if (candidates.length < BATCH_SIZE) {
+            hasMore = false;
+            break;
+          }
+          cursor = candidates[candidates.length - 1]!.id;
         }
 
         console.info(
@@ -360,11 +362,6 @@ async function bootstrap() {
       await notificationsWorker.close();
       await notificationRemindersWorker.close();
       await subscriptionLifecycleWorker.close();
-      await paymentExpiryScheduler.close();
-      await invoiceOverdueScheduler.close();
-      await notificationsScheduler.close();
-      await notificationRemindersScheduler.close();
-      await subscriptionLifecycleScheduler.close();
       await paymentExpiryQueue.close();
       await invoiceOverdueQueue.close();
       await notificationsQueue.close();

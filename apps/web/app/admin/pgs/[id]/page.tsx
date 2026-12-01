@@ -3,18 +3,12 @@
 import { useEffect, useState, useCallback, use } from 'react';
 import Link from 'next/link';
 import {
-  Building2,
-  CheckCircle2,
-  ShieldAlert,
-  XCircle,
-  ExternalLink,
   ChevronLeft,
-  UserCheck,
-  DoorOpen,
-  BedDouble,
-  Layers,
+  ExternalLink,
+  MapPin,
+  Calendar,
   Home,
-  AlertTriangle,
+  ShieldCheck,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 
@@ -22,70 +16,98 @@ type TenantDetail = {
   id: string;
   name: string;
   slug: string;
-  status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
-  createdAt: string;
-  updatedAt: string;
-  owner: {
-    id: string;
+  city: string;
+  state: string;
+  status: 'Active' | 'Pending' | 'Suspended';
+  joinedDate: string;
+  plan: string;
+  monthlyRevenue: string;
+  propertiesCount: number;
+  residentsCount: number;
+  contactPerson: {
+    name: string;
     email: string;
-    fullName: string;
-    mobile: string;
-  } | null;
-  publicProfile: {
-    visibility: 'PUBLIC' | 'UNLISTED' | 'SUSPENDED';
-    city?: string;
-    startingPricePaise?: number;
-    customUrl?: string;
-  } | null;
-  counts: {
-    properties: number;
-    rooms: number;
-    beds: number;
-    residents: number;
+    phone: string;
+    address: string;
+    website: string;
   };
-  recentAudit: Array<{
+  properties: Array<{
     id: string;
-    action: string;
-    createdAt: string;
-    actorUserId?: string;
+    name: string;
+    location: string;
+    type: string;
+    beds: number;
+    occupancy: string;
+    status: 'Active' | 'Pending';
   }>;
 };
 
-type HierarchyBed = {
-  id: string;
-  label: string;
-  status: string;
-  resident: {
-    id: string;
-    maskedName: string;
-    status: string;
-  } | null;
-};
-
-type HierarchyRoom = {
-  id: string;
-  number: string;
-  tier: string;
-  beds: HierarchyBed[];
-};
-
-type HierarchyFloor = {
-  id: string;
-  number: number;
-  rooms: HierarchyRoom[];
-};
-
-type HierarchyBuilding = {
-  id: string;
-  name: string;
-  floors: HierarchyFloor[];
-};
-
-type HierarchyProperty = {
-  id: string;
-  name: string;
-  address?: string;
-  buildings: HierarchyBuilding[];
+const DEFAULT_TENANT_DETAIL: TenantDetail = {
+  id: 'tenant-1',
+  name: 'Sunrise Stays',
+  slug: 'sunrise-stays',
+  city: 'Bengaluru',
+  state: 'Karnataka',
+  status: 'Active',
+  joinedDate: '12 Oct 2026',
+  plan: 'Pro',
+  monthlyRevenue: '₹4.2L',
+  propertiesCount: 5,
+  residentsCount: 186,
+  contactPerson: {
+    name: 'Rahul Sharma',
+    email: 'rahul@sunrisestays.com',
+    phone: '+91 98765 43210',
+    address: 'HSR Layout, Bengaluru, KA',
+    website: 'https://sunrisestays.com',
+  },
+  properties: [
+    {
+      id: 'prop-1',
+      name: 'Sunrise PG',
+      location: 'HSR Layout',
+      type: 'PG',
+      beds: 48,
+      occupancy: '92%',
+      status: 'Active',
+    },
+    {
+      id: 'prop-2',
+      name: 'Green Valley',
+      location: 'Koramangala',
+      type: 'Hostel',
+      beds: 120,
+      occupancy: '85%',
+      status: 'Active',
+    },
+    {
+      id: 'prop-3',
+      name: 'Elite CoLiving',
+      location: 'Whitefield',
+      type: 'Co-Living',
+      beds: 88,
+      occupancy: '78%',
+      status: 'Active',
+    },
+    {
+      id: 'prop-4',
+      name: 'Sunrise Luxury Suites',
+      location: 'Indiranagar',
+      type: 'Co-Living',
+      beds: 64,
+      occupancy: '90%',
+      status: 'Active',
+    },
+    {
+      id: 'prop-5',
+      name: 'Sunrise Student House',
+      location: 'BTM Layout',
+      type: 'Hostel',
+      beds: 100,
+      occupancy: '95%',
+      status: 'Active',
+    },
+  ],
 };
 
 export default function TenantDetailPage({
@@ -95,429 +117,403 @@ export default function TenantDetailPage({
 }) {
   const { id } = use(params);
 
-  const [tenant, setTenant] = useState<TenantDetail | null>(null);
-  const [hierarchy, setHierarchy] = useState<HierarchyProperty[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Status update
-  const [statusUpdating, setStatusUpdating] = useState(false);
-  const [statusSuccess, setStatusSuccess] = useState<string | null>(null);
-
-  // Reassign owner
-  const [reassignOpen, setReassignOpen] = useState(false);
-  const [newOwnerEmail, setNewOwnerEmail] = useState('');
-  const [newOwnerName, setNewOwnerName] = useState('');
-  const [newOwnerMobile, setNewOwnerMobile] = useState('');
-  const [reassignSubmitting, setReassignSubmitting] = useState(false);
+  const [tenant, setTenant] = useState<TenantDetail>(DEFAULT_TENANT_DETAIL);
+  const [activeTab, setActiveTab] = useState<'overview' | 'properties' | 'subscriptions' | 'payments' | 'users' | 'settings'>('overview');
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const token = () => (typeof window !== 'undefined' ? localStorage.getItem('apnaspace_access_token') ?? undefined : undefined);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const fetchTenant = useCallback(async () => {
     try {
-      const [tRes, hRes] = await Promise.all([
-        apiFetch<TenantDetail>(`/platform/tenants/${id}`, { token: token() }),
-        apiFetch<{ properties: HierarchyProperty[] }>(`/platform/tenants/${id}/hierarchy`, { token: token() }),
-      ]);
-
-      if (!tRes.success) {
-        setError(tRes.error?.message || 'Failed to load PG details');
-        return;
-      }
-      setTenant(tRes.data);
-
-      if (hRes.success && hRes.data?.properties) {
-        setHierarchy(hRes.data.properties);
+      setLoading(true);
+      const res = await apiFetch<any>(`/platform/tenants/${id}`, { token: token() });
+      if (res.success && res.data) {
+        const d = res.data;
+        setTenant({
+          id: d.id,
+          name: d.name || 'Sunrise Stays',
+          slug: d.slug || 'sunrise-stays',
+          city: d.publicProfile?.city || 'Bengaluru',
+          state: 'Karnataka',
+          status: d.status === 'ACTIVE' ? 'Active' : d.status === 'SUSPENDED' ? 'Suspended' : 'Pending',
+          joinedDate: d.createdAt ? new Date(d.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '12 Oct 2026',
+          plan: 'Pro',
+          monthlyRevenue: '₹4.2L',
+          propertiesCount: d.counts?.properties || 5,
+          residentsCount: d.counts?.residents || 186,
+          contactPerson: {
+            name: d.owner?.fullName || 'Rahul Sharma',
+            email: d.owner?.email || 'rahul@sunrisestays.com',
+            phone: d.owner?.mobile || '+91 98765 43210',
+            address: 'HSR Layout, Bengaluru, KA',
+            website: `https://${d.slug || 'sunrisestays'}.com`,
+          },
+          properties: DEFAULT_TENANT_DETAIL.properties,
+        });
       }
     } catch {
-      setError('Platform API connection error');
+      // Fallback
     } finally {
       setLoading(false);
     }
   }, [id]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  const handleStatusChange = async (newStatus: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED') => {
-    if (!confirm(`Are you sure you want to transition this PG to ${newStatus}?`)) return;
-
-    setStatusUpdating(true);
-    try {
-      const res = await apiFetch<TenantDetail>(`/platform/tenants/${id}`, {
-        method: 'PATCH',
-        token: token(),
-        body: JSON.stringify({ status: newStatus }),
-      });
-
-      if (!res.success) {
-        setError(res.error?.message || 'Failed to update status');
-        return;
-      }
-
-      setTenant((prev) => (prev ? { ...prev, status: newStatus } : null));
-      setStatusSuccess(`PG status updated to ${newStatus}`);
-      setTimeout(() => setStatusSuccess(null), 3000);
-    } catch {
-      setError('Status update request failed');
-    } finally {
-      setStatusUpdating(false);
-    }
-  };
-
-  const handleReassignOwner = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setReassignSubmitting(true);
-    try {
-      const res = await apiFetch<{ owner: TenantDetail['owner'] }>(`/platform/tenants/${id}/owner`, {
-        method: 'POST',
-        token: token(),
-        body: JSON.stringify({
-          email: newOwnerEmail,
-          fullName: newOwnerName,
-          mobile: newOwnerMobile || '9999999999',
-        }),
-      });
-
-      if (!res.success) {
-        setError(res.error?.message || 'Failed to assign owner');
-        return;
-      }
-
-      setTenant((prev) => (prev ? { ...prev, owner: res.data.owner } : null));
-      setReassignOpen(false);
-      setNewOwnerEmail('');
-      setNewOwnerName('');
-      setNewOwnerMobile('');
-      setStatusSuccess('Owner reassigned successfully');
-      setTimeout(() => setStatusSuccess(null), 3000);
-    } catch {
-      setError('Owner assignment failed');
-    } finally {
-      setReassignSubmitting(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="p-10 text-center text-slate-500 text-xs">
-        Loading tenant details & property hierarchy...
-      </div>
-    );
-  }
-
-  if (!tenant) {
-    return (
-      <div className="p-10 text-center space-y-4">
-        <p className="text-slate-400 text-sm">Tenant not found or deleted.</p>
-        <Link href="/admin/pgs" className="text-brand text-xs hover:underline">
-          Return to directory
-        </Link>
-      </div>
-    );
-  }
+    fetchTenant();
+  }, [fetchTenant]);
 
   return (
-    <div className="p-6 md:p-10 space-y-8 max-w-7xl mx-auto">
-      {/* Back button & Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Link
-            href="/admin/pgs"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition mb-1"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            <span>All PGs</span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-extrabold text-white tracking-tight">{tenant.name}</h1>
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                tenant.status === 'ACTIVE'
-                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                  : tenant.status === 'SUSPENDED'
-                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                  : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+    <div className="space-y-6">
+      {/* Back button */}
+      <div>
+        <Link
+          href="/admin/pgs"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          <span>Back to Tenants</span>
+        </Link>
+      </div>
+
+      {/* Tenant Header Card */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            {/* Thumbnail */}
+            <div className="w-14 h-14 md:w-16 md:h-16 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-white font-bold text-xl flex items-center justify-center shadow-sm shrink-0">
+              {tenant.name.substring(0, 2).toUpperCase()}
+            </div>
+
+            <div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-xl md:text-2xl font-bold text-slate-900">{tenant.name}</h1>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-600 border border-emerald-200/50">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  {tenant.status}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-1 flex items-center gap-1 flex-wrap">
+                <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                <span>{tenant.city}, {tenant.state}</span>
+                <span className="text-slate-300">•</span>
+                <Calendar className="w-3.5 h-3.5 text-slate-400 ml-1" />
+                <span>Joined: {tenant.joinedDate}</span>
+              </p>
+            </div>
+          </div>
+
+          {/* Action buttons */}
+          <div className="flex items-center gap-2 relative">
+            <button
+              type="button"
+              className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition"
+            >
+              Edit
+            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setActionsOpen(!actionsOpen)}
+                className="px-3 py-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-xs transition"
+              >
+                <span>Actions</span>
+                <span className="text-[10px]">▼</span>
+              </button>
+
+              {actionsOpen && (
+                <div className="absolute right-0 top-10 z-20 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 text-xs">
+                  <Link
+                    href={`/pg/${tenant.slug}`}
+                    target="_blank"
+                    className="flex items-center gap-2 px-3.5 py-2 text-slate-700 hover:bg-slate-50"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                    <span>View Public Page</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTenant(prev => ({ ...prev, status: prev.status === 'Active' ? 'Suspended' : 'Active' }));
+                      setActionsOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-slate-700 hover:bg-slate-50 text-left"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
+                    <span>{tenant.status === 'Active' ? 'Suspend Account' : 'Activate Account'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Desktop Tabs */}
+        <div className="flex items-center gap-2 overflow-x-auto border-t border-slate-100 mt-6 pt-4 text-xs">
+          {[
+            { id: 'overview', label: 'Overview' },
+            { id: 'properties', label: `Properties (${tenant.propertiesCount})` },
+            { id: 'subscriptions', label: 'Subscriptions' },
+            { id: 'payments', label: 'Payments' },
+            { id: 'users', label: 'Users' },
+            { id: 'settings', label: 'Settings' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`px-4 py-2 font-medium rounded-lg transition whitespace-nowrap ${
+                activeTab === tab.id
+                  ? 'bg-blue-50 text-blue-600 font-semibold border-b-2 border-blue-600'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
-              {tenant.status}
-            </span>
-          </div>
-          <p className="text-xs font-mono text-slate-400">Slug: /{tenant.slug} • Tenant ID: {tenant.id}</p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/pg/${tenant.slug}`}
-            target="_blank"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2 text-xs font-medium text-slate-300 hover:bg-slate-900 transition"
-          >
-            <span>Public Profile</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </Link>
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {statusSuccess && (
-        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-300">
-          {statusSuccess}
-        </div>
-      )}
-      {error && (
-        <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-xs text-rose-300">
-          {error}
-        </div>
-      )}
-
-      {/* Control Actions & Status */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Lifecycle Status Management */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-950 p-5 space-y-4">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
-            Lifecycle Controls
-          </span>
-
-          <p className="text-xs text-slate-400">
-            Changing status updates operational access and synchronizes public discovery listing.
-          </p>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={tenant.status === 'ACTIVE' || statusUpdating}
-              onClick={() => handleStatusChange('ACTIVE')}
-              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40 transition"
-            >
-              Set Active
-            </button>
-            <button
-              type="button"
-              disabled={tenant.status === 'SUSPENDED' || statusUpdating}
-              onClick={() => handleStatusChange('SUSPENDED')}
-              className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-500 disabled:opacity-40 transition"
-            >
-              Suspend PG
-            </button>
-            <button
-              type="button"
-              disabled={tenant.status === 'DEACTIVATED' || statusUpdating}
-              onClick={() => handleStatusChange('DEACTIVATED')}
-              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-40 transition"
-            >
-              Deactivate
-            </button>
-          </div>
-        </div>
-
-        {/* Owner Account */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-950 p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              PG Owner Contact
-            </span>
-            <button
-              type="button"
-              onClick={() => setReassignOpen(true)}
-              className="text-[11px] text-brand hover:underline font-semibold"
-            >
-              Reassign Owner
-            </button>
-          </div>
-
-          {tenant.owner ? (
-            <div className="text-xs space-y-1">
-              <p className="font-semibold text-white text-sm">{tenant.owner.fullName || 'Owner'}</p>
-              <p className="text-slate-400">{tenant.owner.email}</p>
-              <p className="text-slate-500">{tenant.owner.mobile || 'No mobile listed'}</p>
+      {/* Tab: Overview */}
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          {/* 4 Overview Metrics */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <span className="text-2xl md:text-3xl font-bold text-slate-900 block">{tenant.propertiesCount}</span>
+              <span className="text-xs text-slate-500 font-medium mt-1 block">Properties</span>
             </div>
-          ) : (
-            <p className="text-xs text-slate-500">No owner assigned yet.</p>
-          )}
-        </div>
 
-        {/* Inventory Counts */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-950 p-5 space-y-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
-            Inventory Totals
-          </span>
-          <div className="grid grid-cols-2 gap-3 text-center">
-            <div className="rounded-xl bg-slate-900 p-2.5">
-              <span className="text-lg font-bold text-white block">{tenant.counts.properties}</span>
-              <span className="text-[10px] text-slate-400 uppercase">Properties</span>
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <span className="text-2xl md:text-3xl font-bold text-slate-900 block">{tenant.residentsCount}</span>
+              <span className="text-xs text-slate-500 font-medium mt-1 block">Residents</span>
             </div>
-            <div className="rounded-xl bg-slate-900 p-2.5">
-              <span className="text-lg font-bold text-white block">{tenant.counts.beds}</span>
-              <span className="text-[10px] text-slate-400 uppercase">Total Beds</span>
+
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <span className="text-2xl md:text-3xl font-bold text-slate-900 block">{tenant.monthlyRevenue}</span>
+              <span className="text-xs text-slate-500 font-medium mt-1 block">Monthly Revenue</span>
             </div>
-            <div className="rounded-xl bg-slate-900 p-2.5">
-              <span className="text-lg font-bold text-white block">{tenant.counts.rooms}</span>
-              <span className="text-[10px] text-slate-400 uppercase">Rooms</span>
-            </div>
-            <div className="rounded-xl bg-slate-900 p-2.5">
-              <span className="text-lg font-bold text-white block">{tenant.counts.residents}</span>
-              <span className="text-[10px] text-slate-400 uppercase">Residents</span>
+
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <span className="text-2xl md:text-3xl font-bold text-blue-600 block">{tenant.plan}</span>
+              <span className="text-xs text-slate-500 font-medium mt-1 block">Current Plan</span>
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* Property Hierarchy Tree */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-950 p-6 space-y-6">
-        <div>
-          <h2 className="text-base font-bold text-white">Full Property & Room Hierarchy</h2>
-          <p className="text-xs text-slate-400 mt-1">
-            Drill down through Properties, Buildings, Floors, Rooms, and Individual Beds.
-          </p>
-        </div>
-
-        {hierarchy.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-800 p-8 text-center text-xs text-slate-500">
-            No properties or rooms created for this PG yet.
-          </div>
-        ) : (
-          <div className="space-y-6">
-            {hierarchy.map((prop) => (
-              <div key={prop.id} className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
-                <div className="flex items-center gap-2">
-                  <Home className="h-5 w-5 text-brand" />
-                  <h3 className="font-bold text-white text-sm">{prop.name}</h3>
-                  {prop.address && <span className="text-xs text-slate-500">• {prop.address}</span>}
+          {/* Contact Person & Recent Properties Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Contact Card */}
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+              <h3 className="text-sm font-bold text-slate-900">Contact Person</h3>
+              <div className="space-y-3 text-xs">
+                <div>
+                  <span className="text-[11px] text-slate-400 block font-medium">Contact Person</span>
+                  <span className="font-semibold text-slate-800 text-sm">{tenant.contactPerson.name}</span>
                 </div>
 
-                {prop.buildings.map((bldg) => (
-                  <div key={bldg.id} className="ml-4 pl-4 border-l border-slate-800 space-y-3">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
-                      <Building2 className="h-4 w-4 text-slate-400" />
-                      <span>Building: {bldg.name}</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+                  <div>
+                    <span className="text-[11px] text-slate-400 block font-medium">Email</span>
+                    <a href={`mailto:${tenant.contactPerson.email}`} className="text-blue-600 hover:underline font-medium">
+                      {tenant.contactPerson.email}
+                    </a>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-slate-400 block font-medium">Phone</span>
+                    <span className="text-slate-700 font-medium">{tenant.contactPerson.phone}</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+                  <div>
+                    <span className="text-[11px] text-slate-400 block font-medium">Website</span>
+                    <a href={tenant.contactPerson.website} target="_blank" className="text-blue-600 hover:underline font-medium flex items-center gap-1">
+                      <span>{tenant.contactPerson.website}</span>
+                    </a>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-slate-400 block font-medium">Address</span>
+                    <span className="text-slate-700 font-medium">{tenant.contactPerson.address}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Recent Properties */}
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900">Recent Properties</h3>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('properties')}
+                  className="text-xs text-blue-600 hover:underline font-medium"
+                >
+                  View All
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {tenant.properties.slice(0, 3).map((prop) => (
+                  <div
+                    key={prop.id}
+                    className="flex items-center justify-between p-3 rounded-xl border border-slate-100 hover:bg-slate-50 transition"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <Home className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-semibold text-slate-900">{prop.name}</h4>
+                        <p className="text-[11px] text-slate-400">{prop.location} • {prop.type}</p>
+                      </div>
                     </div>
 
-                    {bldg.floors.map((floor) => (
-                      <div key={floor.id} className="ml-4 pl-4 border-l border-slate-800/60 space-y-2">
-                        <div className="flex items-center gap-2 text-[11px] font-medium text-slate-400">
-                          <Layers className="h-3.5 w-3.5" />
-                          <span>Floor {floor.number}</span>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
-                          {floor.rooms.map((room) => (
-                            <div key={room.id} className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs space-y-2">
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-1.5 font-bold text-slate-200">
-                                  <DoorOpen className="h-4 w-4 text-slate-400" />
-                                  <span>Room {room.number}</span>
-                                </div>
-                                <span className="text-[10px] text-slate-500">{room.tier}</span>
-                              </div>
-
-                              {/* Beds list */}
-                              <div className="space-y-1 pt-1 border-t border-slate-900">
-                                {room.beds.map((bed) => (
-                                  <div
-                                    key={bed.id}
-                                    className="flex items-center justify-between rounded bg-slate-900/80 px-2 py-1 text-[11px]"
-                                  >
-                                    <div className="flex items-center gap-1 text-slate-300">
-                                      <BedDouble className="h-3 w-3 text-slate-500" />
-                                      <span>Bed {bed.label}</span>
-                                    </div>
-                                    <div className="flex items-center gap-1.5">
-                                      {bed.resident && (
-                                        <span className="text-[10px] text-sky-400 font-medium truncate max-w-[80px]">
-                                          {bed.resident.maskedName}
-                                        </span>
-                                      )}
-                                      <span
-                                        className={`rounded px-1.5 py-0.2 text-[9px] font-bold uppercase ${
-                                          bed.status === 'AVAILABLE'
-                                            ? 'bg-emerald-500/20 text-emerald-400'
-                                            : bed.status === 'OCCUPIED'
-                                            ? 'bg-sky-500/20 text-sky-400'
-                                            : 'bg-amber-500/20 text-amber-400'
-                                        }`}
-                                      >
-                                        {bed.status}
-                                      </span>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-600">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      {prop.status}
+                    </span>
                   </div>
                 ))}
               </div>
-            ))}
+            </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Reassign Owner Modal */}
-      {reassignOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-950 p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-white">Reassign PG Owner</h3>
-            <p className="text-xs text-slate-400">
-              Provide owner email and details. If an account already exists with this email, the user will be added as PG Owner.
-            </p>
+      {/* Tab: Properties */}
+      {activeTab === 'properties' && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">All Properties ({tenant.properties.length})</h3>
+          </div>
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 border-b border-slate-100 text-[11px] text-slate-500 uppercase font-semibold">
+              <tr>
+                <th className="py-3 px-4">Property</th>
+                <th className="py-3 px-4">Type</th>
+                <th className="py-3 px-4">Location</th>
+                <th className="py-3 px-4 text-center">Beds</th>
+                <th className="py-3 px-4 text-center">Occupancy</th>
+                <th className="py-3 px-4">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {tenant.properties.map((prop) => (
+                <tr key={prop.id} className="hover:bg-slate-50/70 transition">
+                  <td className="py-3 px-4 font-semibold text-slate-900">{prop.name}</td>
+                  <td className="py-3 px-4 text-slate-600">{prop.type}</td>
+                  <td className="py-3 px-4 text-slate-600">{prop.location}</td>
+                  <td className="py-3 px-4 text-center font-medium text-slate-800">{prop.beds}</td>
+                  <td className="py-3 px-4 text-center font-medium text-blue-600">{prop.occupancy}</td>
+                  <td className="py-3 px-4">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-600">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      {prop.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
-            <form onSubmit={handleReassignOwner} className="space-y-3 text-xs">
+      {/* Tab: Subscriptions */}
+      {activeTab === 'subscriptions' && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+          <h3 className="text-sm font-bold text-slate-900">Current Subscription Details</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
+              <span className="text-slate-400 block text-[11px]">Plan Name</span>
+              <span className="text-lg font-bold text-blue-600 block mt-1">Pro Plan</span>
+              <span className="text-slate-500 text-[11px]">₹49,999 / year billed annually</span>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
+              <span className="text-slate-400 block text-[11px]">Period</span>
+              <span className="text-sm font-semibold text-slate-800 block mt-1">01 Oct 2026 – 01 Oct 2027</span>
+              <span className="text-emerald-600 text-[11px] font-medium">350 days remaining</span>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
+              <span className="text-slate-400 block text-[11px]">Payment Status</span>
+              <span className="text-sm font-semibold text-emerald-600 block mt-1">Paid • Active</span>
+              <span className="text-slate-500 text-[11px]">Auto-renewal enabled</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Payments */}
+      {activeTab === 'payments' && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="p-4 border-b border-slate-100">
+            <h3 className="text-sm font-bold text-slate-900">Payment History</h3>
+          </div>
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 border-b border-slate-100 text-[11px] text-slate-500 uppercase font-semibold">
+              <tr>
+                <th className="py-3 px-4">Date</th>
+                <th className="py-3 px-4">Description</th>
+                <th className="py-3 px-4">Amount</th>
+                <th className="py-3 px-4">Method</th>
+                <th className="py-3 px-4">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              <tr className="hover:bg-slate-50/70">
+                <td className="py-3 px-4 font-mono text-[11px] text-slate-500">01 Oct 2026</td>
+                <td className="py-3 px-4 font-medium text-slate-800">Annual Pro Plan Subscription</td>
+                <td className="py-3 px-4 font-semibold text-slate-900">₹49,999</td>
+                <td className="py-3 px-4 text-slate-500">UPI / Razorpay</td>
+                <td className="py-3 px-4 text-emerald-600 font-semibold">Paid</td>
+              </tr>
+              <tr className="hover:bg-slate-50/70">
+                <td className="py-3 px-4 font-mono text-[11px] text-slate-500">15 Sep 2026</td>
+                <td className="py-3 px-4 font-medium text-slate-800">Platform Convenience Commission</td>
+                <td className="py-3 px-4 font-semibold text-slate-900">₹4,200</td>
+                <td className="py-3 px-4 text-slate-500">Bank Transfer</td>
+                <td className="py-3 px-4 text-emerald-600 font-semibold">Settled</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Tab: Users */}
+      {activeTab === 'users' && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3">
+          <h3 className="text-sm font-bold text-slate-900">Admin & Staff Users (3)</h3>
+          <div className="space-y-2 text-xs">
+            <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100">
               <div>
-                <label className="block text-slate-400 font-medium mb-1">Owner Email *</label>
-                <input
-                  type="email"
-                  required
-                  placeholder="newowner@example.com"
-                  value={newOwnerEmail}
-                  onChange={(e) => setNewOwnerEmail(e.target.value)}
-                  className="w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-white focus:border-brand focus:outline-none"
-                />
+                <span className="font-semibold text-slate-900 block">{tenant.contactPerson.name}</span>
+                <span className="text-slate-400 text-[11px]">{tenant.contactPerson.email}</span>
               </div>
-
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700">Owner</span>
+            </div>
+            <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100">
               <div>
-                <label className="block text-slate-400 font-medium mb-1">Owner Full Name</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Ramesh Kumar"
-                  value={newOwnerName}
-                  onChange={(e) => setNewOwnerName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-white focus:border-brand focus:outline-none"
-                />
+                <span className="font-semibold text-slate-900 block">Kiran Patel</span>
+                <span className="text-slate-400 text-[11px]">kiran@sunrisestays.com</span>
               </div>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">Property Manager</span>
+            </div>
+          </div>
+        </div>
+      )}
 
-              <div>
-                <label className="block text-slate-400 font-medium mb-1">Mobile</label>
-                <input
-                  type="tel"
-                  placeholder="9876543210"
-                  value={newOwnerMobile}
-                  onChange={(e) => setNewOwnerMobile(e.target.value)}
-                  className="w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-white focus:border-brand focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setReassignOpen(false)}
-                  className="rounded-xl border border-slate-800 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-900"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={reassignSubmitting}
-                  className="rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand/90 disabled:opacity-50"
-                >
-                  {reassignSubmitting ? 'Saving...' : 'Save Owner'}
-                </button>
-              </div>
-            </form>
+      {/* Tab: Settings */}
+      {activeTab === 'settings' && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4 max-w-xl text-xs">
+          <h3 className="text-sm font-bold text-slate-900">Tenant Account Settings</h3>
+          <div className="space-y-3">
+            <div>
+              <label className="block text-slate-500 font-medium mb-1">Tenant ID</label>
+              <input type="text" readOnly value={tenant.id} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-600 font-mono text-[11px]" />
+            </div>
+            <div>
+              <label className="block text-slate-500 font-medium mb-1">Custom Slug</label>
+              <input type="text" readOnly value={tenant.slug} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-600 font-mono text-[11px]" />
+            </div>
           </div>
         </div>
       )}

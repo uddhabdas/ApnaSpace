@@ -15,7 +15,12 @@ export const TenantContext = {
     return storage.run(value, fn);
   },
   enter(value: TenantContextValue): void {
-    storage.enterWith(value);
+    const current = storage.getStore();
+    if (current) {
+      Object.assign(current, value);
+    } else {
+      storage.enterWith(value);
+    }
   },
   get(): TenantContextValue | undefined {
     return storage.getStore();

@@ -50,4 +50,31 @@ describe('resident OTP', () => {
       .send({ mobile: '+910000000012', code: '000000' });
     expect(verify.status).toBe(401);
   });
+
+  it('allows resident OTP send and verify without tenant Host header (e.g. from web app)', async () => {
+    const send = await request(app.getHttpServer())
+      .post('/auth/resident/send-otp')
+      .send({ mobile: '+910000000022' });
+    expect(send.status).toBe(200);
+
+    const verify = await request(app.getHttpServer())
+      .post('/auth/resident/verify-otp')
+      .send({ mobile: '+910000000022', otp: '123456' });
+    expect(verify.status).toBe(200);
+    expect(verify.body.data.role).toBe('RESIDENT');
+    expect(verify.body.data.accessToken).toBeTruthy();
+  });
+
+  it('authenticates resident with email and password via /auth/login', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({
+        identifier: 'resident1@demo-pg-alpha.example',
+        password: 'Password123!',
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.role).toBe('RESIDENT');
+    expect(res.body.data.accessToken).toBeTruthy();
+  });
 });
