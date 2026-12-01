@@ -409,7 +409,7 @@ export class AuthService {
           ? payload.tenantId
           : undefined;
 
-      let candidateTenantId: string | undefined =
+      const candidateTenantId: string | undefined =
         hostTenantId ?? cleanHeaderTenantId ?? cleanPayloadTenantId ?? undefined;
 
       let resolvedTenantId: string | undefined = candidateTenantId;
