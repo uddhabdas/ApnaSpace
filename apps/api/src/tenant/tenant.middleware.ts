@@ -15,11 +15,13 @@ export class TenantMiddleware implements NestMiddleware {
         ? headerTenantId
         : undefined;
 
+    const normalizedHost = this.resolver.normalizeHost(rawHost) ?? undefined;
+
     void this.resolver
       .resolveTenant({ host: rawHost, tenantId: cleanHeaderTenantId })
       .then((tenant) => {
         req.apnaTenantId = tenant?.id;
-        const store = { tenantId: tenant?.id };
+        const store = { tenantId: tenant?.id, host: normalizedHost };
         (req as any).tenantContextStore = store;
         TenantContext.run(store, () => next());
       })

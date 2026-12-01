@@ -537,16 +537,24 @@ export class SubscriptionsService {
 
     const targetBedLimit = getTargetLimit('MAX_BEDS');
     if (targetBedLimit !== null && currentUsage.beds.current > targetBedLimit) {
-      throw new ForbiddenException(
-        `Cannot downgrade to ${targetPlan.name}. Current bed count (${currentUsage.beds.current}) exceeds target plan limit of ${targetBedLimit} beds. Please delete or unallocate beds before downgrading.`,
-      );
+      throw new ForbiddenException({
+        code: 'PLAN_LIMIT_REACHED',
+        message: `Cannot downgrade to ${targetPlan.name}. Current bed count (${currentUsage.beds.current}) exceeds target plan limit of ${targetBedLimit} beds. Please delete or unallocate beds before downgrading.`,
+        feature: 'MAX_BEDS',
+        limit: targetBedLimit,
+        current: currentUsage.beds.current,
+      });
     }
 
     const targetPropLimit = getTargetLimit('MAX_PROPERTIES');
     if (targetPropLimit !== null && currentUsage.properties.current > targetPropLimit) {
-      throw new ForbiddenException(
-        `Cannot downgrade to ${targetPlan.name}. Current property count (${currentUsage.properties.current}) exceeds target plan limit of ${targetPropLimit} properties.`,
-      );
+      throw new ForbiddenException({
+        code: 'PLAN_LIMIT_REACHED',
+        message: `Cannot downgrade to ${targetPlan.name}. Current property count (${currentUsage.properties.current}) exceeds target plan limit of ${targetPropLimit} properties.`,
+        feature: 'MAX_PROPERTIES',
+        limit: targetPropLimit,
+        current: currentUsage.properties.current,
+      });
     }
 
     // Schedule downgrade at end of current period

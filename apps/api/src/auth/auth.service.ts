@@ -120,7 +120,9 @@ export class AuthService {
     // Clear failed attempts upon successful authentication
     await this.redis.del(failKey).catch(() => {});
 
-    const tenantId = TenantContext.get()?.tenantId;
+    const ctx = TenantContext.get();
+    const tenantId = ctx?.tenantId;
+    const requestHost = ctx?.host;
     if (user.isPlatformSuperAdmin) {
       const tokens = await this.issueTokens({ userId: user.id, tenantId, res });
       await this.audit(user.id, tenantId, 'login');
@@ -141,9 +143,21 @@ export class AuthService {
       include: { tenant: true },
     });
 
+    const isLocalHost =
+      !requestHost ||
+      requestHost === 'localhost' ||
+      requestHost === '127.0.0.1' ||
+      requestHost === '::1';
+
+    if (!tenantId && !isLocalHost) {
+      throw new UnauthorizedException('Unknown tenant host');
+    }
+
     const staffMemberships = memberships.filter((m) => m.role !== RoleCode.RESIDENT);
     if (!staffMemberships.length) {
-      const residentMembership = memberships.find((m) => m.role === RoleCode.RESIDENT);
+      const residentMembership = tenantId
+        ? memberships.find((m) => m.role === RoleCode.RESIDENT && m.tenantId === tenantId)
+        : memberships.find((m) => m.role === RoleCode.RESIDENT);
       if (residentMembership) {
         const activeTenantId = residentMembership.tenantId;
         const tokens = await this.issueTokens({ userId: user.id, tenantId: activeTenantId, res });
@@ -164,13 +178,11 @@ export class AuthService {
       );
     }
 
-    let activeMembership = tenantId
+    const activeMembership = tenantId
       ? staffMemberships.find((m) => m.tenantId === tenantId)
       : staffMemberships[0];
-
     if (!activeMembership) {
-      // If tenantId was specified in host but user is not member of that tenant, fallback to user's primary membership
-      activeMembership = staffMemberships[0];
+      throw new ForbiddenException('You do not have access to this tenant');
     }
 
     const authorizedRoles = Array.from(new Set(staffMemberships.map((m) => m.role)));

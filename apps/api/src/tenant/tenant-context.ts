@@ -3,6 +3,7 @@ import type { RoleCode } from '@prisma/client';
 
 export type TenantContextValue = {
   tenantId?: string;
+  host?: string;
   userId?: string;
   role?: RoleCode;
   bypassTenantScope?: boolean;

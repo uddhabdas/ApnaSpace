@@ -45,12 +45,11 @@ export class AllocationService {
 
     const allowedLifecycles: ResidentLifecycleStatus[] = [
       ResidentLifecycleStatus.PROFILE_PENDING,
-      ResidentLifecycleStatus.KYC_PENDING,
       ResidentLifecycleStatus.KYC_VERIFIED,
     ];
     if (!allowedLifecycles.includes(resident.lifecycleStatus)) {
       throw new BadRequestException(
-        `Cannot allocate bed when lifecycle is ${resident.lifecycleStatus}. Complete profile first.`,
+        `Cannot allocate bed when lifecycle is ${resident.lifecycleStatus}. Complete KYC verification first.`,
       );
     }
 

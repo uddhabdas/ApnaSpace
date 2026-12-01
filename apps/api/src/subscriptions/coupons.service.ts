@@ -44,11 +44,17 @@ export class CouponsService {
       throw new ConflictException(`Coupon code '${code}' already exists`);
     }
 
+    const couponType = input.type ?? input.discountType;
+    const couponValue = input.value ?? input.discountValue;
+    if (!couponType || couponValue === undefined) {
+      throw new BadRequestException('Coupon type and value are required');
+    }
+
     const coupon = await (this.prisma.raw as any).coupon.create({
       data: {
         code,
-        type: input.type,
-        value: input.value,
+        type: couponType,
+        value: couponValue,
         validFrom: input.validFrom ? new Date(input.validFrom) : new Date(),
         validUntil: input.validUntil ? new Date(input.validUntil) : new Date(Date.now() + 365 * 24 * 3600 * 1000),
         maxRedemptions: input.maxRedemptions ?? 100,
