@@ -4,10 +4,12 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { OutboxService } from '../outbox/outbox.service';
 import { PAYMENT_PROVIDER, PaymentProvider } from '../payments/payment-provider';
 import { CouponsService } from './coupons.service';
 import { EntitlementsService } from './entitlements.service';
@@ -21,6 +23,7 @@ export class SubscriptionsService {
     private readonly coupons: CouponsService,
     private readonly entitlements: EntitlementsService,
     @Inject(PAYMENT_PROVIDER) private readonly paymentProvider: PaymentProvider,
+    @Optional() private readonly outbox?: OutboxService,
   ) {}
 
   /**
@@ -427,6 +430,21 @@ export class SubscriptionsService {
             },
           });
         }
+      }
+
+      if (this.outbox) {
+        await this.outbox.recordEvent(tx, {
+          eventType: 'platform.subscription.payment',
+          tenantId: payment.tenantId,
+          aggregateId: paidPayment.id,
+          payload: {
+            paymentId: paidPayment.id,
+            planId: payment.invoice.planId,
+            amount: paidPayment.amountPaise,
+            currency: paidPayment.currency || 'INR',
+            verifiedAt: (paidPayment.paidAt ?? new Date()).toISOString(),
+          },
+        });
       }
 
       return { payment: paidPayment, invoice: paidInvoice, subscription: activeSub };

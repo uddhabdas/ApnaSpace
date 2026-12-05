@@ -15,7 +15,11 @@ async function bootstrap() {
   const env = loadEnv();
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
   app.use(cookieParser());
   app.use(json({ limit: '1mb' }));
   app.use(urlencoded({ extended: true, limit: '1mb' }));
@@ -36,7 +40,9 @@ async function bootstrap() {
         const localDomain = env.TENANT_LOCAL_DOMAIN;
         if (
           env.NODE_ENV !== 'production' &&
-          (url.hostname === localDomain || url.hostname.endsWith(`.${localDomain}`))
+          (url.hostname === localDomain ||
+            url.hostname.endsWith(`.${localDomain}`) ||
+            url.hostname === '127.0.0.1')
         ) {
           return callback(null, true);
         }

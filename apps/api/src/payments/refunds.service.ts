@@ -13,6 +13,7 @@ import {
 } from '@apnaspace/database';
 import type { CreateRefundInput } from '@apnaspace/validation';
 import { AuditService } from '../audit/audit.service';
+import { OutboxService } from '../outbox/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PAYMENT_PROVIDER, PaymentProvider } from './payment-provider';
 import { PaymentsService } from './payments.service';
@@ -24,6 +25,7 @@ export class RefundsService {
     private readonly audit: AuditService,
     private readonly paymentsService: PaymentsService,
     @Optional() @Inject(PAYMENT_PROVIDER) private readonly provider?: PaymentProvider,
+    @Optional() private readonly outbox?: OutboxService,
   ) {}
 
   async createRefund(
@@ -91,6 +93,24 @@ export class RefundsService {
           where: { id: input.paymentId },
           data: { status: newStatus },
         });
+
+        if (this.outbox) {
+          await this.outbox.recordEvent(tx, {
+            eventType: 'payments.payment.reversed',
+            tenantId: payment.tenantId,
+            aggregateId: input.paymentId,
+            payload: {
+              paymentId: input.paymentId,
+              refundId: created.id,
+              invoiceId: payment.invoiceId,
+              amount: -Math.abs(input.amountPaise),
+              currency: 'INR',
+              method: payment.method,
+              reason: input.reason,
+              reversedAt: new Date().toISOString(),
+            },
+          });
+        }
 
         return await tx.refund.findFirst({ where: { id: created.id } });
       }

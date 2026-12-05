@@ -59,6 +59,15 @@ export class WarehouseIngestService {
           });
 
           if (!existingStaging) {
+            const newerProcessed = await tx.warehouseStagingEvent.findFirst({
+              where: {
+                tenantId: event.tenantId,
+                aggregateId: event.aggregateId,
+                eventType: event.eventType,
+                aggregateVersion: { gt: event.aggregateVersion },
+              },
+            });
+
             await tx.warehouseStagingEvent.create({
               data: {
                 eventId: event.eventId,
@@ -73,8 +82,10 @@ export class WarehouseIngestService {
               },
             });
 
-            // 3. Marts: Append Facts
-            await this.processFactFromEvent(tx, event);
+            // 3. Marts: Append Facts (ignore out-of-order events older than stored aggregateVersion)
+            if (!newerProcessed) {
+              await this.processFactFromEvent(tx, event);
+            }
           }
 
           // 4. Mark Outbox as Published
@@ -213,6 +224,76 @@ export class WarehouseIngestService {
           },
           update: {
             amount: BigInt(payload.amount || payload.amountPaise || 0),
+          },
+        });
+        break;
+      }
+
+      case 'payments.payment.reversed': {
+        const revAmount = -Math.abs(Number(payload.amount || payload.amountPaise || 0));
+        const basePaymentId = payload.paymentId || event.aggregateId;
+        const reversalPaymentId = `${basePaymentId}:rev:${payload.refundId || event.eventId}`;
+
+        await tx.factPayment.upsert({
+          where: {
+            tenantId_paymentId: {
+              tenantId: event.tenantId,
+              paymentId: reversalPaymentId,
+            },
+          },
+          create: {
+            paymentId: reversalPaymentId,
+            tenantId: event.tenantId,
+            invoiceId: payload.invoiceId || 'unknown',
+            stayId: payload.stayId || null,
+            amount: BigInt(revAmount),
+            currency: payload.currency || 'INR',
+            method: payload.method || 'OTHER',
+            status: 'REVERSED',
+            verifiedAt: new Date(payload.reversedAt || event.occurredAt),
+            eventId: event.eventId,
+            ingestedAt: new Date(),
+          },
+          update: {},
+        });
+        break;
+      }
+
+      case 'inventory.occupancy.changed': {
+        const bedId = payload.bedId || event.aggregateId;
+        const eventDate = new Date(payload.timestamp || event.occurredAt);
+        const dateOnly = new Date(
+          Date.UTC(eventDate.getUTCFullYear(), eventDate.getUTCMonth(), eventDate.getUTCDate()),
+        );
+        const bed = await tx.bed.findUnique({
+          where: { id: bedId },
+          include: { room: { include: { floor: { include: { building: true } } } } },
+        });
+        const propertyId = bed?.room?.floor?.building?.propertyId || 'unknown';
+        const isOccupied = payload.status === 'OCCUPIED';
+
+        await tx.factOccupancyDaily.upsert({
+          where: {
+            tenantId_bedId_date: {
+              tenantId: event.tenantId,
+              bedId,
+              date: dateOnly,
+            },
+          },
+          create: {
+            tenantId: event.tenantId,
+            propertyId,
+            bedId,
+            date: dateOnly,
+            isOccupied,
+            residentId: isOccupied ? payload.residentId || null : null,
+            allocationId: null,
+            ingestedAt: new Date(),
+          },
+          update: {
+            isOccupied,
+            propertyId,
+            residentId: isOccupied ? payload.residentId || null : null,
           },
         });
         break;

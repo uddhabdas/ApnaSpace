@@ -33,6 +33,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TenantContext } from '../tenant/tenant-context';
 import { LifecycleService } from './lifecycle.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { OutboxService } from '../outbox/outbox.service';
 
 type Tx = Prisma.TransactionClient;
 const STAYS_WITH_ACTIVE_RESIDENT: StayStatus[] = [
@@ -52,6 +53,7 @@ export class StayOpsService {
     private readonly prisma: PrismaService,
     private readonly lifecycle: LifecycleService,
     @Optional() private readonly notifications?: NotificationsService,
+    @Optional() private readonly outbox?: OutboxService,
   ) {}
 
   // =================================================================
@@ -1053,6 +1055,47 @@ export class StayOpsService {
               },
             ],
           });
+
+          if (this.outbox) {
+            await this.outbox.recordEvent(tx, {
+              eventType: 'stay.checkout.completed',
+              tenantId,
+              aggregateId: stay.id,
+              payload: {
+                stayId: stay.id,
+                residentId: stay.residentId,
+                bedId: stay.bedId,
+                settlementId: fs.id,
+                startedAt: stay.checkInDate ?? stay.createdAt,
+                endedAt: actualCheckoutAt,
+                depositAmount: fs.depositAmountPaise,
+              },
+            });
+            if (stay.bedId) {
+              await this.outbox.recordEvent(tx, {
+                eventType: 'inventory.occupancy.changed',
+                tenantId,
+                aggregateId: stay.bedId,
+                payload: {
+                  bedId: stay.bedId,
+                  stayId: stay.id,
+                  residentId: stay.residentId,
+                  status: BedStatus.AVAILABLE,
+                  timestamp: actualCheckoutAt.toISOString(),
+                },
+              });
+            }
+            await this.outbox.recordEvent(tx, {
+              eventType: 'resident.lifecycle.changed',
+              tenantId,
+              aggregateId: stay.residentId,
+              payload: {
+                residentId: stay.residentId,
+                from: request.stay?.resident?.lifecycleStatus,
+                to: ResidentLifecycleStatus.CHECKED_OUT,
+              },
+            });
+          }
 
           return {
             finalSettlement: fs,

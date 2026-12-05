@@ -1,5 +1,25 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
+export function getApiBaseUrl(): string {
+  return API_URL;
+}
+
+export async function checkApiHealth(): Promise<boolean> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(`${API_URL}/health`, {
+      method: 'GET',
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+    clearTimeout(timer);
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export type ApiResult<T> = {
   success: boolean;
   data: T;
@@ -165,7 +185,7 @@ export async function apiFetch<T>(
       error: {
         code: 'NETWORK_ERROR',
         message: isGenericNetworkFailure
-          ? 'Unable to connect to the ApnaSpace API server. Please check your network connection and ensure the backend is running on port 4000.'
+          ? `Unable to connect to the ApnaSpace API server (${API_URL}). Please ensure the backend is running.`
           : rawMessage,
       },
     };

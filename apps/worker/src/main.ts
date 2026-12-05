@@ -20,14 +20,19 @@ import { SubscriptionsService } from '../../api/src/subscriptions/subscriptions.
 import { PaymentsService } from '../../api/src/payments/payments.service';
 import { PAYMENT_PROVIDER } from '../../api/src/payments/payment-provider';
 import { StubPaymentProvider } from '../../api/src/payments/stub-payment.provider';
+import { OutboxModule } from '../../api/src/outbox/outbox.module';
+import { WarehouseModule } from '../../api/src/warehouse/warehouse.module';
+import { WarehouseIngestService } from '../../api/src/warehouse/warehouse-ingest.service';
+import { DataQualityService } from '../../api/src/warehouse/data-quality.service';
+import { AnomalyDetectionService } from '../../api/src/warehouse/anomaly-detection.service';
 
 @Module({
-  imports: [PrismaModule, AuditModule, ResidentsModule, BillingModule, NotificationsModule, SubscriptionsModule],
+  imports: [PrismaModule, AuditModule, ResidentsModule, BillingModule, NotificationsModule, SubscriptionsModule, OutboxModule, WarehouseModule],
   providers: [
     { provide: PAYMENT_PROVIDER, useClass: StubPaymentProvider },
     PaymentsService,
   ],
-  exports: [PaymentsService, BillingModule, NotificationsModule, SubscriptionsModule],
+  exports: [PaymentsService, BillingModule, NotificationsModule, SubscriptionsModule, WarehouseModule],
 })
 class WorkerAppModule {}
 
@@ -44,6 +49,9 @@ async function bootstrap() {
   const paymentsService = app.get(PaymentsService);
   const notificationsService = app.get(NotificationsService);
   const subscriptionsService = app.get(SubscriptionsService);
+  const warehouseIngest = app.get(WarehouseIngestService);
+  const dataQuality = app.get(DataQualityService);
+  const anomalyDetection = app.get(AnomalyDetectionService);
 
   const connection = new IORedis(getEnv().REDIS_URL, {
     maxRetriesPerRequest: null,
@@ -65,6 +73,8 @@ async function bootstrap() {
   const notificationsQueue = new Queue('notifications', { connection });
   const notificationRemindersQueue = new Queue('notification-reminders', { connection });
   const subscriptionLifecycleQueue = new Queue('subscription-lifecycle', { connection });
+  const warehouseMicrobatchQueue = new Queue('warehouse-microbatch', { connection });
+  const warehouseBatchQueue = new Queue('warehouse-batch', { connection });
 
   const subscriptionLifecycleWorker = new Worker(
     'subscription-lifecycle',
@@ -339,10 +349,60 @@ async function bootstrap() {
     },
   );
 
+  const warehouseMicrobatchWorker = new Worker(
+    'warehouse-microbatch',
+    async () => {
+      return warehouseIngest.ingestFromOutbox(200);
+    },
+    { connection, concurrency: 1 },
+  );
+
+  const warehouseBatchWorker = new Worker(
+    'warehouse-batch',
+    async () => {
+      await warehouseIngest.syncDimensions();
+      await warehouseIngest.snapshotDailyOccupancy();
+      await dataQuality.runAllChecks();
+      await anomalyDetection.detectAnomalies();
+      return { ok: true };
+    },
+    { connection, concurrency: 1 },
+  );
+
+  await warehouseMicrobatchQueue.add(
+    'ingest-outbox-microbatch',
+    {},
+    {
+      repeat: { every: 2 * 60 * 1000 },
+      removeOnComplete: 20,
+      removeOnFail: 50,
+      jobId: 'warehouse-microbatch-recurring',
+    },
+  );
+
+  await warehouseBatchQueue.add(
+    'warehouse-scheduled-batch',
+    {},
+    {
+      repeat: { every: 60 * 60 * 1000 },
+      removeOnComplete: 20,
+      removeOnFail: 50,
+      jobId: 'warehouse-batch-recurring',
+    },
+  );
+
   console.info(
     JSON.stringify({
       msg: 'apnaspace_worker_started',
-      queues: ['payment-expiry', 'invoice-overdue', 'notifications', 'notification-reminders', 'subscription-lifecycle'],
+      queues: [
+        'payment-expiry',
+        'invoice-overdue',
+        'notifications',
+        'notification-reminders',
+        'subscription-lifecycle',
+        'warehouse-microbatch',
+        'warehouse-batch',
+      ],
       concurrency: CONCURRENCY,
       batchSize: BATCH_SIZE,
     }),
@@ -362,11 +422,15 @@ async function bootstrap() {
       await notificationsWorker.close();
       await notificationRemindersWorker.close();
       await subscriptionLifecycleWorker.close();
+      await warehouseMicrobatchWorker.close();
+      await warehouseBatchWorker.close();
       await paymentExpiryQueue.close();
       await invoiceOverdueQueue.close();
       await notificationsQueue.close();
       await notificationRemindersQueue.close();
       await subscriptionLifecycleQueue.close();
+      await warehouseMicrobatchQueue.close();
+      await warehouseBatchQueue.close();
       await connection.quit();
       await app.close();
     } catch (err) {

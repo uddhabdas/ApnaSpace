@@ -402,17 +402,6 @@ export default function SuperAdminDashboardPage() {
             <h1 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight">
               Platform Command Center
             </h1>
-            {isAuthenticated ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Live API Connected
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                Preview Mode
-              </span>
-            )}
           </div>
           <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
             Real-time multi-tenant telemetry across {metrics.totalTenants} PG operators, {metrics.totalProperties} properties, and {metrics.totalResidents} residents.

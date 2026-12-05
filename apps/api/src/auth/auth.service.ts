@@ -106,19 +106,19 @@ export class AuthService {
 
     if (!user?.passwordHash || user.status !== UserStatus.ACTIVE) {
       const attempts = await this.redis.incr(failKey).catch(() => 1);
-      if (attempts === 1) await this.redis.expire(failKey, 900).catch(() => {});
+      if (attempts === 1) await this.redis.expire(failKey, 900).catch(() => { });
       throw new UnauthorizedException('Invalid credentials');
     }
 
     const ok = await argon2.verify(user.passwordHash, input.password);
     if (!ok) {
       const attempts = await this.redis.incr(failKey).catch(() => 1);
-      if (attempts === 1) await this.redis.expire(failKey, 900).catch(() => {});
+      if (attempts === 1) await this.redis.expire(failKey, 900).catch(() => { });
       throw new UnauthorizedException('Invalid credentials');
     }
 
     // Clear failed attempts upon successful authentication
-    await this.redis.del(failKey).catch(() => {});
+    await this.redis.del(failKey).catch(() => { });
 
     const ctx = TenantContext.get();
     const tenantId = ctx?.tenantId;
@@ -235,11 +235,11 @@ export class AuthService {
 
     const resident = tenantId
       ? await this.prisma.raw.resident.findFirst({
-          where: { tenantId, OR: [{ mobile: cleanMobile }, { mobile: normalized }] },
-        })
+        where: { tenantId, OR: [{ mobile: cleanMobile }, { mobile: normalized }] },
+      })
       : await this.prisma.raw.resident.findFirst({
-          where: { OR: [{ mobile: cleanMobile }, { mobile: normalized }] },
-        });
+        where: { OR: [{ mobile: cleanMobile }, { mobile: normalized }] },
+      });
 
     if (!resident) {
       throw new UnauthorizedException('Resident not found for this mobile');
@@ -251,10 +251,10 @@ export class AuthService {
     const user = resident.userId
       ? await this.prisma.raw.user.findUniqueOrThrow({ where: { id: resident.userId } })
       : await this.prisma.raw.user.upsert({
-          where: { mobile: normalized },
-          create: { mobile: normalized, status: UserStatus.ACTIVE },
-          update: {},
-        });
+        where: { mobile: normalized },
+        create: { mobile: normalized, status: UserStatus.ACTIVE },
+        update: {},
+      });
 
     await this.prisma.raw.resident.update({
       where: { id: resident.id },
@@ -296,7 +296,7 @@ export class AuthService {
     if (user && user.passwordHash) {
       const resetToken = randomBytes(32).toString('hex');
       const key = `auth:pwd_reset:${resetToken}`;
-      await this.redis.setex(key, 3600, user.id).catch(() => {});
+      await this.redis.setex(key, 3600, user.id).catch(() => { });
     }
 
     return {
@@ -327,7 +327,7 @@ export class AuthService {
       where: { userId: user.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
-    await this.redis.del(key).catch(() => {});
+    await this.redis.del(key).catch(() => { });
     await this.audit(user.id, undefined, 'password_reset');
     return {
       success: true,

@@ -17,6 +17,16 @@ h1, h2, h3, h4, h5, h6 {
   font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+@layer components {
+  .portal-card {
+    @apply bg-white rounded-2xl border border-slate-200/80 shadow-card transition-shadow duration-200 hover:shadow-card-hover;
+  }
+
+  .portal-glass {
+    @apply bg-white/85 backdrop-blur-md border border-slate-200/80;
+  }
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

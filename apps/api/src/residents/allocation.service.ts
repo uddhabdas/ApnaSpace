@@ -17,6 +17,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TenantContext } from '../tenant/tenant-context';
 import { LifecycleService } from './lifecycle.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { OutboxService } from '../outbox/outbox.service';
 
 @Injectable()
 export class AllocationService {
@@ -24,7 +25,8 @@ export class AllocationService {
     private readonly prisma: PrismaService,
     private readonly lifecycle: LifecycleService,
     @Optional() private readonly notifications?: NotificationsService,
-  ) {}
+    @Optional() private readonly outbox?: OutboxService,
+  ) { }
 
   async allocateBed(residentId: string, input: AllocateBedInput) {
     const tenantId = TenantContext.requireTenantId();
@@ -114,8 +116,8 @@ export class AllocationService {
 
           let stay = resident.stays[0]
             ? await tx.stay.findFirst({
-                where: { id: resident.stays[0].id, tenantId },
-              })
+              where: { id: resident.stays[0].id, tenantId },
+            })
             : null;
 
           if (!stay) {
@@ -220,6 +222,32 @@ export class AllocationService {
               },
             },
           });
+
+          if (this.outbox) {
+            await this.outbox.recordEvent(tx, {
+              eventType: 'inventory.occupancy.changed',
+              tenantId,
+              aggregateId: bed.id,
+              payload: {
+                bedId: bed.id,
+                roomId: bed.roomId,
+                stayId: stay.id,
+                residentId,
+                status: BedStatus.OCCUPIED,
+                timestamp: new Date().toISOString(),
+              },
+            });
+            await this.outbox.recordEvent(tx, {
+              eventType: 'resident.lifecycle.changed',
+              tenantId,
+              aggregateId: residentId,
+              payload: {
+                residentId,
+                from: resident.lifecycleStatus,
+                to: ResidentLifecycleStatus.BED_ALLOCATED,
+              },
+            });
+          }
           await tx.auditLog.create({
             data: {
               tenantId,

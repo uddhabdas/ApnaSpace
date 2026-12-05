@@ -64,7 +64,8 @@ describe('ApnaSpace Data: Data Architecture, History Rules & Analytics Strategy'
       }
     }
 
-    // Initialize initial warehouse dimensions and facts from seed
+    // Drain any pending outbox events from prior suites and backfill from OLTP
+    await ingest.ingestFromOutbox(1000);
     await ingest.backfillFromOLTP();
   });
 
@@ -180,7 +181,9 @@ describe('ApnaSpace Data: Data Architecture, History Rules & Analytics Strategy'
 
   describe('4. Append-Only Facts & Integer Amounts (Section 2 & 4.2)', () => {
     it('should store monetary amounts in smallest currency unit (paise) with explicit currency', async () => {
-      const paymentFact = await (prisma.raw as any).factPayment.findFirst();
+      const paymentFact = await (prisma.raw as any).factPayment.findFirst({
+        where: { status: { not: 'REVERSED' } },
+      });
       if (paymentFact) {
         expect(typeof paymentFact.amount).toBe('bigint');
         expect(paymentFact.amount > 0n).toBe(true);
@@ -298,6 +301,95 @@ describe('ApnaSpace Data: Data Architecture, History Rules & Analytics Strategy'
         .set('Authorization', `Bearer ${ownerToken}`);
 
       expect(res.status).toBe(403);
+    });
+  });
+
+  describe('6. Out-of-Order Guard & Reversals Instead of Updates (Sections 6.2 & 8.2)', () => {
+    it('should ignore out-of-order events older than stored aggregateVersion', async () => {
+      const aggId = `ooo-inv-${Date.now()}`;
+      await outbox.recordEvent(prisma.raw, {
+        eventType: 'billing.invoice.issued',
+        tenantId: tenantAId,
+        aggregateId: aggId,
+        aggregateVersion: 2,
+        payload: {
+          invoiceId: aggId,
+          totalAmount: 500000,
+          currency: 'INR',
+        },
+      });
+      await ingest.ingestFromOutbox(50);
+
+      await outbox.recordEvent(prisma.raw, {
+        eventType: 'billing.invoice.issued',
+        tenantId: tenantAId,
+        aggregateId: aggId,
+        aggregateVersion: 1,
+        payload: {
+          invoiceId: aggId,
+          totalAmount: 100000,
+          currency: 'INR',
+        },
+      });
+      await ingest.ingestFromOutbox(50);
+
+      const fact = await (prisma.raw as any).factInvoiceIssued.findUnique({
+        where: { tenantId_invoiceId: { tenantId: tenantAId, invoiceId: aggId } },
+      });
+      expect(fact).toBeDefined();
+      expect(Number(fact.totalAmount)).toBe(500000);
+    });
+
+    it('should append a negative reversing FactPayment row on payments.payment.reversed', async () => {
+      const payId = `rev-pay-${Date.now()}`;
+      await outbox.recordEvent(prisma.raw, {
+        eventType: 'payments.payment.verified',
+        tenantId: tenantAId,
+        aggregateId: payId,
+        aggregateVersion: 1,
+        payload: {
+          paymentId: payId,
+          invoiceId: 'rev-inv-1',
+          amount: 400000,
+          currency: 'INR',
+          method: 'UPI',
+        },
+      });
+      await outbox.recordEvent(prisma.raw, {
+        eventType: 'payments.payment.reversed',
+        tenantId: tenantAId,
+        aggregateId: payId,
+        aggregateVersion: 2,
+        payload: {
+          paymentId: payId,
+          refundId: 'refund-1',
+          invoiceId: 'rev-inv-1',
+          amount: -150000,
+          currency: 'INR',
+          method: 'UPI',
+        },
+      });
+      await ingest.ingestFromOutbox(50);
+
+      const original = await (prisma.raw as any).factPayment.findUnique({
+        where: { tenantId_paymentId: { tenantId: tenantAId, paymentId: payId } },
+      });
+      const reversal = await (prisma.raw as any).factPayment.findUnique({
+        where: {
+          tenantId_paymentId: { tenantId: tenantAId, paymentId: `${payId}:rev:refund-1` },
+        },
+      });
+      expect(Number(original.amount)).toBe(400000);
+      expect(Number(reversal.amount)).toBe(-150000);
+      expect(reversal.status).toBe('REVERSED');
+
+      // Clean up synthetic fact rows so money reconciliation against OLTP stays exact
+      await (prisma.raw as any).factPayment.deleteMany({
+        where: {
+          tenantId: tenantAId,
+          paymentId: { in: [payId, `${payId}:rev:refund-1`] },
+        },
+      });
     });
   });
 });

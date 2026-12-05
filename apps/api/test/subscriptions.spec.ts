@@ -110,7 +110,7 @@ describe('Phase 12: SaaS Subscription, Plans, Entitlements & Platform Revenue', 
         slug: testTenantSlug,
         ownerFullName: 'SaaS Test Owner',
         ownerEmail: `owner-${testTenantSlug}@example.com`,
-        ownerMobile: '9888877777',
+        ownerMobile: `988${String(Date.now()).slice(-7)}`,
         ownerPassword: 'Password123!',
         city: 'Bengaluru',
       });
