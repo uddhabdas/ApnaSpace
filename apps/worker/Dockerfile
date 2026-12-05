@@ -11,11 +11,12 @@ WORKDIR /app
 
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json ./
 COPY packages/ ./packages/
+COPY apps/api/ ./apps/api/
 COPY apps/worker/ ./apps/worker/
 
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @apnaspace/database generate
-RUN pnpm --filter @apnaspace/worker build
+RUN pnpm --filter @apnaspace/worker... build
 
 # Stage 2: Production runner
 FROM node:20-alpine AS runner

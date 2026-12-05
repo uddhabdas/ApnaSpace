@@ -15,7 +15,7 @@ COPY apps/api/ ./apps/api/
 
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @apnaspace/database generate
-RUN pnpm --filter @apnaspace/api build
+RUN pnpm --filter @apnaspace/api... build
 
 # Stage 2: Production runner
 FROM node:20-alpine AS runner
