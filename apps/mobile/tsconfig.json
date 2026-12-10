@@ -1,0 +1,11 @@
+{
+  "extends": "@apnaspace/tsconfig/vite-react.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    }
+  },
+  "include": ["src", "capacitor.config.ts", "vite.config.ts"],
+  "exclude": ["node_modules", "dist", "android", "ios"]
+}
