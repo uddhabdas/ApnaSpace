@@ -64,9 +64,10 @@ pnpm android
 
 ## Monorepo
 
-From repo root:
+`apps/mobile` is **not** in the root `pnpm-workspace` (keeps Vercel/web lockfile lean). From repo root:
 
 ```bash
-pnpm --filter @apnaspace/mobile dev
-pnpm --filter @apnaspace/mobile android
+pnpm mobile:dev
+# or
+cd apps/mobile && pnpm install && pnpm dev
 ```

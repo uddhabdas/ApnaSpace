@@ -18,8 +18,8 @@
     "db:seed": "pnpm --filter @apnaspace/database seed",
     "db:push": "pnpm --filter @apnaspace/database push",
     "deploy:preflight": "bash scripts/deploy-preflight.sh",
-    "mobile:dev": "pnpm --filter @apnaspace/mobile dev",
-    "mobile:build": "pnpm --filter @apnaspace/mobile build"
+    "mobile:dev": "pnpm --dir apps/mobile dev",
+    "mobile:build": "pnpm --dir apps/mobile build"
   },
   "devDependencies": {
     "turbo": "^2.4.4",
