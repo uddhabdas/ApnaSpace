@@ -58,3 +58,4 @@ export * from './notifications';
 export * from './platform';
 export * from './subscriptions';
 export * from './analytics';
+export * from './compliance';

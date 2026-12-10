@@ -49,12 +49,30 @@ export const envSchema = z.object({
 
   WHATSAPP_PROVIDER: z.string().default('stub'),
   WHATSAPP_API_KEY: z.string().optional().default(''),
+  WHATSAPP_SOURCE_NUMBER: z.string().optional().default(''),
+  WHATSAPP_APP_NAME: z.string().optional().default('ApnaSpace'),
 
   SMS_PROVIDER: z.string().default('stub'),
   SMS_API_KEY: z.string().optional().default(''),
+  SMS_SENDER_ID: z.string().optional().default('APNSPC'),
+  SMS_DLT_TEMPLATE_ID: z.string().optional().default(''),
 
   EMAIL_PROVIDER: z.string().default('stub'),
   SMTP_URL: z.string().optional().default(''),
+  EMAIL_FROM: z.string().optional().default('noreply@apnaspace.com'),
+  RESEND_API_KEY: z.string().optional().default(''),
+
+  PHONEPE_MERCHANT_ID: z.string().optional().default(''),
+  PHONEPE_SALT_KEY: z.string().optional().default(''),
+  PHONEPE_SALT_INDEX: z.string().optional().default('1'),
+  RAZORPAY_ROUTE_ACCOUNT_ID: z.string().optional().default(''),
+
+  KYC_PROVIDER_SECRET: z.string().optional().default(''),
+  DIGILOCKER_BASE_URL: z.string().optional().default('https://dg-sandbox.setu.co'),
+  DIGILOCKER_REDIRECT_URI: z.string().optional().default(''),
+
+  ESIGN_API_SECRET: z.string().optional().default(''),
+  ESIGN_BASE_URL: z.string().optional().default('https://api.digio.in'),
 
   SENTRY_DSN: z.string().optional().default(''),
   LOG_LEVEL: z.string().default('info'),

@@ -1,6 +1,6 @@
 # Prioritized Upgrade & Feature Roadmap
 
-Tracking document for ApnaSpace go-live and growth work. Status reflects `main` after merging team branches.
+Tracking document for ApnaSpace go-live and growth work. Status reflects `main` after P0 integrations.
 
 **Legend:** Done · In progress · Planned
 
@@ -10,9 +10,9 @@ Tracking document for ApnaSpace go-live and growth work. Status reflects `main` 
 
 | Item | Status | Notes |
 |------|--------|-------|
-| Live payment gateway adapters (Razorpay / Cashfree / PhonePe) | Planned | `StubPaymentProvider` still default |
-| Real notification channels (WhatsApp, SMS, Email) | Planned | Stub providers in `apps/api/src/notifications/provider/` |
-| Real eKYC, document storage, police verification export | Planned | `StubKycProvider`; S3 env present but not wired for resident docs |
+| Live payment gateway adapters (Razorpay / Cashfree / PhonePe) | **Done** | `createPaymentProvider()` — set `PAYMENT_PROVIDER` + keys; signed webhooks |
+| Real notification channels (WhatsApp, SMS, Email) | **Done** | Gupshup + MSG91 + Resend (env-selectable); stubs remain default for local |
+| Real eKYC, document storage & police verification export | **Done** | DigiLocker, S3 presign, police export, rental agreement + Digio eSign — [PHASE_P0.md](./PHASE_P0.md) |
 | Demo-mode guardrails | **Done** | `DEMO_MODE` / `NEXT_PUBLIC_DEMO_MODE`; production blocks OTP bypass; demo CTAs hidden when disabled |
 
 ---
@@ -52,4 +52,4 @@ Tracking document for ApnaSpace go-live and growth work. Status reflects `main` 
 
 - [ApnaSpace-Project-Blueprint.md](./ApnaSpace-Project-Blueprint.md)
 - [ApnaSpace-Data.md](./ApnaSpace-Data.md)
-- [PHASE14.md](./PHASE14.md) — data architecture / warehouse ingest (merged)
+- [PHASE14.md](./PHASE14.md) — data architecture / warehouse ingest

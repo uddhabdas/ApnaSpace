@@ -10,6 +10,8 @@ export type StartKycInput = {
 export type StartKycResult = {
   providerReferenceId: string;
   status: KycProviderStatus;
+  /** DigiLocker / OAuth handoff URL when applicable */
+  redirectUrl?: string;
 };
 
 export type GetKycStatusResult = {

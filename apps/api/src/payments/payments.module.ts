@@ -7,7 +7,7 @@ import PaymentsService from './payments.service';
 import { ReceiptsService } from './receipts.service';
 import { RefundsService } from './refunds.service';
 import { ResidentPaymentsController } from './resident-payments.controller';
-import { StubPaymentProvider } from './stub-payment.provider';
+import { createPaymentProvider } from './create-payment-provider';
 import { WebhookController } from './webhook.controller';
 import { WebhookService } from './webhook.service';
 
@@ -21,13 +21,7 @@ import { WebhookService } from './webhook.service';
     RefundsService,
     {
       provide: PAYMENT_PROVIDER,
-      useFactory: () => {
-        const providerName = (process.env.PAYMENT_PROVIDER ?? 'stub').toLowerCase();
-        if (providerName === 'stub') {
-          return new StubPaymentProvider();
-        }
-        return new StubPaymentProvider();
-      },
+      useFactory: () => createPaymentProvider(),
     },
   ],
   exports: [PaymentsService, ReceiptsService, RefundsService, WebhookService],

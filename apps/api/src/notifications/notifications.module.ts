@@ -9,9 +9,11 @@ import {
   SMS_PROVIDER,
   EMAIL_PROVIDER,
 } from './provider/notification-provider.interface';
-import { StubWhatsAppProvider } from './provider/stub-whatsapp.provider';
-import { StubSmsProvider } from './provider/stub-sms.provider';
-import { StubEmailProvider } from './provider/stub-email.provider';
+import {
+  createEmailProvider,
+  createSmsProvider,
+  createWhatsAppProvider,
+} from './create-notification-providers';
 
 @Global()
 @Module({
@@ -20,15 +22,15 @@ import { StubEmailProvider } from './provider/stub-email.provider';
   providers: [
     {
       provide: WHATSAPP_PROVIDER,
-      useClass: StubWhatsAppProvider,
+      useFactory: () => createWhatsAppProvider(),
     },
     {
       provide: SMS_PROVIDER,
-      useClass: StubSmsProvider,
+      useFactory: () => createSmsProvider(),
     },
     {
       provide: EMAIL_PROVIDER,
-      useClass: StubEmailProvider,
+      useFactory: () => createEmailProvider(),
     },
     NotificationRouterService,
     NotificationsService,

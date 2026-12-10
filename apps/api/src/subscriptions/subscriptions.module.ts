@@ -4,7 +4,7 @@ import { AuditModule } from '../audit/audit.module';
 import { AuthModule } from '../auth/auth.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PAYMENT_PROVIDER } from '../payments/payment-provider';
-import { StubPaymentProvider } from '../payments/stub-payment.provider';
+import { createPaymentProvider } from '../payments/create-payment-provider';
 import { EntitlementsService } from './entitlements.service';
 import { PlansService } from './plans.service';
 import { PlansController } from './plans.controller';
@@ -24,7 +24,7 @@ import { AdminSubscriptionsController } from './admin-subscriptions.controller';
     AdminSubscriptionsController,
   ],
   providers: [
-    { provide: PAYMENT_PROVIDER, useClass: StubPaymentProvider },
+    { provide: PAYMENT_PROVIDER, useFactory: () => createPaymentProvider() },
     EntitlementsService,
     PlansService,
     CouponsService,

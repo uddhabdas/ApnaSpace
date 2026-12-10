@@ -135,6 +135,7 @@ enum PaymentProvider {
   STUB
   RAZORPAY
   CASHFREE
+  PHONEPE
   MANUAL
 }
 

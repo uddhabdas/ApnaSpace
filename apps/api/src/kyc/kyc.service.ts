@@ -210,7 +210,11 @@ export class KycService {
       }
     }
 
-    return { success: true, data: attempt, meta: { created: true } };
+    return {
+      success: true,
+      data: attempt,
+      meta: { created: true, redirectUrl: started.redirectUrl },
+    };
   }
 
   async refresh(userId: string) {

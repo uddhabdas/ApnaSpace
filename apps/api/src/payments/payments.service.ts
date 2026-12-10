@@ -1062,6 +1062,7 @@ export class PaymentsService {
     if (upper === 'STUB') return DbPaymentProvider.STUB;
     if (upper === 'RAZORPAY') return DbPaymentProvider.RAZORPAY;
     if (upper === 'CASHFREE') return DbPaymentProvider.CASHFREE;
+    if (upper === 'PHONEPE') return DbPaymentProvider.PHONEPE;
     if (upper === 'MANUAL') return DbPaymentProvider.MANUAL;
     return DbPaymentProvider.STUB;
   }
