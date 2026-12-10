@@ -233,7 +233,7 @@ export function MaintenanceDeskPage({ title }: { title: string }) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-5">
-        <motionDiv className="lg:col-span-2 space-y-3 max-h-[70vh] overflow-y-auto">
+        <div className="lg:col-span-2 space-y-3 max-h-[70vh] overflow-y-auto">
           {loading && complaints.length === 0 ? (
             <p className="text-sm text-slate-500">Loading tickets…</p>
           ) : complaints.length === 0 ? (
@@ -273,7 +273,7 @@ export function MaintenanceDeskPage({ title }: { title: string }) {
               );
             })
           )}
-        </motionDiv>
+        </div>
 
         <div className="lg:col-span-3 rounded-xl border border-slate-200 bg-white p-5 min-h-[320px]">
           {!selectedTicket ? (
@@ -383,9 +383,4 @@ export function MaintenanceDeskPage({ title }: { title: string }) {
       </div>
     </div>
   );
-}
-
-/** Wrapper to avoid importing motion in tests; plain div. */
-function motionDiv(props: React.HTMLAttributes<HTMLDivElement>) {
-  return <div {...props} />;
 }
