@@ -56,7 +56,7 @@ export function AuthLayout({
         <div className="relative z-10 my-auto py-10 space-y-8 max-w-lg">
           <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/10 px-3.5 py-1 text-xs font-semibold text-blue-300">
             <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-            <span>Multi-Tenant Co-Living &amp; Hostel Platform</span>
+            <span>Verified PG &amp; Co-Living, Nationwide</span>
           </div>
 
           <h2 className="text-3xl xl:text-4xl font-extrabold tracking-tight leading-tight text-white">
@@ -64,7 +64,7 @@ export function AuthLayout({
           </h2>
 
           <p className="text-sm text-slate-300 leading-relaxed">
-            From seamless mobile OTP resident onboarding to automated rent collections and multi-branch management — ApnaSpace powers modern accommodation living.
+            From quick OTP sign-in for residents to automated rent reminders and occupancy dashboards — ApnaSpace keeps PG life simple for everyone.
           </p>
 
           {/* Testimonial / Trust Card */}

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Building, MapPin, Search } from 'lucide-react';
-import { Logo } from '@/components/ui/Logo';
+import { MarketingShell } from '@/components/layout/MarketingShell';
 import { apiFetch } from '@/lib/api';
 
 type CityStat = {
@@ -36,20 +36,8 @@ export default async function CitiesPage() {
   const displayCities = cities.length > 0 ? cities : defaultCities;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-ink">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <Link href="/" className="flex items-center">
-            <Logo height={34} />
-          </Link>
-          <div className="flex items-center gap-4 text-sm font-medium">
-            <Link href="/" className="text-slate-600 hover:text-brand transition">Home</Link>
-            <Link href="/find-pg" className="text-slate-600 hover:text-brand transition">Find a PG</Link>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl px-6 py-12">
+    <MarketingShell activeNav="cities">
+      <main className="mx-auto max-w-7xl px-6 py-12 pb-20 md:pb-12">
         <div className="max-w-2xl mb-10">
           <p className="text-xs font-bold uppercase tracking-wider text-brand">Browse Destinations</p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
@@ -87,6 +75,6 @@ export default async function CitiesPage() {
           ))}
         </div>
       </main>
-    </div>
+    </MarketingShell>
   );
 }

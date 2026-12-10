@@ -25,6 +25,14 @@ h1, h2, h3, h4, h5, h6 {
   .portal-glass {
     @apply bg-white/85 backdrop-blur-md border border-slate-200/80;
   }
+
+  .marketing-eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-4 py-1.5 text-xs font-semibold text-brand-dark;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-brand-dark;
+  }
 }
 
 /* Custom scrollbar */

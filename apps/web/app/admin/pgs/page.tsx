@@ -271,7 +271,7 @@ export default function AdminTenantsPage() {
       {/* Top Header & Tabs Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Tenants / Operators</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">PG Operators</h1>
           <p className="text-xs text-slate-500 mt-0.5">Manage operator accounts, onboarding requests, and fleet access</p>
         </div>
 
@@ -281,7 +281,7 @@ export default function AdminTenantsPage() {
           className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition active:scale-98"
         >
           <Plus className="w-4 h-4" />
-          <span>Add Tenant</span>
+          <span>Add Operator</span>
         </button>
       </div>
 

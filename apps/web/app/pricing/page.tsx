@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Logo } from '@/components/ui/Logo';
+import { MarketingShell } from '@/components/layout/MarketingShell';
 import {
   Building2,
   Check,
@@ -111,44 +111,12 @@ export default function PricingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans selection:bg-[#1F4B99] selection:text-white">
-      {/* Navigation Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5">
-          <Link href="/" className="flex items-center">
-            <Logo height={36} />
-          </Link>
-
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-600">
-            <Link href="/" className="hover:text-[#1F4B99] transition">Home</Link>
-            <Link href="/find-pg" className="hover:text-[#1F4B99] transition">Find PG</Link>
-            <Link href="/cities" className="hover:text-[#1F4B99] transition">Cities</Link>
-            <Link href="/owner" className="hover:text-[#1F4B99] transition">For Owners</Link>
-            <Link href="/pricing" className="text-[#1F4B99] font-semibold">Pricing</Link>
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/login"
-              className="text-sm font-semibold text-slate-700 hover:text-[#1F4B99] px-3 py-2 transition"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/login?role=owner"
-              className="inline-flex items-center justify-center rounded-xl bg-[#1F4B99] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#163875] transition"
-            >
-              Get Started
-            </Link>
-          </div>
-        </div>
-      </header>
-
+    <MarketingShell activeNav="pricing">
       {/* Hero Header */}
       <section className="pt-16 pb-12 px-6 text-center max-w-4xl mx-auto">
         <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-[#EEF4FF] px-4 py-1 text-xs font-semibold text-[#1F4B99] mb-4">
           <Sparkles className="h-3.5 w-3.5" />
-          <span>Transparent SaaS Pricing for Modern PG &amp; Hostel Operators</span>
+          <span>Simple pricing for PG &amp; hostel operators</span>
         </div>
         <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#0F172A] mb-4">
           Simple, Predictable Plans for Every PG Size
@@ -352,21 +320,6 @@ export default function PricingPage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white py-12 px-6 text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <Logo height={28} />
-            <span>— © 2026 ApnaSpace Technologies Pvt Ltd. All rights reserved.</span>
-          </div>
-          <div className="flex items-center gap-6">
-            <Link href="/terms" className="hover:text-[#1F4B99] transition">Terms of Service</Link>
-            <Link href="/privacy" className="hover:text-[#1F4B99] transition">Privacy Policy</Link>
-            <Link href="/pricing" className="hover:text-[#1F4B99] transition">Pricing</Link>
-            <Link href="/login" className="hover:text-[#1F4B99] transition">Sign In</Link>
-          </div>
-        </div>
-      </footer>
-    </div>
+    </MarketingShell>
   );
 }

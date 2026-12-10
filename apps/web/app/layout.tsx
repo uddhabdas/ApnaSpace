@@ -5,7 +5,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'ApnaSpace — Better PG Living',
-  description: 'Multi-tenant PG, hostel, and co-living operations platform.',
+  description: 'Find verified PGs and hostels. Digital KYC, UPI rent, and owner tools — Better PG Living.',
   applicationName: 'ApnaSpace',
   manifest: '/manifest.webmanifest',
   icons: {

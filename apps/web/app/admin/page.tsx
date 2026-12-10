@@ -356,7 +356,7 @@ export default function SuperAdminDashboardPage() {
                 <span>SUPER ADMIN PLATFORM GATEWAY</span>
               </div>
               <h2 className="text-xl md:text-2xl font-black tracking-tight text-white">
-                Multi-Tenant SaaS Operations & Operator Command Center
+                Platform Operations & Operator Command Center
               </h2>
               <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
                 You are previewing the platform administration hub. Authenticate as Platform Super Admin to inspect live operator fleets, manage room and bed inventories, monitor ARR/MRR cashflows, and govern audit logs.
@@ -404,7 +404,7 @@ export default function SuperAdminDashboardPage() {
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
-            Real-time multi-tenant telemetry across {metrics.totalTenants} PG operators, {metrics.totalProperties} properties, and {metrics.totalResidents} residents.
+            Live platform overview across {metrics.totalTenants} PG operators, {metrics.totalProperties} properties, and {metrics.totalResidents} residents.
           </p>
         </div>
 
