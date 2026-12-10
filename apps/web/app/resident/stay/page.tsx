@@ -198,7 +198,7 @@ export default function MyStayPage() {
             </button>
           </DemoOnly>
           <Link
-            href="/login?role=resident"
+            href="/login/resident"
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-[#0F172A] text-xs font-semibold hover:bg-slate-50 transition-colors"
           >
             Sign In with OTP

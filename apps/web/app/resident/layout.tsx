@@ -114,7 +114,7 @@ export default function ResidentLayout({ children }: { children: React.ReactNode
       } catch {}
       window.dispatchEvent(new Event('apnaspace_auth_change'));
       setResident(null);
-      window.location.href = '/login?role=resident';
+      window.location.href = '/login/resident';
     }
   };
 
@@ -129,7 +129,7 @@ export default function ResidentLayout({ children }: { children: React.ReactNode
       portal="resident"
       portalName="Resident Portal"
       allowedRoles={['RESIDENT', 'PLATFORM_SUPER_ADMIN']}
-      fallbackLoginUrl="/login?role=resident"
+      fallbackLoginUrl="/login/resident"
     >
       <PortalShell
         theme="resident"

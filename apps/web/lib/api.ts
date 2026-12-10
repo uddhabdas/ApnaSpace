@@ -154,7 +154,7 @@ export async function apiFetch<T>(
           !pathname.includes('login')
         ) {
           if (pathname.startsWith('/resident')) {
-            window.location.href = '/login?role=resident';
+            window.location.href = '/login/resident';
           } else if (pathname.startsWith('/owner')) {
             window.location.href = '/login?role=owner';
           } else if (pathname.startsWith('/manager')) {

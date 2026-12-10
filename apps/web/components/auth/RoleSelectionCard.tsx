@@ -49,7 +49,7 @@ const ROLE_META: Record<
   },
   PLATFORM_SUPER_ADMIN: {
     title: 'Platform Super Admin',
-    description: 'Platform-wide operator onboarding, subscriptions, audit logs, and billing oversight.',
+    description: 'Central control for multi-tenant accounts, subscriptions, system audit logs, and global billing.',
     icon: ShieldCheck,
     path: '/admin',
     badge: 'Platform Root',

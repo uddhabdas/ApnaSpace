@@ -147,7 +147,7 @@ export default function RegisterPage() {
               </div>
 
               <Link
-                href="/login?role=resident"
+                href="/login/resident"
                 className="w-full py-3 px-4 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-900/15 flex items-center justify-center gap-2 transition"
               >
                 <span>Continue to Resident OTP Login</span>

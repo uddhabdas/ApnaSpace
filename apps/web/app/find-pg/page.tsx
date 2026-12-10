@@ -8,6 +8,7 @@ import {
   MapPin,
   Star,
   ShieldCheck,
+  Building2,
   SlidersHorizontal,
   ChevronDown,
   Navigation,
@@ -22,7 +23,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { usePlatformCities } from '@/hooks/use-platform-cities';
-import { MarketingShell } from '@/components/layout/MarketingShell';
+import { Logo } from '@/components/ui/Logo';
 
 type PublicPgCard = {
   id: string;
@@ -209,72 +210,98 @@ function FindPgContent() {
     return true;
   });
 
-  const searchBar = (
-    <div className="flex w-full items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 shadow-xs transition focus-within:border-brand focus-within:bg-white">
-      <div className="mr-3 flex shrink-0 items-center gap-1.5 border-r border-slate-200 pr-3 text-xs font-semibold text-slate-700">
-        <MapPin className="h-3.5 w-3.5 text-brand" />
-        <select
-          value={city}
-          onChange={(e) => setCity(e.target.value)}
-          className="max-w-[8rem] cursor-pointer truncate bg-transparent focus:outline-none"
-        >
-          {(platformCities.length ? platformCities : [{ id: 'fb', name: city }]).map((c) => (
-            <option key={c.id} value={c.name}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <Search className="mr-2 h-4 w-4 shrink-0 text-slate-400" />
-      <input
-        type="text"
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-        placeholder="Search by area, college or landmark..."
-        className="w-full bg-transparent text-xs text-ink placeholder:text-slate-400 focus:outline-none sm:text-sm"
-      />
-    </div>
-  );
-
-  const filterChips = (
-    <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto scrollbar-none">
-      {FILTER_PILLS.map((pill) => (
-        <button
-          key={pill.id}
-          type="button"
-          onClick={() => setActivePill(pill.id)}
-          className={`whitespace-nowrap rounded-full px-3.5 py-1 text-xs font-medium transition ${
-            activePill === pill.id
-              ? 'bg-brand text-white shadow-xs'
-              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
-          }`}
-        >
-          {pill.label}
-        </button>
-      ))}
-      <button
-        type="button"
-        className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-      >
-        <SlidersHorizontal className="h-3 w-3" />
-        <span>More Filters</span>
-      </button>
-    </div>
-  );
-
   return (
-    <MarketingShell
-      activeNav="find-pg"
-      omitNavLinks
-      headerCenter={searchBar}
-      subHeader={
-        <>
-          <div className="border-t border-slate-100 bg-white px-4 py-2.5 md:hidden">{searchBar}</div>
-          <div className="border-t border-slate-100 bg-white px-4 py-2.5 sm:px-6">{filterChips}</div>
-        </>
-      }
-    >
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-6 px-4 py-6 pb-16 sm:px-6 md:pb-6 lg:grid-cols-12">
+    <div className="min-h-screen bg-slate-50 text-ink selection:bg-brand selection:text-white flex flex-col">
+      {/* 1. Top Navbar */}
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-3 gap-4">
+          {/* Logo */}
+          <Link href="/" className="flex items-center shrink-0 group">
+            <Logo height={36} priority />
+          </Link>
+
+          {/* Search bar with city badge */}
+          <div className="flex-1 max-w-2xl flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 focus-within:border-brand focus-within:bg-white transition shadow-xs">
+            {/* City dropdown */}
+            <div className="flex items-center gap-1.5 border-r border-slate-200 pr-3 mr-3 text-xs font-semibold text-slate-700 shrink-0">
+              <MapPin className="h-3.5 w-3.5 text-brand" />
+              <select
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="bg-transparent focus:outline-none cursor-pointer max-w-[8rem] truncate"
+              >
+                {(platformCities.length ? platformCities : [{ id: 'fb', name: city }]).map((c) => (
+                  <option key={c.id} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Keyword input */}
+            <Search className="h-4 w-4 text-slate-400 shrink-0 mr-2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by area, college or landmark..."
+              className="w-full bg-transparent text-xs sm:text-sm text-ink placeholder:text-slate-400 focus:outline-none"
+            />
+          </div>
+
+          {/* Right Links */}
+          <div className="flex items-center gap-3 shrink-0">
+            <Link
+              href="/login"
+              className="hidden md:inline-flex text-xs font-semibold text-slate-700 hover:text-brand px-2.5 py-1.5"
+            >
+              Sign In
+            </Link>
+            <Link
+              href="/owner"
+              className="hidden sm:inline-flex rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-xs"
+            >
+              List Property
+            </Link>
+            <Link
+              href="/resident"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-50 text-brand font-bold text-xs border border-brand/20"
+            >
+              AD
+            </Link>
+          </div>
+        </div>
+
+        {/* Quick Filter Chips Bar */}
+        <div className="border-t border-slate-100 bg-white px-4 sm:px-6 py-2.5">
+          <div className="mx-auto max-w-7xl flex items-center gap-2 overflow-x-auto scrollbar-none">
+            {FILTER_PILLS.map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setActivePill(pill.id)}
+                className={`rounded-full px-3.5 py-1 text-xs font-medium whitespace-nowrap transition ${
+                  activePill === pill.id
+                    ? 'bg-brand text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 shrink-0"
+            >
+              <SlidersHorizontal className="h-3 w-3" />
+              <span>More Filters</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* 2. Main Two-Column Split Layout (List + Map) */}
+      <div className="flex-1 mx-auto max-w-7xl w-full px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Listings */}
         <div className="lg:col-span-7 space-y-4">
           {/* Header Row */}
@@ -465,7 +492,27 @@ function FindPgContent() {
           </div>
         </div>
       </div>
-    </MarketingShell>
+
+      {/* Mobile Fixed Bottom Navigation (Section 1 Mobile) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-6 py-2 shadow-lg flex items-center justify-between text-[11px] font-semibold text-slate-500">
+        <Link href="/" className="flex flex-col items-center hover:text-blue-600 transition">
+          <Building2 className="w-5 h-5 mb-0.5" />
+          <span>Home</span>
+        </Link>
+        <Link href="/find-pg" className="flex flex-col items-center text-blue-600 font-bold">
+          <Search className="w-5 h-5 mb-0.5" />
+          <span>Search</span>
+        </Link>
+        <Link href="/cities" className="flex flex-col items-center hover:text-blue-600 transition">
+          <MapPin className="w-5 h-5 mb-0.5" />
+          <span>About</span>
+        </Link>
+        <Link href="/login" className="flex flex-col items-center hover:text-blue-600 transition">
+          <ShieldCheck className="w-5 h-5 mb-0.5" />
+          <span>Profile</span>
+        </Link>
+      </nav>
+    </div>
   );
 }
 

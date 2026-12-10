@@ -45,7 +45,7 @@ const BACKEND_MODULES = [
     id: 'auth',
     name: 'Authentication & RBAC',
     path: 'apps/api/src/auth',
-    description: 'Stateless JWT auth with refresh rotation, Argon2 hashing, and role guard (PG_OWNER, PG_MANAGER, RESIDENT, PLATFORM_SUPER_ADMIN).',
+    description: 'Stateless JWT auth with refresh rotation, Argon2 hashing, and multi-tenant role guard (PG_OWNER, PG_MANAGER, RESIDENT, PLATFORM_SUPER_ADMIN).',
     icon: Shield,
     color: 'from-amber-500 to-orange-600',
     endpointsCount: 5,
@@ -53,9 +53,9 @@ const BACKEND_MODULES = [
   },
   {
     id: 'tenant',
-    name: 'Operator Data Isolation',
+    name: 'Multi-Tenant Isolation',
     path: 'apps/api/src/tenant',
-    description: 'Host-header and subdomain context middleware with scoped row-level isolation across all DB queries.',
+    description: 'Host-header & subdomain tenant context middleware with strictly scoped row-level multi-tenancy across all DB queries.',
     icon: KeyRound,
     color: 'from-blue-500 to-indigo-600',
     endpointsCount: 4,
@@ -310,7 +310,7 @@ export default function BackendExplorerPage() {
                 ApnaSpace Core Backend & Architecture
               </h1>
               <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-                Inspect every subsystem of the ApnaSpace platform: operator context, 38+ Prisma database models,
+                Inspect every subsystem of the ApnaSpace SaaS platform: multi-tenant context, 38+ Prisma database models,
                 24 API controllers, stay-ops settlement engine, automated notification router, and async background workers.
               </p>
             </div>
@@ -443,7 +443,7 @@ export default function BackendExplorerPage() {
             <div>
               <h2 className="text-xl font-bold text-white mb-2">Backend Architecture Diagram</h2>
               <p className="text-sm text-slate-400 mb-6">
-                How HTTP requests flow through context middleware, NestJS controllers, Prisma ORM, and async BullMQ queues.
+                How HTTP requests flow through the multi-tenant middleware, NestJS controllers, Prisma ORM, and async BullMQ queues.
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -771,7 +771,7 @@ export default function BackendExplorerPage() {
             <div>
               <h2 className="text-xl font-bold text-white mb-1">Prisma PostgreSQL Schema Overview</h2>
               <p className="text-sm text-slate-400">
-                Core relational tables, operator-scoped foreign keys, and indexes defined in <code className="text-slate-300 font-mono">packages/database/prisma/schema.prisma</code>.
+                Core relational tables, multi-tenant foreign keys, and indexes defined in <code className="text-slate-300 font-mono">packages/database/prisma/schema.prisma</code>.
               </p>
             </div>
 

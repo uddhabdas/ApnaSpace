@@ -76,7 +76,7 @@ export default function AdminSettingsPage() {
             Platform Settings &amp; Configuration
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Global controls for operator routing, security policies, payment gateways, and system parameters.
+            Global controls for multi-tenant routing, security policies, payment gateways, and system parameters.
           </p>
         </div>
 
