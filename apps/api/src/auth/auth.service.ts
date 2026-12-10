@@ -17,6 +17,7 @@ import { createRedis } from '../common/redis';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantContext } from '../tenant/tenant-context';
 import { OtpService } from './otp.service';
+import { verifyGoogleIdToken } from './google-token';
 
 export const SECURE_ARGON2_OPTIONS: argon2.Options = {
   type: argon2.argon2id,
@@ -271,8 +272,123 @@ export class AuthService {
       update: {},
     });
 
+    return this.finishResidentLogin(user, tenantId, res, 'login');
+  }
+
+  async getResidentGoogleConfig() {
+    const clientId = getEnv().GOOGLE_OAUTH_CLIENT_ID?.trim() ?? '';
+    return {
+      success: true,
+      data: {
+        enabled: clientId.length > 0,
+        clientId: clientId || null,
+      },
+    };
+  }
+
+  async verifyResidentGoogle(idToken: string, res: Response) {
+    const clientId = getEnv().GOOGLE_OAUTH_CLIENT_ID?.trim() ?? '';
+    const { sub, email } = await verifyGoogleIdToken(idToken, clientId);
+    const resident = await this.findResidentForGoogleEmail(email);
+    if (!resident) {
+      throw new ForbiddenException(
+        'No resident record found for this Google account. Ask your PG to invite you using the same email.',
+      );
+    }
+
+    const tenantId = resident.tenantId;
+    const syntheticMobile = `google:${sub}`;
+    let user =
+      (await this.prisma.raw.user.findFirst({
+        where: {
+          OR: [{ googleSub: sub }, { email }, { mobile: syntheticMobile }],
+        },
+      })) ?? null;
+
+    if (!user) {
+      user = await this.prisma.raw.user.create({
+        data: {
+          mobile: syntheticMobile,
+          email,
+          googleSub: sub,
+          status: UserStatus.ACTIVE,
+        },
+      });
+    } else {
+      user = await this.prisma.raw.user.update({
+        where: { id: user.id },
+        data: {
+          googleSub: sub,
+          email: user.email ?? email,
+        },
+      });
+    }
+
+    await this.prisma.raw.resident.update({
+      where: { id: resident.id },
+      data: {
+        userId: user.id,
+        lifecycleStatus:
+          resident.lifecycleStatus === 'INVITED' ? 'OTP_VERIFIED' : resident.lifecycleStatus,
+      },
+    });
+
+    await this.prisma.raw.tenantMembership.upsert({
+      where: { tenantId_userId: { tenantId, userId: user.id } },
+      create: { tenantId, userId: user.id, role: RoleCode.RESIDENT },
+      update: {},
+    });
+
+    return this.finishResidentLogin(user, tenantId, res, 'login_google');
+  }
+
+  private async findResidentForGoogleEmail(email: string) {
+    const normalized = email.trim().toLowerCase();
+    const tenantId = TenantContext.get()?.tenantId;
+
+    const profile = await this.prisma.raw.residentProfile.findFirst({
+      where: { email: { equals: normalized, mode: 'insensitive' } },
+      include: { resident: true },
+    });
+    if (profile?.resident) {
+      if (!tenantId || profile.resident.tenantId === tenantId) {
+        return profile.resident;
+      }
+    }
+
+    const user = await this.prisma.raw.user.findFirst({
+      where: { email: normalized },
+    });
+    if (!user) {
+      return null;
+    }
+
+    const memberships = await this.prisma.raw.tenantMembership.findMany({
+      where: { userId: user.id, role: RoleCode.RESIDENT },
+    });
+    const membership = tenantId
+      ? memberships.find((m) => m.tenantId === tenantId)
+      : memberships[0];
+    if (!membership) {
+      return null;
+    }
+
+    return this.prisma.raw.resident.findFirst({
+      where: {
+        tenantId: membership.tenantId,
+        OR: [{ userId: user.id }, { mobile: user.mobile }],
+      },
+    });
+  }
+
+  private async finishResidentLogin(
+    user: { id: string; mobile: string; email: string | null; isPlatformSuperAdmin: boolean },
+    tenantId: string,
+    res: Response,
+    auditAction: string,
+  ) {
     const tokens = await this.issueTokens({ userId: user.id, tenantId, res });
-    await this.audit(user.id, tenantId, 'login');
+    await this.audit(user.id, tenantId, auditAction);
     return {
       success: true,
       data: {

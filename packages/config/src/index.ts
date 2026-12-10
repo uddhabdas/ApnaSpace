@@ -26,6 +26,9 @@ export const envSchema = z.object({
   JWT_ACCESS_TTL: z.string().default('15m'),
   JWT_REFRESH_TTL: z.string().default('30d'),
 
+  /** Google OAuth client ID (Web) — used to verify resident Sign in with Google ID tokens */
+  GOOGLE_OAUTH_CLIENT_ID: z.string().optional().default(''),
+
   S3_BUCKET: z.string().optional().default(''),
   S3_REGION: z.string().optional().default('ap-south-1'),
   S3_ACCESS_KEY: z.string().optional().default(''),

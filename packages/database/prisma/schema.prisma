@@ -228,6 +228,7 @@ model User {
   id                    String     @id @default(uuid())
   mobile                String     @unique
   email                 String?    @unique
+  googleSub             String?    @unique @map("google_sub")
   passwordHash          String?    @map("password_hash")
   status                UserStatus @default(ACTIVE)
   isPlatformSuperAdmin  Boolean    @default(false) @map("is_platform_super_admin")

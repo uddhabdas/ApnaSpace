@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   Post,
   Req,
@@ -15,6 +16,7 @@ import {
   verifyOtpSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  residentGoogleSchema,
 } from '@apnaspace/validation';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -69,6 +71,21 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.auth.verifyResidentOtp(verifyOtpSchema.parse(body), res);
+  }
+
+  @Get('resident/google/config')
+  residentGoogleConfig() {
+    return this.auth.getResidentGoogleConfig();
+  }
+
+  @Post('resident/google')
+  @HttpCode(200)
+  residentGoogle(
+    @Body(new ZodValidationPipe(residentGoogleSchema)) body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const parsed = residentGoogleSchema.parse(body);
+    return this.auth.verifyResidentGoogle(parsed.idToken, res);
   }
 
   @Post('forgot-password')

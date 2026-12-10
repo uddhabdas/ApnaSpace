@@ -310,10 +310,10 @@ export default function ResidentDashboardPage() {
               )}
 
               <Link
-                href="/login?role=resident"
+                href="/login/resident"
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/20 text-white text-sm font-semibold border border-white/20 backdrop-blur-sm transition-all"
               >
-                <span>Sign In with OTP</span>
+                <span>Sign in (Google or OTP)</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

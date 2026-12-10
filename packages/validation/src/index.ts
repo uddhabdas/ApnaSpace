@@ -43,11 +43,16 @@ export const resetPasswordSchema = z.object({
   newPassword: z.string().min(8).max(128),
 });
 
+export const residentGoogleSchema = z.object({
+  idToken: z.string().min(64).max(4096),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type SendOtpInput = z.infer<typeof sendOtpSchema>;
 export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type ResidentGoogleInput = z.infer<typeof residentGoogleSchema>;
 
 export * from './property';
 export * from './resident';
