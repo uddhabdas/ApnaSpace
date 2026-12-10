@@ -15,6 +15,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { CitySelect } from '@/components/city-select';
 
 type TenantItem = {
   id: string;
@@ -660,18 +661,12 @@ export default function AdminTenantsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">City *</label>
-                  <select
+                  <CitySelect
+                    required
                     value={formData.city}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                    onChange={(cityName) => setFormData({ ...formData, city: cityName })}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:bg-white"
-                  >
-                    <option value="Bengaluru">Bengaluru</option>
-                    <option value="Hyderabad">Hyderabad</option>
-                    <option value="Pune">Pune</option>
-                    <option value="Mumbai">Mumbai</option>
-                    <option value="Delhi NCR">Delhi NCR</option>
-                    <option value="Chennai">Chennai</option>
-                  </select>
+                  />
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">Subscription Plan</label>

@@ -16,6 +16,7 @@ import {
   History,
   Settings,
   ShieldCheck,
+  MapPin,
 } from 'lucide-react';
 import { PortalAuthGuard } from '@/components/auth/PortalAuthGuard';
 import { PortalShell, type PortalNavSection } from '@/components/layout/PortalShell';
@@ -43,6 +44,7 @@ const adminSections: PortalNavSection[] = [
     title: 'Operations & Governance',
     items: [
       { href: '/admin/support', label: 'Support & Tickets', icon: LifeBuoy },
+      { href: '/admin/cities', label: 'Cities catalog', icon: MapPin },
       { href: '/admin/plans', label: 'Plans & Content', icon: FileText },
       { href: '/admin/activity', label: 'Audit Logs', icon: History },
       { href: '/admin/settings', label: 'Settings', icon: Settings },

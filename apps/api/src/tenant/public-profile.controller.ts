@@ -17,6 +17,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { TenantContext } from './tenant-context';
+import { PlatformCitiesService } from '../cities/platform-cities.service';
 
 @ApiTags('tenant-public-profile')
 @ApiBearerAuth()
@@ -26,6 +27,7 @@ export class PublicProfileController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly platformCities: PlatformCitiesService,
   ) {}
 
   @Get()
@@ -67,6 +69,9 @@ export class PublicProfileController {
   ) {
     const tenantId = TenantContext.requireTenantId();
     const data = updatePublicProfileSchema.parse(body);
+    if (data.city !== undefined && data.city !== null && data.city !== '') {
+      data.city = await this.platformCities.requireCanonicalCityName(data.city);
+    }
 
     const tenant = await this.prisma.raw.tenant.findUnique({
       where: { id: tenantId },

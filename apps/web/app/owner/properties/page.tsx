@@ -22,6 +22,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { CitySelect } from '@/components/city-select';
+import { usePlatformCities } from '@/hooks/use-platform-cities';
 import { DemoOnly } from '@/components/demo-only';
 
 type PropertyRow = {
@@ -57,6 +59,7 @@ export default function PropertiesPage() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [createSuccess, setCreateSuccess] = useState(false);
+  const { cities: platformCities } = usePlatformCities();
 
   const loadProperties = useCallback(async () => {
     setLoading(true);
@@ -165,7 +168,7 @@ export default function PropertiesPage() {
           name,
           displayName: name,
           slug: slug || 'branch-' + Date.now(),
-          city: city || 'Bengaluru',
+          city,
           address: address || 'Main Road',
         }),
         redirectOn401: false,
@@ -669,13 +672,11 @@ export default function PropertiesPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">City</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Hyderabad, Bengaluru, Pune"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                <CitySelect
                   required
+                  value={city}
+                  onChange={setCity}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                 />
               </div>
 

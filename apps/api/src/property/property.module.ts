@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CitiesModule } from '../cities/cities.module';
 import { ResidentsModule } from '../residents/residents.module';
 import { BedsController } from './beds.controller';
 import { BuildingsController } from './buildings.controller';
@@ -10,7 +11,7 @@ import { PropertyService } from './property.service';
 import { RoomsController } from './rooms.controller';
 
 @Module({
-  imports: [ResidentsModule],
+  imports: [ResidentsModule, CitiesModule],
   controllers: [
     PropertiesController,
     BuildingsController,

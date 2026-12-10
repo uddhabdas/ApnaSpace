@@ -33,6 +33,7 @@ type CreateProperty = z.infer<typeof createPropertySchema>;
 type UpdateProperty = z.infer<typeof updatePropertySchema>;
 type CreateBuilding = z.infer<typeof createBuildingSchema>;
 import { EntitlementsService } from '../subscriptions/entitlements.service';
+import { PlatformCitiesService } from '../cities/platform-cities.service';
 
 type UpdateBuilding = z.infer<typeof updateBuildingSchema>;
 type CreateFloor = z.infer<typeof createFloorSchema>;
@@ -48,6 +49,7 @@ export class PropertyService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly entitlements: EntitlementsService,
+    private readonly platformCities: PlatformCitiesService,
   ) {}
 
   private uniqueConflict(err: unknown, message: string): never {
@@ -146,6 +148,10 @@ export class PropertyService {
   async createProperty(input: CreateProperty) {
     const tenantId = TenantContext.requireTenantId();
     await this.entitlements.assertLimit(tenantId, 'MAX_PROPERTIES');
+    const city =
+      input.city != null && input.city !== ''
+        ? await this.platformCities.requireCanonicalCityName(input.city)
+        : input.city;
     try {
       const property = await this.prisma.db.property.create({
         data: {
@@ -154,7 +160,7 @@ export class PropertyService {
           displayName: input.displayName ?? input.name,
           slug: input.slug,
           address: input.address,
-          city: input.city,
+          city,
           state: input.state,
           pincode: input.pincode,
           latitude: input.latitude,
@@ -179,13 +185,17 @@ export class PropertyService {
   async updateProperty(id: string, input: UpdateProperty) {
     const existing = await this.prisma.db.property.findFirst({ where: { id } });
     if (!existing) throw new NotFoundException('Property not found');
+    const city =
+      input.city !== undefined
+        ? await this.platformCities.optionalCanonicalCity(input.city)
+        : undefined;
     const property = await this.prisma.db.property.update({
       where: { id },
       data: {
         name: input.name,
         displayName: input.displayName,
         address: input.address,
-        city: input.city,
+        ...(city !== undefined ? { city } : {}),
         state: input.state,
         pincode: input.pincode,
         latitude: input.latitude,

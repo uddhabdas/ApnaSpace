@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { LocationPicker } from '@/components/location-picker';
+import { CitySelect } from '@/components/city-select';
 
 const COMMON_AMENITIES = [
   'High-speed WiFi',
@@ -481,13 +482,10 @@ export default function OwnerPublicProfilePage() {
 
             <div>
               <label className="block font-semibold text-slate-700 mb-1">City *</label>
-              <input
-                type="text"
+              <CitySelect
                 required
-                placeholder="e.g. Bengaluru"
                 value={profile.city || ''}
-                onChange={(e) => setProfile({ ...profile, city: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-brand focus:outline-none"
+                onChange={(cityName) => setProfile({ ...profile, city: cityName })}
               />
             </div>
 

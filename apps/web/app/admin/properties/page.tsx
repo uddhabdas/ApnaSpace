@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   Eye,
 } from 'lucide-react';
+import { CitySelect } from '@/components/city-select';
 
 type PropertyItem = {
   id: string;
@@ -488,17 +489,12 @@ export default function AdminPropertiesPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">City *</label>
-                  <select
+                  <CitySelect
+                    required
                     value={formData.city}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                    onChange={(cityName) => setFormData({ ...formData, city: cityName })}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  >
-                    <option value="Bengaluru">Bengaluru</option>
-                    <option value="Hyderabad">Hyderabad</option>
-                    <option value="Pune">Pune</option>
-                    <option value="Mumbai">Mumbai</option>
-                    <option value="Delhi NCR">Delhi NCR</option>
-                  </select>
+                  />
                 </div>
 
                 <div>

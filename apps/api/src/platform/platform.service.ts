@@ -16,6 +16,7 @@ import {
   UpdateTenantInput,
 } from '@apnaspace/validation';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
+import { PlatformCitiesService } from '../cities/platform-cities.service';
 
 @Injectable()
 export class PlatformService {
@@ -25,6 +26,7 @@ export class PlatformService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly subscriptions: SubscriptionsService,
+    private readonly platformCities: PlatformCitiesService,
   ) {}
 
   /**
@@ -434,6 +436,9 @@ export class PlatformService {
     if (existingSlug) {
       throw new ConflictException(`Tenant slug '${input.slug}' is already taken`);
     }
+
+    const canonicalCity = await this.platformCities.requireCanonicalCityName(input.city);
+    input = { ...input, city: canonicalCity };
 
     const passwordHash = await argon2.hash(input.owner.password || 'Password123!');
 

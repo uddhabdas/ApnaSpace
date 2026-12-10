@@ -22,6 +22,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { usePlatformCities } from '@/hooks/use-platform-cities';
 import { Logo } from '@/components/ui/Logo';
 
 type PublicPgCard = {
@@ -158,6 +159,15 @@ function FindPgContent() {
   const [selectedPgId, setSelectedPgId] = useState<string | null>('pg-1');
   const [pgs, setPgs] = useState<PublicPgCard[]>(DEFAULT_PGS);
   const [loading, setLoading] = useState(false);
+  const { cities: platformCities } = usePlatformCities();
+
+  useEffect(() => {
+    if (!platformCities.length) return;
+    if (!platformCities.some((c) => c.name === city)) {
+      setCity(platformCities[0]!.name);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sync once catalog loads
+  }, [platformCities]);
 
   // Fetch from API or fallback to mock
   useEffect(() => {
@@ -218,13 +228,13 @@ function FindPgContent() {
               <select
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="bg-transparent focus:outline-none cursor-pointer"
+                className="bg-transparent focus:outline-none cursor-pointer max-w-[8rem] truncate"
               >
-                <option value="Bengaluru">Bengaluru</option>
-                <option value="Pune">Pune</option>
-                <option value="Hyderabad">Hyderabad</option>
-                <option value="Mumbai">Mumbai</option>
-                <option value="Delhi NCR">Delhi NCR</option>
+                {(platformCities.length ? platformCities : [{ id: 'fb', name: city }]).map((c) => (
+                  <option key={c.id} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
               </select>
             </div>
 

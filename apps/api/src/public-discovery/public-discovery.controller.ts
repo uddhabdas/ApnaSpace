@@ -2,12 +2,16 @@ import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { publicDiscoveryQuerySchema } from '@apnaspace/validation';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { PlatformCitiesService } from '../cities/platform-cities.service';
 import { PublicDiscoveryService } from './public-discovery.service';
 
 @ApiTags('public-discovery')
 @Controller('public/pgs')
 export class PublicDiscoveryController {
-  constructor(private readonly discovery: PublicDiscoveryService) {}
+  constructor(
+    private readonly discovery: PublicDiscoveryService,
+    private readonly platformCities: PlatformCitiesService,
+  ) {}
 
   @Get()
   async search(@Query(new ZodValidationPipe(publicDiscoveryQuerySchema)) query: unknown) {
@@ -37,8 +41,9 @@ export class PublicDiscoveryController {
 
   @Get('cities')
   async cities() {
-    const res = await this.discovery.getDistinctCities();
-    return { ...res, success: true, data: res.items };
+    const res = await this.platformCities.listPublic();
+    const items = res.items.map((c) => ({ city: c.name, count: c.pgCount, state: c.state }));
+    return { items, totalCities: items.length, success: true, data: items };
   }
 
   @Get(':slug')

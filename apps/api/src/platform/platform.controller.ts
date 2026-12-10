@@ -14,8 +14,10 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import {
+  createPlatformCitySchema,
   createTenantSchema,
   tenantListQuerySchema,
+  updatePlatformCitySchema,
   updateTenantSchema,
 } from '@apnaspace/validation';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -23,6 +25,7 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { PlatformService } from './platform.service';
+import { PlatformCitiesService } from '../cities/platform-cities.service';
 
 @ApiTags('platform-super-admin')
 @ApiBearerAuth()
@@ -30,7 +33,10 @@ import { PlatformService } from './platform.service';
 @Roles('PLATFORM_SUPER_ADMIN')
 @Controller('platform')
 export class PlatformController {
-  constructor(private readonly platform: PlatformService) {}
+  constructor(
+    private readonly platform: PlatformService,
+    private readonly platformCities: PlatformCitiesService,
+  ) {}
 
   @Get('dashboard')
   async getDashboard() {
@@ -184,5 +190,25 @@ export class PlatformController {
   async search(@Query('q') q?: string) {
     const res = await this.platform.globalSearch(q || '');
     return { success: true, data: res, ...res };
+  }
+
+  @Get('cities')
+  async listCities(@Query('includeInactive') includeInactive?: string) {
+    const res = await this.platformCities.listAll(includeInactive === 'true');
+    return { success: true, data: res.items, items: res.items, total: res.total };
+  }
+
+  @Post('cities')
+  @HttpCode(201)
+  async createCity(@Body(new ZodValidationPipe(createPlatformCitySchema)) body: unknown) {
+    return this.platformCities.create(createPlatformCitySchema.parse(body));
+  }
+
+  @Patch('cities/:id')
+  async patchCity(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(updatePlatformCitySchema)) body: unknown,
+  ) {
+    return this.platformCities.update(id, updatePlatformCitySchema.parse(body));
   }
 }
