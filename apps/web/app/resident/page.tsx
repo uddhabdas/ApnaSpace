@@ -25,6 +25,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { ResidentGoogleSignIn } from '@/components/auth/ResidentGoogleSignIn';
 
 type ResidentData = {
   id: string;
@@ -292,13 +293,18 @@ export default function ResidentDashboardPage() {
               </div>
             )}
 
-            {/* CTA Buttons */}
-            <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            {/* Sign-in */}
+            <div className="mt-6 max-w-md space-y-3">
+              <ResidentGoogleSignIn
+                onError={(msg) => setError(msg)}
+                redirectTo="/resident"
+              />
+
               {isDemoModeEnabled() && (
                 <button
                   onClick={handleDemoSignIn}
                   disabled={demoSigningIn}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white text-[#1F4B99] text-sm font-bold shadow-lg hover:bg-blue-50 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-75"
+                  className="inline-flex w-full items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white text-[#1F4B99] text-sm font-bold shadow-lg hover:bg-blue-50 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-75"
                 >
                   {demoSigningIn ? (
                     <RefreshCw className="w-4 h-4 animate-spin" />
@@ -311,9 +317,9 @@ export default function ResidentDashboardPage() {
 
               <Link
                 href="/login/resident"
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/20 text-white text-sm font-semibold border border-white/20 backdrop-blur-sm transition-all"
+                className="inline-flex w-full items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/20 text-white text-sm font-semibold border border-white/20 backdrop-blur-sm transition-all"
               >
-                <span>Sign In with OTP</span>
+                <span>Sign in with mobile OTP</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
