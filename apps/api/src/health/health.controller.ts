@@ -16,7 +16,10 @@ export class HealthController {
   @Get('ready')
   async ready(@Res({ passthrough: true }) res: Response) {
     const checks = await this.health.check();
-    const ready = checks.postgres && checks.redis;
+    const queueOk =
+      !checks.bullmq ||
+      checks.bullmq.notificationsWaiting < 5000;
+    const ready = checks.postgres && checks.redis && queueOk;
     if (!ready) {
       res.status(HttpStatus.SERVICE_UNAVAILABLE);
     }

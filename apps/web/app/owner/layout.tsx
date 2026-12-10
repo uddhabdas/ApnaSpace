@@ -24,6 +24,8 @@ import {
   UserCheck,
   UsersRound,
   PieChart,
+  UserPlus,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { PortalAuthGuard } from '@/components/auth/PortalAuthGuard';
@@ -57,12 +59,14 @@ const navSections: PortalNavSection[] = [
       { href: '/owner/invoices', label: 'Invoices & Billing', icon: CreditCard },
       { href: '/owner/payments', label: 'Payment Collections', icon: Wallet },
       { href: '/owner/property-pl', label: 'Property P&L', icon: PieChart },
+      { href: '/owner/exports', label: 'GST / Tally exports', icon: FileSpreadsheet },
     ],
   },
   {
     title: 'Management & Platform',
     items: [
       { href: '/owner/notifications', label: 'Notifications', icon: Bell },
+      { href: '/owner/leads', label: 'Leads & bookings', icon: UserPlus },
       { href: '/owner/public-profile', label: 'Public Profile', icon: Globe },
       { href: '/owner/billing', label: 'SaaS Subscription', icon: ShieldCheck, badge: 'Active' },
       { href: '/owner/staff', label: 'Staff', icon: UsersRound },

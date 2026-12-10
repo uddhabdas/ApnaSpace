@@ -13,6 +13,21 @@ import { Logger } from 'nestjs-pino';
 async function bootstrap() {
   loadDotenv({ path: resolve(__dirname, '../../../.env') });
   const env = loadEnv();
+
+  if (env.SENTRY_DSN) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const Sentry = require('@sentry/node');
+      Sentry.init({
+        dsn: env.SENTRY_DSN,
+        environment: env.NODE_ENV,
+        tracesSampleRate: env.NODE_ENV === 'production' ? 0.1 : 1,
+      });
+    } catch {
+      // Optional dependency — skip when @sentry/node is not installed
+    }
+  }
+
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
   app.use(

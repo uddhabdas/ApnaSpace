@@ -180,6 +180,21 @@ enum AgreementStatus {
   EXPIRED
 }
 
+enum LeadStatus {
+  INQUIRY
+  VISIT_SCHEDULED
+  TOKEN_PENDING
+  TOKEN_PAID
+  CHECKIN
+  LOST
+}
+
+enum CommunityPostKind {
+  ANNOUNCEMENT
+  POLL
+  NOTICE
+}
+
 enum NotificationChannel {
   WHATSAPP
   SMS
@@ -223,6 +238,7 @@ model User {
   memberships   TenantMembership[]
   residents     Resident[]
   refreshTokens RefreshToken[]
+  pushSubscriptions PushSubscription[]
   auditLogs     AuditLog[]
   assignedComplaints Complaint[] @relation("ComplaintAssignee")
   complaintComments  ComplaintComment[]
@@ -369,6 +385,9 @@ model Tenant {
   inventoryItems   InventoryItem[]
   publicListings   PublicListing[]
   enquiries        Enquiry[]
+  leads            Lead[]
+  communityPosts   CommunityPost[]
+  communityPollVotes CommunityPollVote[]
   amenities        Amenity[]
   roomTypes        RoomType[]
   idempotencyKeys  IdempotencyKey[]
@@ -451,6 +470,11 @@ model TenantSettings {
   agreementMandatory           Boolean @default(true) @map("agreement_mandatory")
   paymentMandatoryBeforeCheckin Boolean @default(true) @map("payment_mandatory_before_checkin")
   lateFeePaise                 Int     @default(0) @map("late_fee_paise")
+  gstin                        String? @map("gstin")
+  legalName                    String? @map("legal_name")
+  defaultSacCode               String? @default("996311") @map("default_sac_code")
+  defaultGstRateBps            Int     @default(1800) @map("default_gst_rate_bps")
+  tokenBookingAmountPaise      Int     @default(500000) @map("token_booking_amount_paise")
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -658,6 +682,7 @@ model Resident {
   mealAttendance MealAttendance[]
   messPreference ResidentMessPreference?
   hostedVisitors Visitor[] @relation("VisitorHost")
+  pollVotes      CommunityPollVote[]
   payments  Payment[]
   receipts  Receipt[]
   notifications Notification[]
@@ -1619,6 +1644,82 @@ model Enquiry {
 
   @@index([tenantId])
   @@map("enquiries")
+}
+
+model Lead {
+  id                String     @id @default(uuid())
+  tenantId          String     @map("tenant_id")
+  propertyId        String?    @map("property_id")
+  bedId             String?    @map("bed_id")
+  profileSlug       String?    @map("profile_slug")
+  name              String
+  phone             String
+  email             String?
+  message           String?
+  status            LeadStatus @default(INQUIRY)
+  visitScheduledAt  DateTime?  @map("visit_scheduled_at")
+  moveInDate        DateTime?  @map("move_in_date")
+  tokenAmountPaise  Int?       @map("token_amount_paise")
+  tokenPaymentId    String?    @map("token_payment_id")
+  source            String     @default("WEB")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+  @@map("leads")
+}
+
+model CommunityPost {
+  id           String            @id @default(uuid())
+  tenantId     String            @map("tenant_id")
+  authorUserId String?           @map("author_user_id")
+  kind         CommunityPostKind @default(ANNOUNCEMENT)
+  title        String
+  body         String
+  pollOptions  Json?             @map("poll_options")
+  pollEndsAt   DateTime?         @map("poll_ends_at")
+  pinned       Boolean           @default(false)
+  createdAt    DateTime          @default(now()) @map("created_at")
+
+  tenant Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  votes  CommunityPollVote[]
+
+  @@index([tenantId, createdAt])
+  @@map("community_posts")
+}
+
+model CommunityPollVote {
+  id         String   @id @default(uuid())
+  tenantId   String   @map("tenant_id")
+  postId     String   @map("post_id")
+  residentId String   @map("resident_id")
+  optionKey  String   @map("option_key")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  tenant  Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  post    CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  resident Resident     @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, residentId])
+  @@index([tenantId, postId])
+  @@map("community_poll_votes")
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }
 
 model IdempotencyKey {

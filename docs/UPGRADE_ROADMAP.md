@@ -1,6 +1,6 @@
 # Prioritized Upgrade & Feature Roadmap
 
-Tracking document for ApnaSpace go-live and growth work. Status reflects `main` after P0 integrations.
+Tracking document for ApnaSpace go-live and growth work. Status reflects `main` after P2/P3 growth and observability work.
 
 **Legend:** Done · In progress · Planned
 
@@ -32,10 +32,10 @@ Tracking document for ApnaSpace go-live and growth work. Status reflects `main` 
 
 | Item | Status | Notes |
 |------|--------|-------|
-| Lead-to-bed booking funnel | Planned | Discovery pages exist; no token reserve flow |
-| Interactive resident community | Partial | Static `resident/community`; no backend |
-| GST & accounting exports | Planned | — |
-| PWA push notifications | Planned | — |
+| Lead-to-bed booking funnel | **Done** | Public lead + token reserve APIs; `/owner/leads` — [PHASE_P2.md](./PHASE_P2.md) |
+| Interactive resident community | **Done** | Posts, polls, resident feed |
+| GST & accounting exports | **Done** | Billing settings + CSV exports; `/owner/exports` |
+| PWA push notifications | **Done** | Service worker + push subscribe API (`VAPID_PUBLIC_KEY`) |
 
 ---
 
@@ -43,8 +43,8 @@ Tracking document for ApnaSpace go-live and growth work. Status reflects `main` 
 
 | Item | Status | Notes |
 |------|--------|-------|
-| Playwright E2E + k6 load tests | Planned | API Jest suites only |
-| Sentry, OpenTelemetry, BullMQ alerts | Planned | `SENTRY_DSN` optional in env |
+| Playwright E2E + k6 load tests | **Done** | `apps/web/e2e`, `scripts/load/api-health.js` — [PHASE_P3.md](./PHASE_P3.md) |
+| Sentry, OpenTelemetry, BullMQ alerts | **Done** | Sentry in API bootstrap; readiness includes BullMQ queue depth |
 
 ---
 

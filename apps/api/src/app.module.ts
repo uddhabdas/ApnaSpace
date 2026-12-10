@@ -21,6 +21,7 @@ import { WarehouseModule } from './warehouse/warehouse.module';
 import { StorageModule } from './storage/storage.module';
 import { ComplianceModule } from './compliance/compliance.module';
 import { OperationsModule } from './operations/operations.module';
+import { GrowthModule } from './growth/growth.module';
 import { TenantInterceptor } from './tenant/tenant.interceptor';
 import { TenantModule } from './tenant/tenant.module';
 
@@ -55,6 +56,7 @@ import { TenantModule } from './tenant/tenant.module';
     StorageModule,
     ComplianceModule,
     OperationsModule,
+    GrowthModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

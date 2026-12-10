@@ -75,6 +75,7 @@ export const envSchema = z.object({
   ESIGN_BASE_URL: z.string().optional().default('https://api.digio.in'),
 
   SENTRY_DSN: z.string().optional().default(''),
+  VAPID_PUBLIC_KEY: z.string().optional().default(''),
   LOG_LEVEL: z.string().default('info'),
 }).superRefine((data, ctx) => {
   if (data.NODE_ENV === 'production') {
