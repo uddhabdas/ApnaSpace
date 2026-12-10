@@ -39,12 +39,9 @@ export default async function CitiesPage() {
     <MarketingShell activeNav="cities">
       <main className="mx-auto max-w-7xl px-6 py-12 pb-20 md:pb-12">
         <div className="max-w-2xl mb-10">
-          <p className="text-xs font-bold uppercase tracking-wider text-brand">Browse Destinations</p>
-          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
-            Explore PGs by City
-          </h1>
-          <p className="mt-2 text-sm text-muted">
-            Choose your city to discover verified paying guest accommodations, coliving spaces, and hostels.
+          <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">PGs by city</h1>
+          <p className="text-lead mt-3">
+            Select a city to open search results. Listings are added as owners join ApnaSpace.
           </p>
         </div>
 

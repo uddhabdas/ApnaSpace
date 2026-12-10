@@ -9,7 +9,6 @@ import {
   HelpCircle,
   ShieldCheck,
   Zap,
-  Sparkles,
   ArrowRight,
   ChevronDown,
   ChevronUp,
@@ -20,7 +19,7 @@ import {
 const PLANS = [
   {
     name: 'Starter',
-    tagline: 'Best for single independent PGs and homestays',
+    tagline: 'One property, up to 30 beds',
     monthlyPrice: 999,
     annualPrice: 799,
     badge: null,
@@ -35,15 +34,15 @@ const PLANS = [
       'Export Invoices to Excel/PDF',
       'Standard Email Support',
     ],
-    ctaText: 'Start 14-Day Free Trial',
+    ctaText: 'Start 14-day trial',
     ctaLink: '/login?role=owner',
   },
   {
     name: 'Growth',
-    tagline: 'The complete OS for high-occupancy PGs & hostels',
+    tagline: 'Full operations for a busy PG or hostel',
     monthlyPrice: 2499,
     annualPrice: 1999,
-    badge: 'Most Popular',
+    badge: 'Common choice',
     beds: 'Up to 150 Beds',
     popular: true,
     features: [
@@ -57,15 +56,15 @@ const PLANS = [
       'Custom Branded Resident Portal',
       'Priority WhatsApp & Phone Support',
     ],
-    ctaText: 'Get Started with Growth',
+    ctaText: 'Start with Growth',
     ctaLink: '/login?role=owner',
   },
   {
-    name: 'Enterprise / Multi-Branch',
-    tagline: 'For co-living chains, student hostels & multi-property owners',
+    name: 'Enterprise',
+    tagline: 'Multiple properties or 150+ beds',
     monthlyPrice: 5999,
     annualPrice: 4799,
-    badge: 'Scale Fast',
+    badge: null,
     beds: 'Unlimited Beds & Branches',
     popular: false,
     features: [
@@ -78,7 +77,7 @@ const PLANS = [
       '99.9% Uptime SLA & Custom Data Backup',
       'Onboarding Support & On-site Staff Training',
     ],
-    ctaText: 'Contact Sales',
+    ctaText: 'Talk to us',
     ctaLink: '/login?role=owner',
   },
 ];
@@ -113,43 +112,36 @@ export default function PricingPage() {
   return (
     <MarketingShell activeNav="pricing">
       {/* Hero Header */}
-      <section className="pt-16 pb-12 px-6 text-center max-w-4xl mx-auto">
-        <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-[#EEF4FF] px-4 py-1 text-xs font-semibold text-[#1F4B99] mb-4">
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>Simple pricing for PG &amp; hostel operators</span>
-        </div>
-        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#0F172A] mb-4">
-          Simple, Predictable Plans for Every PG Size
+      <section className="mx-auto max-w-3xl px-6 pb-12 pt-14 text-center">
+        <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+          Pricing for PG owners
         </h1>
-        <p className="text-lg text-slate-600 max-w-2xl mx-auto mb-8">
-          Manage beds, automate rent collections, verify resident KYC, and streamline operations with zero hidden charges.
+        <p className="text-lead mx-auto mt-4 max-w-xl">
+          Monthly subscription by bed count. Residents use the app at no cost. No commission on rent
+          you collect offline.
         </p>
 
         {/* Monthly / Annual Toggle */}
-        <div className="inline-flex items-center gap-3 p-1.5 bg-slate-200/80 rounded-2xl shadow-inner">
+        <div className="mt-8 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1">
           <button
             type="button"
             onClick={() => setAnnualBilling(false)}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
-              !annualBilling
-                ? 'bg-white text-[#0F172A] shadow-xs'
-                : 'text-slate-600 hover:text-[#0F172A]'
+            className={`rounded-md px-4 py-2 text-sm font-medium transition ${
+              !annualBilling ? 'bg-white text-ink shadow-subtle' : 'text-slate-600 hover:text-ink'
             }`}
           >
-            Monthly Billing
+            Monthly
           </button>
           <button
             type="button"
             onClick={() => setAnnualBilling(true)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
-              annualBilling
-                ? 'bg-[#1F4B99] text-white shadow-xs'
-                : 'text-slate-600 hover:text-[#0F172A]'
+            className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition ${
+              annualBilling ? 'bg-brand text-white' : 'text-slate-600 hover:text-ink'
             }`}
           >
-            <span>Annual Billing</span>
-            <span className="text-[10px] bg-emerald-500 text-white font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
-              Save 20%
+            <span>Annual</span>
+            <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[10px] font-medium">
+              −20%
             </span>
           </button>
         </div>
@@ -163,10 +155,10 @@ export default function PricingPage() {
             return (
               <div
                 key={plan.name}
-                className={`relative flex flex-col justify-between rounded-3xl p-8 transition-all ${
+                className={`relative flex flex-col justify-between rounded-2xl border p-8 transition ${
                   plan.popular
-                    ? 'bg-white border-2 border-[#1F4B99] shadow-xl shadow-blue-900/5 ring-4 ring-blue-500/10'
-                    : 'bg-white border border-slate-200 shadow-sm hover:shadow-md'
+                    ? 'border-brand bg-white shadow-card'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
                 }`}
               >
                 {plan.badge && (
@@ -296,25 +288,20 @@ export default function PricingPage() {
 
       {/* CTA Footer Card */}
       <section className="max-w-6xl mx-auto px-6 pb-20">
-        <div className="rounded-3xl bg-gradient-to-r from-[#1F4B99] to-[#163875] p-10 sm:p-14 text-white text-center shadow-xl">
-          <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">
-            Ready to Automate Your PG Operations?
-          </h2>
-          <p className="text-blue-100 max-w-xl mx-auto text-sm sm:text-base mb-8">
-            Join hundreds of PG and hostel owners across Bengaluru, Hyderabad, Pune, and Delhi NCR using ApnaSpace.
+        <div className="rounded-2xl border border-slate-200 bg-slate-900 p-10 text-center text-white sm:p-12">
+          <h2 className="text-2xl font-semibold sm:text-3xl">Try it on your property first.</h2>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-400">
+            14-day trial on Growth features. You can switch plans or cancel before billing starts.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              href="/login?role=owner"
-              className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-white text-[#1F4B99] font-bold text-sm hover:bg-blue-50 shadow-md transition"
-            >
-              Start Free Trial Now
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link href="/register" className="btn-primary w-full sm:w-auto !bg-white !text-brand hover:!bg-slate-100">
+              List your PG
             </Link>
             <Link
-              href="/find-pg"
-              className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-blue-800/60 text-white font-semibold text-sm hover:bg-blue-800 border border-blue-400/30 transition"
+              href="/login?role=owner"
+              className="w-full rounded-lg border border-slate-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-slate-800 sm:w-auto"
             >
-              Explore Public Discovery
+              Owner sign in
             </Link>
           </div>
         </div>

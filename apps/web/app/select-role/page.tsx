@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ShieldCheck, LogOut, Loader2, ArrowLeft } from 'lucide-react';
+import { LogOut, Loader2, ArrowLeft } from 'lucide-react';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { RoleSelectionCard, PortalRole } from '@/components/auth/RoleSelectionCard';
@@ -76,19 +76,14 @@ export default function SelectRolePage() {
 
   return (
     <AuthLayout
-      title="Select Your Portal"
-      subtitle={`Authenticated as ${userName}. Choose which dashboard to enter:`}
+      title="Where do you want to go?"
+      subtitle={`Signed in as ${userName}. Pick the workspace that matches your role.`}
       backHref="/login"
       backLabel="Sign Out"
     >
       <AuthCard>
         <div className="space-y-6">
-          <div className="p-3 bg-blue-50 border border-blue-200 rounded-2xl text-xs text-[#1F4B99] font-medium flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 shrink-0 text-[#1F4B99]" />
-            <span>Server verified roles authorized for your account:</span>
-          </div>
-
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {roles.map((role) => (
               <RoleSelectionCard
                 key={role}

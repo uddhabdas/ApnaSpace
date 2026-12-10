@@ -79,8 +79,8 @@ export default function RegisterPage() {
 
   return (
     <AuthLayout
-      title="Create Your Account"
-      subtitle="Join ApnaSpace to manage your properties or sign in as a resident"
+      title="Register"
+      subtitle="Owners: tell us about your PG. Residents: use the invite link from your property—we’ll add self-sign-up soon."
       backHref="/login"
       backLabel="Back to Sign In"
     >

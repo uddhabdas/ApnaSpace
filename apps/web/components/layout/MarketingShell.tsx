@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Building2, Home, Search, UserCheck } from 'lucide-react';
+import { Building2, Home, Search, User } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
 
 export type MarketingNavId = 'home' | 'find-pg' | 'cities' | 'pricing' | 'owner';
@@ -10,27 +10,24 @@ export type MarketingNavId = 'home' | 'find-pg' | 'cities' | 'pricing' | 'owner'
 type MarketingShellProps = {
   children: ReactNode;
   activeNav?: MarketingNavId;
-  /** Replaces center nav links (e.g. find-pg search bar). */
   headerCenter?: ReactNode;
-  /** Optional row below main nav (e.g. filter chips). */
   subHeader?: ReactNode;
   showMobileNav?: boolean;
   omitNavLinks?: boolean;
 };
 
-const NAV: { id: MarketingNavId | 'how'; href: string; label: string; anchor?: boolean }[] = [
-  { id: 'home', href: '/', label: 'Stays' },
-  { id: 'find-pg', href: '/find-pg', label: 'Find PG' },
+const NAV: { id: MarketingNavId | 'how'; href: string; label: string }[] = [
+  { id: 'home', href: '/', label: 'Home' },
+  { id: 'find-pg', href: '/find-pg', label: 'Find a PG' },
   { id: 'cities', href: '/cities', label: 'Cities' },
-  { id: 'how', href: '/#how-it-works', label: 'How It Works' },
-  { id: 'owner', href: '/register', label: 'List Your PG' },
-  { id: 'pricing', href: '/pricing', label: 'Pricing' },
+  { id: 'how', href: '/#how-it-works', label: 'How it works' },
+  { id: 'pricing', href: '/pricing', label: 'For owners' },
 ];
 
-function navClass(active: boolean) {
+function linkClass(active: boolean) {
   return active
-    ? 'text-ink font-semibold'
-    : 'text-slate-600 hover:text-brand transition';
+    ? 'text-ink'
+    : 'text-slate-600 hover:text-ink transition-colors';
 }
 
 export function MarketingShell({
@@ -42,41 +39,41 @@ export function MarketingShell({
   omitNavLinks = false,
 }: MarketingShellProps) {
   return (
-    <div className="min-h-screen bg-slate-50 text-ink selection:bg-brand selection:text-white flex flex-col">
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 h-16">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-ink selection:bg-brand selection:text-white">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
+        <div className="mx-auto flex h-[4.25rem] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" className="flex shrink-0 items-center">
-            <Logo height={34} priority />
+            <Logo height={32} priority />
           </Link>
 
           {headerCenter ? (
-            <div className="hidden min-w-0 flex-1 px-4 md:flex">{headerCenter}</div>
+            <div className="hidden min-w-0 flex-1 px-2 md:flex">{headerCenter}</div>
           ) : omitNavLinks ? null : (
-            <nav className="hidden items-center gap-7 text-[13px] font-medium lg:flex">
+            <nav className="hidden items-center gap-8 text-sm font-medium lg:flex">
               {NAV.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={navClass(item.id !== 'how' && item.id === activeNav)}
+                  className={linkClass(item.id !== 'how' && item.id === activeNav)}
                 >
                   {item.label}
                 </Link>
               ))}
+              <Link href="/register" className={linkClass(activeNav === 'owner')}>
+                List your PG
+              </Link>
             </nav>
           )}
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               href="/login"
-              className="rounded-full px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-ink transition"
+              className="hidden rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 sm:inline-flex"
             >
-              Sign In
+              Sign in
             </Link>
-            <Link
-              href="/find-pg"
-              className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-brand-dark transition"
-            >
-              Explore Stays
+            <Link href="/find-pg" className="btn-primary !rounded-lg !px-4 !py-2 text-sm">
+              Search PGs
             </Link>
           </div>
         </div>
@@ -85,127 +82,106 @@ export function MarketingShell({
 
       <main className="flex-1">{children}</main>
 
-      <footer className="border-t border-slate-200 bg-white py-12 px-4 sm:px-6 text-xs text-slate-500">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-10 grid grid-cols-2 gap-8 sm:grid-cols-4">
-            <div>
-              <div className="mb-4">
-                <Link href="/" className="inline-block">
-                  <Logo height={30} />
-                </Link>
-              </div>
-              <p className="text-xs leading-relaxed text-slate-500">
-                Verified PGs, hostels, and co-living — zero brokerage, digital KYC, and UPI rent
-                receipts in one place.
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="sm:col-span-2 lg:col-span-1">
+              <Logo height={28} />
+              <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-600">
+                PG and hostel discovery for residents. Operations software for owners who want rent
+                and occupancy in one place.
               </p>
             </div>
             <div>
-              <div className="mb-3 font-bold text-ink">Discovery</div>
-              <ul className="space-y-2">
+              <p className="text-sm font-semibold text-ink">Find a stay</p>
+              <ul className="mt-3 space-y-2 text-sm text-slate-600">
                 <li>
-                  <Link href="/find-pg" className="hover:text-brand transition">
-                    Browse PGs
+                  <Link href="/find-pg" className="hover:text-brand">
+                    Search listings
                   </Link>
                 </li>
                 <li>
-                  <Link href="/cities" className="hover:text-brand transition">
-                    Popular Cities
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/find-pg?city=Bengaluru" className="hover:text-brand transition">
-                    PGs in Bengaluru
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/find-pg?city=Pune" className="hover:text-brand transition">
-                    PGs in Pune
+                  <Link href="/cities" className="hover:text-brand">
+                    Browse by city
                   </Link>
                 </li>
               </ul>
             </div>
             <div>
-              <div className="mb-3 font-bold text-ink">Portals</div>
-              <ul className="space-y-2">
+              <p className="text-sm font-semibold text-ink">Sign in</p>
+              <ul className="mt-3 space-y-2 text-sm text-slate-600">
                 <li>
-                  <Link href="/resident" className="hover:text-brand transition">
-                    Resident Portal
+                  <Link href="/login" className="hover:text-brand">
+                    Resident or staff login
                   </Link>
                 </li>
                 <li>
-                  <Link href="/owner" className="hover:text-brand transition">
-                    Owner Dashboard
+                  <Link href="/owner" className="hover:text-brand">
+                    Owner dashboard
                   </Link>
                 </li>
                 <li>
-                  <Link href="/manager" className="hover:text-brand transition">
-                    Manager Desk
+                  <Link href="/pricing" className="hover:text-brand">
+                    Owner pricing
                   </Link>
                 </li>
               </ul>
             </div>
             <div>
-              <div className="mb-3 font-bold text-ink">Company</div>
-              <ul className="space-y-2">
+              <p className="text-sm font-semibold text-ink">Legal</p>
+              <ul className="mt-3 space-y-2 text-sm text-slate-600">
                 <li>
-                  <Link href="/pricing" className="hover:text-brand transition">
-                    Pricing
+                  <Link href="/terms" className="hover:text-brand">
+                    Terms
                   </Link>
                 </li>
                 <li>
-                  <Link href="/login" className="hover:text-brand transition">
-                    Sign In
+                  <Link href="/privacy" className="hover:text-brand">
+                    Privacy
                   </Link>
                 </li>
                 <li>
-                  <Link href="/register" className="hover:text-brand transition">
-                    List Your PG
-                  </Link>
+                  <a
+                    href={`mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@apnaspace.app'}`}
+                    className="hover:text-brand"
+                  >
+                    support@apnaspace.app
+                  </a>
                 </li>
               </ul>
             </div>
           </div>
-          <div className="flex flex-col items-center justify-between gap-4 border-t border-slate-200/80 pt-6 sm:flex-row">
-            <p>© {new Date().getFullYear()} ApnaSpace Technologies Pvt Ltd.</p>
-            <div className="flex items-center gap-6">
-              <Link href="/terms" className="hover:text-brand transition">
-                Terms
-              </Link>
-              <Link href="/privacy" className="hover:text-brand transition">
-                Privacy
-              </Link>
-            </div>
-          </div>
+          <p className="mt-10 border-t border-slate-100 pt-6 text-xs text-slate-500">
+            © {new Date().getFullYear()} ApnaSpace Technologies Pvt Ltd.
+          </p>
         </div>
       </footer>
 
       {showMobileNav ? (
-        <nav className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between border-t border-slate-200 bg-white/95 px-6 py-2 text-[11px] font-semibold text-slate-500 shadow-lg backdrop-blur-md md:hidden">
-          <Link
-            href="/"
-            className={`flex flex-col items-center ${activeNav === 'home' ? 'font-bold text-brand' : ''}`}
-          >
-            <Home className="mb-0.5 h-5 w-5" />
-            <span>Stays</span>
-          </Link>
-          <Link
-            href="/find-pg"
-            className={`flex flex-col items-center hover:text-brand transition ${activeNav === 'find-pg' ? 'font-bold text-brand' : ''}`}
-          >
-            <Search className="mb-0.5 h-5 w-5" />
-            <span>Search</span>
-          </Link>
-          <Link
-            href="/cities"
-            className={`flex flex-col items-center hover:text-brand transition ${activeNav === 'cities' ? 'font-bold text-brand' : ''}`}
-          >
-            <Building2 className="mb-0.5 h-5 w-5" />
-            <span>Cities</span>
-          </Link>
-          <Link href="/login" className="flex flex-col items-center hover:text-brand transition">
-            <UserCheck className="mb-0.5 h-5 w-5" />
-            <span>Account</span>
-          </Link>
+        <nav className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-slate-200 bg-white px-2 py-1.5 md:hidden">
+          {(
+            [
+              { href: '/', icon: Home, label: 'Home', id: 'home' as const },
+              { href: '/find-pg', icon: Search, label: 'Search', id: 'find-pg' as const },
+              { href: '/cities', icon: Building2, label: 'Cities', id: 'cities' as const },
+              { href: '/login', icon: User, label: 'Sign in', id: null },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = item.id === activeNav;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex flex-1 flex-col items-center gap-0.5 py-1 text-[10px] font-medium ${
+                  active ? 'text-brand' : 'text-slate-500'
+                }`}
+              >
+                <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} />
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
       ) : null}
     </div>
