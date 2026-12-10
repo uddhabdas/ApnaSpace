@@ -19,6 +19,7 @@ import {
   ChevronDown,
   Check,
   Wallet,
+  Wrench,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { PortalAuthGuard } from '@/components/auth/PortalAuthGuard';
@@ -39,6 +40,7 @@ const navSections: PortalNavSection[] = [
     title: 'Residents & Stays',
     items: [
       { href: '/owner/residents', label: 'Residents', icon: Users },
+      { href: '/owner/maintenance', label: 'Maintenance Desk', icon: Wrench },
       { href: '/owner/rent-plans', label: 'Rent Plans', icon: Receipt },
       { href: '/owner/checkouts', label: 'Check-outs', icon: LogOut },
     ],

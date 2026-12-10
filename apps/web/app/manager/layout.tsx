@@ -11,6 +11,7 @@ import {
   Receipt,
   Bell,
   DoorOpen,
+  Wrench,
 } from 'lucide-react';
 import { PortalAuthGuard } from '@/components/auth/PortalAuthGuard';
 import { PortalShell, type PortalNavSection } from '@/components/layout/PortalShell';
@@ -23,6 +24,7 @@ const managerSections: PortalNavSection[] = [
       { href: '/manager/residents', label: 'Residents', icon: Users },
       { href: '/manager/occupancy', label: 'Room Occupancy', icon: Bed, badge: 'Live' },
       { href: '/manager/checkouts', label: 'Checkouts', icon: DoorOpen },
+      { href: '/manager/maintenance', label: 'Maintenance Desk', icon: Wrench },
     ],
   },
   {

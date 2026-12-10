@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import { isDemoModeEnabled } from '@/lib/demo-mode';
 import {
   Bed,
   Receipt,
@@ -293,18 +294,20 @@ export default function ResidentDashboardPage() {
 
             {/* CTA Buttons */}
             <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <button
-                onClick={handleDemoSignIn}
-                disabled={demoSigningIn}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white text-[#1F4B99] text-sm font-bold shadow-lg hover:bg-blue-50 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-75"
-              >
-                {demoSigningIn ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Sparkles className="w-4 h-4 text-amber-500" />
-                )}
-                <span>{demoSigningIn ? 'Accessing Demo Account...' : '1-Click Demo Resident Sign-In'}</span>
-              </button>
+              {isDemoModeEnabled() && (
+                <button
+                  onClick={handleDemoSignIn}
+                  disabled={demoSigningIn}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white text-[#1F4B99] text-sm font-bold shadow-lg hover:bg-blue-50 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-75"
+                >
+                  {demoSigningIn ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-4 h-4 text-amber-500" />
+                  )}
+                  <span>{demoSigningIn ? 'Accessing Demo Account...' : '1-Click Demo Resident Sign-In'}</span>
+                </button>
+              )}
 
               <Link
                 href="/login?role=resident"
@@ -315,9 +318,11 @@ export default function ResidentDashboardPage() {
               </Link>
             </div>
 
-            <p className="mt-3 text-[11px] text-blue-200/70">
-              ⚡ Demo Resident: Rahul Sharma • Mobile: +910000000012 • Room 401, Demo PG Alpha
-            </p>
+            {isDemoModeEnabled() && (
+              <p className="mt-3 text-[11px] text-blue-200/70">
+                ⚡ Demo Resident: Rahul Sharma • Mobile: +910000000012 • Room 401, Demo PG Alpha
+              </p>
+            )}
           </div>
         </div>
 

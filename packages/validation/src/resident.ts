@@ -117,6 +117,22 @@ export const createComplaintCommentSchema = z.object({
   body: z.string().min(1).max(2000),
 });
 
+export const complaintListQuerySchema = z.object({
+  status: z
+    .enum(['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'ALL'])
+    .optional()
+    .default('ALL'),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export const updateComplaintSchema = z.object({
+  status: z
+    .enum(['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'])
+    .optional(),
+  assigneeId: z.string().uuid().nullable().optional(),
+});
+
 export const submitOfflinePaymentSchema = z.object({
   amountPaise: z.number().int().min(1),
   method: z.enum(['UPI', 'BANK_TRANSFER', 'CASH']).default('UPI'),
@@ -138,4 +154,6 @@ export type CheckoutRequestListQuery = z.infer<typeof checkoutRequestListSchema>
 export type BedHistoryQuery = z.infer<typeof bedHistorySchema>;
 export type CreateComplaintInput = z.infer<typeof createComplaintSchema>;
 export type CreateComplaintCommentInput = z.infer<typeof createComplaintCommentSchema>;
+export type ComplaintListQuery = z.infer<typeof complaintListQuerySchema>;
+export type UpdateComplaintInput = z.infer<typeof updateComplaintSchema>;
 export type SubmitOfflinePaymentInput = z.infer<typeof submitOfflinePaymentSchema>;

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
+import { DemoOnly } from '@/components/demo-only';
 import {
   TrendingUp,
   Users,
@@ -360,20 +361,22 @@ export default function OwnerDashboardPage() {
             )}
 
             <div className="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <button
-                onClick={handleDemoSignIn}
-                disabled={demoSigningIn}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg shadow-blue-600/30 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-75"
-              >
-                {demoSigningIn ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Sparkles className="w-4 h-4 text-amber-300" />
-                )}
-                <span>
-                  {demoSigningIn ? 'Logging into Demo Account...' : '1-Click Demo Owner Sign-In'}
-                </span>
-              </button>
+              <DemoOnly>
+                <button
+                  onClick={handleDemoSignIn}
+                  disabled={demoSigningIn}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg shadow-blue-600/30 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-75"
+                >
+                  {demoSigningIn ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-4 h-4 text-amber-300" />
+                  )}
+                  <span>
+                    {demoSigningIn ? 'Logging into Demo Account...' : '1-Click Demo Owner Sign-In'}
+                  </span>
+                </button>
+              </DemoOnly>
 
               <Link
                 href="/login?role=owner"
@@ -384,10 +387,12 @@ export default function OwnerDashboardPage() {
               </Link>
             </div>
 
-            <p className="mt-4 text-xs text-slate-400">
-              ⚡ Demo Account: <strong className="text-white">owner@demo-a.example</strong> &bull;
-              Password: <strong className="text-white">Password123!</strong> (Demo PG Alpha)
-            </p>
+            <DemoOnly>
+              <p className="mt-4 text-xs text-slate-400">
+                ⚡ Demo Account: <strong className="text-white">owner@demo-a.example</strong> &bull;
+                Password: <strong className="text-white">Password123!</strong> (Demo PG Alpha)
+              </p>
+            </DemoOnly>
           </div>
         </div>
       </div>

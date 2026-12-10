@@ -22,6 +22,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { DemoOnly } from '@/components/demo-only';
 
 type PropertyRow = {
   id: string;
@@ -265,14 +266,16 @@ export default function PropertiesPage() {
             Sign in as a PG owner to manage branches, buildings, floor layouts, and bed allocations.
           </p>
           <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
-            <button
-              onClick={handleDemoSignIn}
-              disabled={demoSigningIn}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-500 transition shadow-sm"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>{demoSigningIn ? 'Logging in...' : '1-Click Demo Owner'}</span>
-            </button>
+            <DemoOnly>
+              <button
+                onClick={handleDemoSignIn}
+                disabled={demoSigningIn}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-500 transition shadow-sm"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <span>{demoSigningIn ? 'Logging in...' : '1-Click Demo Owner'}</span>
+              </button>
+            </DemoOnly>
             <Link
               href="/login?role=owner"
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition"

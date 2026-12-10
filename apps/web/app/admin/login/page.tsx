@@ -14,6 +14,7 @@ import {
   EyeOff,
   Building2,
 } from 'lucide-react';
+import { DemoOnly } from '@/components/demo-only';
 
 function AdminLoginForm() {
   const router = useRouter();
@@ -135,25 +136,26 @@ function AdminLoginForm() {
 
         {/* Card */}
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
-          {/* Quick Demo CTA */}
-          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-blue-900/40 via-indigo-900/40 to-slate-900 border border-blue-500/30 space-y-2">
-            <div className="flex items-center justify-between text-xs font-semibold text-blue-300">
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
-                <span>Instant Demo Access</span>
-              </span>
-              <span className="text-[10px] text-slate-400 font-mono">1-Click</span>
+          <DemoOnly>
+            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-blue-900/40 via-indigo-900/40 to-slate-900 border border-blue-500/30 space-y-2">
+              <div className="flex items-center justify-between text-xs font-semibold text-blue-300">
+                <span className="flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
+                  <span>Instant Demo Access</span>
+                </span>
+                <span className="text-[10px] text-slate-400 font-mono">1-Click</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleDemoSignIn}
+                disabled={demoLoading || loading}
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 shadow-md shadow-blue-500/30 transition-all active:scale-[0.98] disabled:opacity-60"
+              >
+                <ShieldCheck className="w-4 h-4 text-emerald-300" />
+                <span>{demoLoading ? 'Authenticating Admin...' : '1-Click Demo Super Admin Sign-In'}</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handleDemoSignIn}
-              disabled={demoLoading || loading}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 shadow-md shadow-blue-500/30 transition-all active:scale-[0.98] disabled:opacity-60"
-            >
-              <ShieldCheck className="w-4 h-4 text-emerald-300" />
-              <span>{demoLoading ? 'Authenticating Admin...' : '1-Click Demo Super Admin Sign-In'}</span>
-            </button>
-          </div>
+          </DemoOnly>
 
           <div className="relative flex py-1 items-center">
             <div className="flex-grow border-t border-slate-800" />

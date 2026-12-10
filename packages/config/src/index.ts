@@ -13,6 +13,10 @@ export const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => v === 'true' || v === '1'),
+  DEMO_MODE: z
+    .string()
+    .optional()
+    .transform((v) => v === 'true' || v === '1'),
 
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1).default('redis://localhost:6379'),
@@ -61,6 +65,13 @@ export const envSchema = z.object({
         code: z.ZodIssueCode.custom,
         path: ['OTP_DEV_BYPASS'],
         message: 'OTP_DEV_BYPASS must NEVER be enabled in production environments',
+      });
+    }
+    if (data.DEMO_MODE) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['DEMO_MODE'],
+        message: 'DEMO_MODE must be disabled in production environments',
       });
     }
 

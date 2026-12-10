@@ -22,6 +22,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { DemoOnly } from '@/components/demo-only';
 
 type StayDetails = {
   id: string;
@@ -186,14 +187,16 @@ export default function MyStayPage() {
           {error || 'Sign in with your mobile number to view your allocated room, bed, and rent terms.'}
         </p>
         <div className="flex flex-col sm:flex-row justify-center gap-3">
-          <button
-            onClick={handleDemoSignIn}
-            disabled={demoSigningIn}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1F4B99] text-white text-xs font-semibold hover:bg-[#163875] transition-colors"
-          >
-            <Sparkles className="w-4 h-4 text-amber-300" />
-            <span>{demoSigningIn ? 'Accessing Demo...' : '1-Click Demo Resident'}</span>
-          </button>
+          <DemoOnly>
+            <button
+              onClick={handleDemoSignIn}
+              disabled={demoSigningIn}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1F4B99] text-white text-xs font-semibold hover:bg-[#163875] transition-colors"
+            >
+              <Sparkles className="w-4 h-4 text-amber-300" />
+              <span>{demoSigningIn ? 'Accessing Demo...' : '1-Click Demo Resident'}</span>
+            </button>
+          </DemoOnly>
           <Link
             href="/login?role=resident"
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-[#0F172A] text-xs font-semibold hover:bg-slate-50 transition-colors"

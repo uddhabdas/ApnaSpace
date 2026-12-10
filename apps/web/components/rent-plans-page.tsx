@@ -17,6 +17,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { DemoOnly } from '@/components/demo-only';
 
 type RentPlan = {
   id: string;
@@ -211,15 +212,17 @@ export function RentPlansPage() {
               <span>{error}</span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleDemoSignIn}
-                disabled={isReauthing}
-                className="px-3 py-1 bg-white border border-amber-300 hover:bg-amber-100 rounded-lg text-amber-900 font-bold transition flex items-center gap-1.5 shadow-2xs text-[11px]"
-              >
-                {isReauthing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3 text-amber-600" />}
-                <span>{isReauthing ? 'Connecting...' : 'Sign in as Demo Owner'}</span>
-              </button>
+              <DemoOnly>
+                <button
+                  type="button"
+                  onClick={handleDemoSignIn}
+                  disabled={isReauthing}
+                  className="px-3 py-1 bg-white border border-amber-300 hover:bg-amber-100 rounded-lg text-amber-900 font-bold transition flex items-center gap-1.5 shadow-2xs text-[11px]"
+                >
+                  {isReauthing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3 text-amber-600" />}
+                  <span>{isReauthing ? 'Connecting...' : 'Sign in as Demo Owner'}</span>
+                </button>
+              </DemoOnly>
               <button
                 type="button"
                 onClick={() => setError(null)}
