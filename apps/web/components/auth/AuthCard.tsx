@@ -8,7 +8,7 @@ interface AuthCardProps {
 export function AuthCard({ children, className = '' }: AuthCardProps) {
   return (
     <div
-      className={`rounded-xl border border-slate-200 bg-white p-6 shadow-subtle sm:p-7 ${className}`}
+      className={`bg-white border border-[#E2E8F0] rounded-3xl p-6 sm:p-8 shadow-sm transition-all duration-200 ${className}`}
     >
       {children}
     </div>

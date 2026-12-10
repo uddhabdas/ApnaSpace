@@ -13,14 +13,8 @@ body {
   @apply bg-slate-50 text-ink antialiased selection:bg-brand-500 selection:text-white;
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
+h1, h2, h3, h4, h5, h6 {
   font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  @apply font-semibold tracking-tight;
 }
 
 @layer components {
@@ -37,11 +31,7 @@ h6 {
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-lg bg-brand px-5 py-2.5 text-sm font-medium text-white shadow-subtle transition hover:bg-brand-dark;
-  }
-
-  .text-lead {
-    @apply text-base leading-relaxed text-slate-600;
+    @apply inline-flex items-center justify-center rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-brand-dark;
   }
 }
 

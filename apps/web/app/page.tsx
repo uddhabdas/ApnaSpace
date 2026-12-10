@@ -5,331 +5,444 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Search,
+  ShieldCheck,
   MapPin,
+  Sparkles,
   ArrowRight,
   Calendar,
+  Home,
+  Star,
+  CheckCircle2,
   ChevronRight,
+  FileCheck2,
+  Wallet,
   Utensils,
   Wifi,
   Snowflake,
   Users,
-  Home,
 } from 'lucide-react';
 import { MarketingShell } from '@/components/layout/MarketingShell';
-import { usePlatformCities } from '@/hooks/use-platform-cities';
 
-const FALLBACK_CITIES = ['Bengaluru', 'Pune', 'Hyderabad', 'Mumbai', 'Gurugram', 'Chennai'];
-
-const FILTER_CHIPS: { id: string; label: string; icon?: typeof Home }[] = [
-  { id: 'pg', label: 'All listings', icon: Home },
-  { id: 'hostel', label: 'Hostels', icon: Users },
-  { id: 'meals', label: 'Meals included', icon: Utensils },
-  { id: 'ac', label: 'AC rooms', icon: Snowflake },
+const CATEGORY_TABS = [
+  { id: 'PG', label: 'All PGs', icon: Home },
+  { id: 'Hostel', label: 'Student Hostels', icon: Users },
+  { id: 'Coliving', label: 'Co-Living', icon: Sparkles },
+  { id: 'Fully Furnished', label: 'AC & Furnished', icon: Snowflake },
+  { id: 'Food Included', label: 'Meals Included', icon: Utensils },
 ];
 
-/** Sample cards until live discovery data is default on homepage. */
-const SAMPLE_LISTINGS = [
+const FEATURED_STAYS = [
   {
-    name: 'Shree Balaji PG',
-    area: 'Koramangala 5th Block',
+    name: 'The Banyan Residency',
+    area: 'Koramangala 4th Block',
     city: 'Bengaluru',
-    price: '₹9,800',
-    note: 'Double sharing · Wi‑Fi · Veg meals',
+    price: '₹11,500',
+    rating: '4.9',
+    reviews: '128',
+    tag: 'Co-Living • Meals Included',
     image:
-      'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=85',
   },
   {
-    name: 'Meenakshi Ladies Hostel',
-    area: 'HSR Layout',
-    city: 'Bengaluru',
-    price: '₹8,200',
-    note: 'Women only · Laundry · Housekeeping',
+    name: 'Oakwood Student Suites',
+    area: 'Viman Nagar',
+    city: 'Pune',
+    price: '₹8,900',
+    rating: '4.8',
+    reviews: '94',
+    tag: 'Single & Double • High-Speed Wi-Fi',
     image:
-      'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=85',
   },
   {
-    name: 'Urban Nest Co‑living',
+    name: 'Saffron Crest PG',
     area: 'Gachibowli',
     city: 'Hyderabad',
-    price: '₹10,500',
-    note: 'Single & twin · Attached bath',
+    price: '₹9,500',
+    rating: '4.8',
+    reviews: '76',
+    tag: 'Verified • Zero Brokerage',
     image:
-      'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=800&q=85',
   },
 ];
 
-const CITY_DIRECTORY = [
-  { name: 'Bengaluru', areas: 'Koramangala, HSR, Indiranagar, Whitefield' },
-  { name: 'Pune', areas: 'Viman Nagar, Hinjewadi, Kothrud' },
-  { name: 'Hyderabad', areas: 'Gachibowli, Madhapur, Kondapur' },
-  { name: 'Mumbai', areas: 'Andheri East, Powai, Thane' },
-  { name: 'Gurugram', areas: 'Sector 45, DLF Phase 3, Udyog Vihar' },
-  { name: 'Chennai', areas: 'OMR, Velachery, Anna Nagar' },
+const POPULAR_CITIES = [
+  {
+    name: 'Bengaluru',
+    count: '1,200+ stays',
+    image:
+      'https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&w=600&q=80',
+    popular: 'Koramangala, HSR, Indiranagar',
+  },
+  {
+    name: 'Pune',
+    count: '800+ stays',
+    image:
+      'https://images.unsplash.com/photo-1605649487212-47bdab064df8?auto=format&fit=crop&w=600&q=80',
+    popular: 'Viman Nagar, Hinjewadi',
+  },
+  {
+    name: 'Hyderabad',
+    count: '650+ stays',
+    image:
+      'https://images.unsplash.com/photo-1605007493699-ce65834f8a00?auto=format&fit=crop&w=600&q=80',
+    popular: 'Gachibowli, Madhapur',
+  },
+  {
+    name: 'Mumbai',
+    count: '900+ stays',
+    image:
+      'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=600&q=80',
+    popular: 'Andheri, Powai, Bandra',
+  },
+  {
+    name: 'Delhi NCR',
+    count: '750+ stays',
+    image:
+      'https://images.unsplash.com/photo-1587474260584-136574528ed5?auto=format&fit=crop&w=600&q=80',
+    popular: 'Gurugram, Noida Sec 62',
+  },
 ];
 
 export default function HomePage() {
   const router = useRouter();
-  const { cities } = usePlatformCities();
-  const cityNames =
-    cities.length > 0 ? cities.map((c) => c.name) : FALLBACK_CITIES;
-
-  const [selectedCity, setSelectedCity] = useState(cityNames[0] ?? 'Bengaluru');
+  const [selectedCity, setSelectedCity] = useState('Bengaluru');
   const [moveInDate, setMoveInDate] = useState('');
-  const [roomType, setRoomType] = useState('any');
-  const [activeFilter, setActiveFilter] = useState('pg');
+  const [roomType, setRoomType] = useState('Any');
+  const [activeFilter, setActiveFilter] = useState('PG');
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
     if (selectedCity) params.set('city', selectedCity);
-    if (roomType !== 'any') params.set('roomType', roomType);
-    if (activeFilter !== 'pg') params.set('type', activeFilter);
+    if (roomType !== 'Any') params.set('roomType', roomType);
+    if (activeFilter) params.set('type', activeFilter.toLowerCase());
     router.push(`/find-pg?${params.toString()}`);
   };
 
   return (
     <MarketingShell activeNav="home">
-      <div className="pb-20 md:pb-0">
-        {/* Hero */}
-        <section className="border-b border-slate-200 bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-            <div className="max-w-2xl">
-              <p className="text-sm font-medium text-slate-600">
-                No brokerage · Owner-listed photos · Rent receipts on UPI
-              </p>
-              <h1 className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl lg:text-[2.75rem]">
-                Find a PG that matches your budget and locality.
-              </h1>
-              <p className="mt-4 text-base leading-relaxed text-slate-600">
-                Search by city and move-in date. When you book through a partner PG, KYC and monthly
-                rent stay digital—less back-and-forth on phone.
-              </p>
-            </div>
-
-            <form
-              onSubmit={handleSearch}
-              className="mt-10 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 shadow-subtle sm:p-5"
-            >
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
-                <div className="lg:col-span-4">
-                  <label className="text-xs font-medium text-slate-500">City</label>
-                  <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5">
-                    <MapPin className="h-4 w-4 text-slate-400" />
-                    <select
-                      value={selectedCity}
-                      onChange={(e) => setSelectedCity(e.target.value)}
-                      className="w-full bg-transparent text-sm font-medium text-ink focus:outline-none"
-                    >
-                      {cityNames.map((name) => (
-                        <option key={name} value={name}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="lg:col-span-3">
-                  <label className="text-xs font-medium text-slate-500">Move-in (optional)</label>
-                  <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5">
-                    <Calendar className="h-4 w-4 text-slate-400" />
-                    <input
-                      type="date"
-                      value={moveInDate}
-                      onChange={(e) => setMoveInDate(e.target.value)}
-                      className="w-full bg-transparent text-sm text-ink focus:outline-none"
-                    />
-                  </div>
-                </div>
-                <div className="lg:col-span-3">
-                  <label className="text-xs font-medium text-slate-500">Room type</label>
-                  <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5">
-                    <select
-                      value={roomType}
-                      onChange={(e) => setRoomType(e.target.value)}
-                      className="w-full bg-transparent text-sm font-medium text-ink focus:outline-none"
-                    >
-                      <option value="any">Any sharing</option>
-                      <option value="single">Single room</option>
-                      <option value="double">Double sharing</option>
-                      <option value="triple">Triple sharing</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="lg:col-span-2">
-                  <button type="submit" className="btn-primary w-full justify-center gap-2 !rounded-lg">
-                    <Search className="h-4 w-4" />
-                    Search
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-200/80 pt-4">
-                {FILTER_CHIPS.map((chip) => {
-                  const Icon = chip.icon;
-                  const on = activeFilter === chip.id;
-                  return (
-                    <button
-                      key={chip.id}
-                      type="button"
-                      onClick={() => setActiveFilter(chip.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-                        on
-                          ? 'border-brand bg-brand text-white'
-                          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-                      }`}
-                    >
-                      {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
-                      {chip.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </form>
+      <div className="pb-16 md:pb-0">
+      <section className="border-b border-slate-200/80 bg-gradient-to-b from-brand-50 via-white to-slate-50 px-4 pb-10 pt-12 sm:px-6 sm:pb-12 sm:pt-16">
+        <div className="mx-auto max-w-4xl text-center space-y-6">
+          <div className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-4 py-1.5 text-xs font-semibold text-brand-dark">
+            <ShieldCheck className="h-3.5 w-3.5 text-brand" />
+            <span>Zero Brokerage • Verified PGs &amp; Co-Living Across India</span>
           </div>
-        </section>
 
-        {/* Listings preview */}
-        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <div className="flex items-end justify-between gap-4">
+          <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight text-ink sm:text-5xl lg:text-[3.5rem]">
+            Home away from home,{' '}
+            <span className="text-brand">without the hassle.</span>
+          </h1>
+
+          <p className="mx-auto max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+            Discover verified rooms with real photos, homestyle meals, digital KYC, and transparent
+            monthly UPI rent receipts.
+          </p>
+
+          {/* Centered Airbnb-Style Pill Search Bar */}
+          <form
+            onSubmit={handleSearch}
+            className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-2 shadow-float sm:rounded-full"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-left">
+              <div className="rounded-2xl px-4 py-2 transition hover:bg-slate-50 sm:col-span-4 sm:rounded-full">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Where
+                </label>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <MapPin className="h-4 w-4 shrink-0 text-brand" />
+                  <select
+                    value={selectedCity}
+                    onChange={(e) => setSelectedCity(e.target.value)}
+                    className="w-full cursor-pointer bg-transparent text-sm font-semibold text-ink focus:outline-none"
+                  >
+                    <option value="Bengaluru">Bengaluru</option>
+                    <option value="Pune">Pune</option>
+                    <option value="Hyderabad">Hyderabad</option>
+                    <option value="Mumbai">Mumbai</option>
+                    <option value="Delhi NCR">Delhi NCR</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="sm:col-span-3 px-4 py-2 rounded-2xl sm:rounded-full hover:bg-slate-50 transition sm:border-l sm:border-slate-200/80">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Move-in
+                </label>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
+                  <input
+                    type="date"
+                    value={moveInDate}
+                    onChange={(e) => setMoveInDate(e.target.value)}
+                    className="w-full bg-transparent text-xs font-medium text-slate-900 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="sm:col-span-3 px-4 py-2 rounded-2xl sm:rounded-full hover:bg-slate-50 transition sm:border-l sm:border-slate-200/80">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Sharing
+                </label>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <Home className="w-4 h-4 text-slate-400 shrink-0" />
+                  <select
+                    value={roomType}
+                    onChange={(e) => setRoomType(e.target.value)}
+                    className="w-full cursor-pointer bg-transparent text-sm font-semibold text-ink focus:outline-none"
+                  >
+                    <option value="Any">Any Sharing</option>
+                    <option value="Single">Single Room</option>
+                    <option value="Double">Double Sharing</option>
+                    <option value="Triple">Triple Sharing</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="sm:col-span-2 flex justify-end">
+                <button
+                  type="submit"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl sm:rounded-full bg-brand px-5 py-3.5 text-sm font-bold text-white hover:bg-brand-dark transition shadow-sm"
+                >
+                  <Search className="w-4 h-4" />
+                  <span className="sm:hidden lg:inline">Search</span>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          {/* Category Icon Strip */}
+          <div className="pt-4 flex items-center justify-center gap-2 sm:gap-4 flex-wrap">
+            {CATEGORY_TABS.map((cat) => {
+              const Icon = cat.icon;
+              const active = activeFilter === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setActiveFilter(cat.id)}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition border ${
+                    active
+                      ? 'border-brand bg-brand text-white shadow-xs'
+                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{cat.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Featured Verified Stays (Large Hospitality Cards) */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 py-14">
+        <div className="flex items-end justify-between gap-4 mb-8">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-brand">
+              Handpicked Stays
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1">
+              Featured Verified PGs
+            </h2>
+          </div>
+          <Link
+            href="/find-pg"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:text-brand-dark transition shrink-0"
+          >
+            <span>Browse all stays</span>
+            <ChevronRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {FEATURED_STAYS.map((stay) => (
+            <Link
+              key={stay.name}
+              href={`/find-pg?city=${encodeURIComponent(stay.city)}`}
+              className="group rounded-3xl border border-slate-200/80 bg-white overflow-hidden shadow-subtle hover:shadow-card-hover transition duration-200"
+            >
+              <div className="relative h-60 w-full overflow-hidden bg-slate-100">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={stay.image}
+                  alt={stay.name}
+                  className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
+                />
+                <div className="absolute top-3.5 left-3.5 inline-flex items-center gap-1 rounded-full bg-white/95 backdrop-blur-xs px-3 py-1 text-[11px] font-bold text-slate-900 shadow-xs">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Verified</span>
+                </div>
+                <div className="absolute top-3.5 right-3.5 inline-flex items-center gap-1 rounded-full bg-slate-900/80 backdrop-blur-xs px-2.5 py-1 text-[11px] font-bold text-white">
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  <span>{stay.rating}</span>
+                </div>
+              </div>
+
+              <div className="p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-bold text-base text-slate-900 group-hover:text-brand transition">
+                      {stay.name}
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {stay.area}, {stay.city}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-base font-extrabold text-slate-900">{stay.price}</div>
+                    <div className="text-[10px] text-slate-400 font-medium">per month</div>
+                  </div>
+                </div>
+
+                <div className="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                  <span className="font-medium text-slate-600">{stay.tag}</span>
+                  <span className="inline-flex items-center gap-1 text-slate-400">
+                    <Wifi className="w-3.5 h-3.5" />
+                    <span>{stay.reviews} reviews</span>
+                  </span>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. Explore by City (Warm Sand Band) */}
+      <section className="bg-brand-50 border-y border-slate-200/70 py-14 px-4 sm:px-6">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex items-end justify-between gap-4 mb-8">
             <div>
-              <h2 className="text-xl font-semibold text-ink sm:text-2xl">Listings to start with</h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Illustrative properties—use search for live availability in your city.
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                Popular Cities
+              </h2>
+              <p className="text-sm text-slate-600 mt-1">
+                Explore verified hostels and co-living hubs across India&apos;s top student &amp; IT hubs.
               </p>
             </div>
             <Link
-              href="/find-pg"
-              className="hidden items-center gap-1 text-sm font-medium text-brand hover:text-brand-dark sm:inline-flex"
+              href="/cities"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:text-brand-dark transition shrink-0"
             >
-              Open full search
-              <ChevronRight className="h-4 w-4" />
+              <span>All cities</span>
+              <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
 
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {SAMPLE_LISTINGS.map((stay) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {POPULAR_CITIES.map((city) => (
               <Link
-                key={stay.name}
-                href={`/find-pg?city=${encodeURIComponent(stay.city)}`}
-                className="group overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:border-slate-300"
+                key={city.name}
+                href={`/find-pg?city=${encodeURIComponent(city.name)}`}
+                className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-subtle hover:shadow-card-hover transition"
               >
-                <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
+                <div className="relative h-48 w-full overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={stay.image}
-                    alt=""
-                    className="h-full w-full object-cover transition duration-300 group-hover:brightness-[0.97]"
+                    src={city.image}
+                    alt={city.name}
+                    className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
                   />
-                </div>
-                <div className="p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-semibold text-ink">{stay.name}</h3>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {stay.area}, {stay.city}
-                      </p>
-                    </div>
-                    <p className="text-right text-sm font-semibold text-ink">
-                      {stay.price}
-                      <span className="block text-[10px] font-normal text-slate-400">/ month</span>
-                    </p>
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
+                  <div className="absolute bottom-3.5 left-3.5 right-3.5 text-white">
+                    <div className="text-[11px] font-semibold text-amber-300">{city.count}</div>
+                    <h3 className="font-bold text-base leading-tight">{city.name}</h3>
+                    <p className="text-[11px] text-slate-300 mt-0.5 truncate">{city.popular}</p>
                   </div>
-                  <p className="mt-3 flex items-center gap-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
-                    <Wifi className="h-3.5 w-3.5 text-slate-400" />
-                    {stay.note}
-                  </p>
                 </div>
               </Link>
             ))}
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Cities */}
-        <section className="border-y border-slate-200 bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-            <h2 className="text-xl font-semibold text-ink sm:text-2xl">Cities we cover</h2>
-            <p className="mt-1 max-w-xl text-sm text-slate-600">
-              Pick a city to see PGs and hostels in common work and college neighbourhoods.
+      {/* 5. How It Works & Operator Banner */}
+      <section id="how-it-works" className="mx-auto max-w-7xl px-4 sm:px-6 py-16 space-y-12">
+        <div className="text-center max-w-2xl mx-auto">
+          <span className="text-xs font-bold uppercase tracking-wider text-brand">
+            How ApnaSpace Works
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1">
+            Move in with zero paperwork
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[
+            {
+              icon: CheckCircle2,
+              step: '01',
+              title: 'Compare Verified Stays',
+              desc: 'Browse real photos, transparent monthly rent, food menus, and room layouts with zero brokerage.',
+              color: 'bg-brand-50 text-brand',
+            },
+            {
+              icon: FileCheck2,
+              step: '02',
+              title: 'Instant Digital KYC',
+              desc: 'Complete Aadhaar KYC and review your stay terms digitally from your phone before move-in.',
+              color: 'bg-brand-50 text-brand-dark',
+            },
+            {
+              icon: Wallet,
+              step: '03',
+              title: 'UPI Rent & Clean Exit',
+              desc: 'Pay monthly invoices via UPI, download receipts anytime, and track deposit settlement.',
+              color: 'bg-slate-100 text-slate-700',
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.step}
+                className="rounded-3xl bg-brand-50 border border-slate-200/80 p-7 hover:bg-white hover:shadow-card transition"
+              >
+                <div className="flex items-center justify-between mb-5">
+                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${item.color}`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <span className="text-xs font-extrabold text-slate-300">{item.step}</span>
+                </div>
+                <h3 className="text-base font-bold text-slate-900">{item.title}</h3>
+                <p className="mt-2 text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Espresso Contrast Banner for PG Operators */}
+        <div className="flex flex-col justify-between gap-6 rounded-3xl bg-gradient-to-br from-navy via-navy-800 to-brand-dark p-8 text-white shadow-card sm:p-10 lg:flex-row lg:items-center">
+          <div className="max-w-2xl space-y-2">
+            <span className="inline-block rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-amber-300">
+              For PG Owners &amp; Co-Living Operators
+            </span>
+            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Run your PG effortlessly — from bed matrix to rent collection.
+            </h3>
+            <p className="text-sm text-slate-300">
+              Automate monthly invoicing, verify resident KYC, and monitor real-time occupancy &amp; anomaly alerts.
             </p>
-            <ul className="mt-8 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-slate-50/50">
-              {CITY_DIRECTORY.map((city) => (
-                <li key={city.name}>
-                  <Link
-                    href={`/find-pg?city=${encodeURIComponent(city.name)}`}
-                    className="flex flex-col gap-1 px-4 py-4 transition hover:bg-white sm:flex-row sm:items-center sm:justify-between sm:px-5"
-                  >
-                    <span className="font-medium text-ink">{city.name}</span>
-                    <span className="text-sm text-slate-500">{city.areas}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
-              href="/cities"
-              className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand"
+              href="/owner"
+              className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-bold text-white hover:bg-brand-dark transition"
             >
-              All cities
-              <ChevronRight className="h-4 w-4" />
+              <span>Open Owner Dashboard</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/pricing"
+              className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 transition"
+            >
+              <span>View Pricing</span>
             </Link>
           </div>
-        </section>
-
-        {/* How it works + owners */}
-        <section id="how-it-works" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-            <div>
-              <h2 className="text-xl font-semibold text-ink">How it works for residents</h2>
-              <ol className="mt-6 space-y-6">
-                {[
-                  {
-                    title: 'Shortlist in your locality',
-                    body: 'Filter by budget, sharing, and meals. Photos and rent are listed upfront.',
-                  },
-                  {
-                    title: 'Complete KYC before move-in',
-                    body: 'Upload ID on your phone. The PG gets a clear record—no repeated photocopies.',
-                  },
-                  {
-                    title: 'Pay rent and keep receipts',
-                    body: 'Monthly invoices and UPI payments stay in your resident account.',
-                  },
-                ].map((step, i) => (
-                  <li key={step.title} className="flex gap-4">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-500">
-                      {i + 1}
-                    </span>
-                    <div>
-                      <h3 className="font-medium text-ink">{step.title}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-slate-600">{step.body}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-slate-900 p-8 text-white">
-              <p className="text-sm font-medium text-slate-400">For PG owners</p>
-              <h2 className="mt-2 text-xl font-semibold leading-snug">
-                Beds, rent, and reminders on one dashboard.
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-400">
-                Stop chasing rent on WhatsApp. See who is due, who moved in, and which room is empty.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/register" className="btn-primary !rounded-lg gap-2">
-                  List your PG
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/pricing"
-                  className="inline-flex items-center justify-center rounded-lg border border-slate-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
-                >
-                  See pricing
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
+        </div>
+      </section>
       </div>
     </MarketingShell>
   );

@@ -237,17 +237,23 @@ export function LoginForm() {
           />
         </form>
 
-      <div className="space-y-3 border-t border-slate-200 pt-4 text-center text-xs text-slate-500">
+      <div className="space-y-2 pt-2 text-center text-xs text-slate-500">
         <p>
           Resident?{' '}
-          <Link href="/login/resident" className="font-semibold text-brand hover:text-brand-dark">
+          <Link
+            href="/login/resident"
+            className="font-bold text-[#1F4B99] hover:text-[#163875] transition"
+          >
             Sign in with Google or OTP
           </Link>
         </p>
         <p>
-          PG owner?{' '}
-          <Link href="/register" className="font-semibold text-brand hover:text-brand-dark">
-            List your property
+          <span>Are you a PG owner looking to list your property? </span>
+          <Link
+            href="/register"
+            className="font-bold text-[#1F4B99] hover:text-[#163875] transition"
+          >
+            Create PG Account
           </Link>
         </p>
       </div>

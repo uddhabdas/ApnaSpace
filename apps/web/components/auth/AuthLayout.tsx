@@ -2,7 +2,16 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check } from 'lucide-react';
+import {
+  Building2,
+  ShieldCheck,
+  CheckCircle2,
+  Users,
+  Key,
+  Star,
+  Sparkles,
+  ArrowLeft,
+} from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
 
 interface AuthLayoutProps {
@@ -13,93 +22,142 @@ interface AuthLayoutProps {
   backLabel?: string;
 }
 
-const TRUST_POINTS = [
-  'Residents pay rent by UPI and keep receipts in one place.',
-  'Owners track beds, dues, and move-ins without spreadsheets.',
-  'KYC and stay details stay with the PG—not buried in WhatsApp.',
-];
-
 export function AuthLayout({
   children,
   title,
   subtitle,
   backHref = '/',
-  backLabel = 'Back',
+  backLabel = 'Back to Home',
 }: AuthLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row">
-      <aside className="hidden border-r border-slate-800 bg-slate-900 px-10 py-12 text-white lg:flex lg:w-[42%] xl:w-[40%] lg:flex-col">
-        <div className="flex items-center justify-between">
-          <Link href="/">
-            <Logo theme="dark" height={36} priority />
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col lg:flex-row font-sans selection:bg-[#1F4B99] selection:text-white">
+      {/* Left Brand Showcase Column (Desktop Only) */}
+      <div className="hidden lg:flex lg:w-5/12 xl:w-1/2 bg-[#0F172A] text-white flex-col justify-between p-12 relative overflow-hidden">
+        {/* Background Decorative Mesh Glow */}
+        <div className="absolute -top-32 -left-32 w-96 h-96 bg-[#1F4B99]/30 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl pointer-events-none" />
+
+        {/* Top Logo & Back Link */}
+        <div className="relative z-10 flex items-center justify-between">
+          <Link href="/" className="flex items-center group">
+            <Logo theme="dark" height={40} priority />
           </Link>
+
           <Link
             href={backHref}
-            className="inline-flex items-center gap-1.5 text-sm text-slate-400 transition hover:text-white"
+            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition bg-slate-800/60 px-3 py-1.5 rounded-full border border-slate-700/60"
           >
-            <ArrowLeft className="h-4 w-4" />
-            {backLabel}
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{backLabel}</span>
           </Link>
         </div>
 
-        <div className="my-auto max-w-md py-16">
-          <h2 className="text-2xl font-semibold leading-snug tracking-tight xl:text-[1.75rem]">
-            PG living runs smoother when rent, rooms, and records match.
+        {/* Center Marketing Headline & Lifestyle Visual */}
+        <div className="relative z-10 my-auto py-10 space-y-8 max-w-lg">
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/10 px-3.5 py-1 text-xs font-semibold text-blue-300">
+            <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+            <span>Verified PG &amp; Co-Living, Nationwide</span>
+          </div>
+
+          <h2 className="text-3xl xl:text-4xl font-extrabold tracking-tight leading-tight text-white">
+            Smart, Secure PG &amp; Hostel Living, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-300">Simplified.</span>
           </h2>
-          <p className="mt-4 text-sm leading-relaxed text-slate-400">
-            ApnaSpace is built for paying-guest and hostel operators in India—and the people who
-            stay with them.
+
+          <p className="text-sm text-slate-300 leading-relaxed">
+            From quick OTP sign-in for residents to automated rent reminders and occupancy dashboards — ApnaSpace keeps PG life simple for everyone.
           </p>
-          <ul className="mt-8 space-y-4 border-t border-slate-800 pt-8">
-            {TRUST_POINTS.map((line) => (
-              <li key={line} className="flex gap-3 text-sm text-slate-300">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-300" strokeWidth={2.5} />
-                <span>{line}</span>
-              </li>
-            ))}
-          </ul>
+
+          {/* Testimonial / Trust Card */}
+          <div className="p-5 rounded-2xl bg-slate-800/70 border border-slate-700/80 shadow-lg backdrop-blur-sm space-y-3">
+            <div className="flex items-center gap-1 text-amber-400">
+              {[...Array(5)].map((_, i) => (
+                <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
+              ))}
+              <span className="text-xs font-bold text-slate-200 ml-2">4.9 / 5.0 Rating</span>
+            </div>
+            <p className="text-xs text-slate-300 italic">
+              &quot;Switching to ApnaSpace cut down our rent follow-ups to zero. Our residents love paying rent through the portal, and onboarding takes under two minutes.&quot;
+            </p>
+            <div className="flex items-center gap-2.5 pt-1">
+              <div className="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs">
+                V
+              </div>
+              <div>
+                <p className="text-xs font-bold text-white leading-none">Vikram Malhotra</p>
+                <p className="text-[10px] text-slate-400 mt-0.5">Operator of Demo PG Alpha, Hyderabad</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Value Badges */}
+          <div className="grid grid-cols-3 gap-3 pt-2">
+            <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/50">
+              <p className="text-lg font-bold text-white">50k+</p>
+              <p className="text-[11px] text-slate-400">Happy Residents</p>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/50">
+              <p className="text-lg font-bold text-white">450+</p>
+              <p className="text-[11px] text-slate-400">Verified Properties</p>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/50">
+              <p className="text-lg font-bold text-white">99.9%</p>
+              <p className="text-[11px] text-slate-400">Uptime SLA</p>
+            </div>
+          </div>
         </div>
 
-        <p className="text-xs text-slate-500">© {new Date().getFullYear()} ApnaSpace</p>
-      </aside>
+        {/* Footer info */}
+        <div className="relative z-10 flex items-center justify-between text-xs text-slate-400 pt-6 border-t border-slate-800/80">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <span>256-Bit SSL Encrypted Session</span>
+          </div>
+          <span>© 2026 ApnaSpace</span>
+        </div>
+      </div>
 
-      <div className="flex flex-1 flex-col px-4 py-6 sm:px-8 md:py-10">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-5 lg:hidden">
-          <Link href="/">
-            <Logo height={32} priority />
+      {/* Right Form Column (Desktop & Mobile) */}
+      <div className="flex-1 flex flex-col justify-between p-4 sm:p-8 md:p-12 overflow-y-auto">
+        {/* Mobile Top Header */}
+        <div className="lg:hidden flex items-center justify-between pb-6 mb-4 border-b border-slate-200">
+          <Link href="/" className="flex items-center group">
+            <Logo theme="light" height={34} priority />
           </Link>
           <Link
             href={backHref}
-            className="flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-brand"
+            className="text-xs font-semibold text-slate-600 hover:text-[#1F4B99] flex items-center gap-1 transition"
           >
-            <ArrowLeft className="h-4 w-4" />
-            {backLabel}
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{backLabel}</span>
           </Link>
         </div>
 
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-6">
-          <header className="mb-8">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[1.65rem]">
+        {/* Centered Auth Card Container */}
+        <div className="w-full max-w-md mx-auto my-auto py-4">
+          <div className="mb-6 text-center sm:text-left">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A]">
               {title}
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">{subtitle}</p>
-          </header>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1.5">{subtitle}</p>
+          </div>
+
+          {/* Form Content */}
           {children}
         </div>
 
-        <footer className="mx-auto w-full max-w-md pb-2 text-center text-xs text-slate-500">
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            <Link href="/terms" className="hover:text-brand">
-              Terms
-            </Link>
-            <Link href="/privacy" className="hover:text-brand">
-              Privacy
-            </Link>
-            <Link href="/pricing" className="hover:text-brand">
-              Pricing
-            </Link>
+        {/* Mobile / Shared Footer */}
+        <div className="pt-8 text-center text-xs text-slate-400">
+          <div className="flex items-center justify-center gap-4 text-slate-500 mb-2">
+            <Link href="/terms" className="hover:text-[#1F4B99] transition">Terms</Link>
+            <span>•</span>
+            <Link href="/privacy" className="hover:text-[#1F4B99] transition">Privacy</Link>
+            <span>•</span>
+            <Link href="/pricing" className="hover:text-[#1F4B99] transition">Pricing</Link>
+            <span>•</span>
+            <a href={`mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@apnaspace.app'}`} className="hover:text-[#1F4B99] transition">Support</a>
           </div>
-        </footer>
+          <p>© 2026 ApnaSpace Technologies Pvt Ltd. All rights reserved.</p>
+        </div>
       </div>
     </div>
   );
