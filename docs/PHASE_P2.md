@@ -20,7 +20,7 @@
 
 ## PWA push
 
-- Service worker: `apps/web/public/sw.js`, registration via `PwaRegister`.
+- Service worker: `apps/web/public/pwa-sw.js`, registration via `PwaRegister`.
 - `POST /push/subscribe`, `GET /push/vapid-public-key` (set `VAPID_PUBLIC_KEY` in API env).
 
 Migration: `20241210160000_phase_p2_p3_growth`.

@@ -16,7 +16,7 @@ export function PwaRegister() {
   useEffect(() => {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
 
-    void navigator.serviceWorker.register('/sw.js').catch(() => {});
+    void navigator.serviceWorker.register('/pwa-sw.js').catch(() => {});
 
     const askPush = async () => {
       if (!('PushManager' in window) || Notification.permission === 'denied') return;
