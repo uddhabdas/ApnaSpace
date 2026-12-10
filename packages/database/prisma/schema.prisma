@@ -362,6 +362,10 @@ model Tenant {
   menus            Menu[]
   mealAttendance   MealAttendance[]
   messCharges      MessCharge[]
+  messProcurements MessProcurement[]
+  propertyExpenses PropertyExpense[]
+  roomUtilityReadings RoomUtilityReading[]
+  residentMessPreferences ResidentMessPreference[]
   inventoryItems   InventoryItem[]
   publicListings   PublicListing[]
   enquiries        Enquiry[]
@@ -491,6 +495,10 @@ model Property {
   stays     Stay[]
   listings  PublicListing[]
   receipts  Receipt[]
+  visitors  Visitor[]
+  propertyExpenses PropertyExpense[]
+  messProcurements MessProcurement[]
+  roomUtilityReadings RoomUtilityReading[]
 
   @@unique([tenantId, slug])
   @@index([tenantId, status])
@@ -575,6 +583,7 @@ model Room {
   beds     Bed[]
   inventory InventoryItem[]
   notices  NoticeTarget[]
+  utilityReadings RoomUtilityReading[]
 
   @@unique([tenantId, floorId, number])
   @@index([tenantId, status])
@@ -647,6 +656,8 @@ model Resident {
   checkoutRequests CheckoutRequest[]
   leaveRequests LeaveRequest[]
   mealAttendance MealAttendance[]
+  messPreference ResidentMessPreference?
+  hostedVisitors Visitor[] @relation("VisitorHost")
   payments  Payment[]
   receipts  Receipt[]
   notifications Notification[]
@@ -1209,17 +1220,99 @@ model NoticeTarget {
 }
 
 model Visitor {
-  id        String   @id @default(uuid())
-  tenantId  String   @map("tenant_id")
-  name      String
-  phone     String?
-  visitedAt DateTime @map("visited_at")
-  notes     String?
+  id              String    @id @default(uuid())
+  tenantId        String    @map("tenant_id")
+  propertyId      String?   @map("property_id")
+  hostResidentId  String?   @map("host_resident_id")
+  name            String
+  phone           String?
+  purpose         String?
+  status          String    @default("EXPECTED")
+  qrToken         String    @unique @map("qr_token")
+  visitedAt       DateTime  @map("visited_at")
+  checkedInAt     DateTime? @map("checked_in_at")
+  checkedOutAt    DateTime? @map("checked_out_at")
+  notes           String?
+  createdAt       DateTime  @default(now()) @map("created_at")
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  property     Property? @relation(fields: [propertyId], references: [id])
+  hostResident Resident? @relation("VisitorHost", fields: [hostResidentId], references: [id])
+
+  @@index([tenantId, status])
+  @@map("visitors")
+}
+
+model ResidentMessPreference {
+  id         String   @id @default(uuid())
+  tenantId   String   @map("tenant_id")
+  residentId String   @unique @map("resident_id")
+  optedIn    Boolean  @default(true) @map("opted_in")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
-  @@map("visitors")
+  @@map("resident_mess_preferences")
+}
+
+model MessProcurement {
+  id               String   @id @default(uuid())
+  tenantId         String   @map("tenant_id")
+  propertyId       String?  @map("property_id")
+  expenseDate      DateTime @map("expense_date")
+  amountPaise      Int      @map("amount_paise")
+  category         String
+  notes            String?
+  recordedByUserId String?  @map("recorded_by_user_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  property Property? @relation(fields: [propertyId], references: [id])
+
+  @@index([tenantId, expenseDate])
+  @@map("mess_procurements")
+}
+
+model PropertyExpense {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  propertyId  String   @map("property_id")
+  category    String
+  amountPaise Int      @map("amount_paise")
+  expenseDate DateTime @map("expense_date")
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id])
+
+  @@index([tenantId, propertyId, expenseDate])
+  @@map("property_expenses")
+}
+
+model RoomUtilityReading {
+  id                   String   @id @default(uuid())
+  tenantId             String   @map("tenant_id")
+  propertyId           String   @map("property_id")
+  roomId               String   @map("room_id")
+  meterType            String   @map("meter_type")
+  readingValue         Float    @map("reading_value")
+  previousReadingValue Float?   @map("previous_reading_value")
+  unitsConsumed        Float?   @map("units_consumed")
+  ratePaisePerUnit     Int?     @map("rate_paise_per_unit")
+  totalChargePaise     Int?     @map("total_charge_paise")
+  readAt               DateTime @map("read_at")
+  recordedByUserId     String?  @map("recorded_by_user_id")
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id])
+  room     Room     @relation(fields: [roomId], references: [id])
+
+  @@index([tenantId, roomId, readAt])
+  @@map("room_utility_readings")
 }
 
 model LeaveRequest {

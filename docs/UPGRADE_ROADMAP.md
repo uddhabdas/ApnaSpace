@@ -22,9 +22,9 @@ Tracking document for ApnaSpace go-live and growth work. Status reflects `main` 
 | Item | Status | Notes |
 |------|--------|-------|
 | Owner & manager maintenance / complaints desk | **Done** | `/owner/maintenance`, `/manager/maintenance`; API `GET/PATCH /complaints` |
-| Mess / food & kitchen operations | Planned | Schema hints; no kitchen UI |
-| Utility sub-metering & property P&L | Planned | — |
-| Staff RBAC & visitor log / gate pass | Planned | RBAC exists; no `/owner/staff` or visitor QR |
+| Mess / food & kitchen operations | **Done** | Menus, attendance, procurement, resident opt-in — [PHASE_P1.md](./PHASE_P1.md) |
+| Utility sub-metering & property P&L | **Done** | `utility-readings` + `property-pl/summary` |
+| Staff RBAC & visitor log / gate pass | **Done** | `/staff`, visitor QR pass + check-in/out |
 
 ---
 

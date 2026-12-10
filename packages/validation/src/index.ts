@@ -59,3 +59,4 @@ export * from './platform';
 export * from './subscriptions';
 export * from './analytics';
 export * from './compliance';
+export * from './operations';

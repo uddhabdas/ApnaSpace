@@ -20,6 +20,10 @@ import {
   Check,
   Wallet,
   Wrench,
+  UtensilsCrossed,
+  UserCheck,
+  UsersRound,
+  PieChart,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { PortalAuthGuard } from '@/components/auth/PortalAuthGuard';
@@ -41,6 +45,8 @@ const navSections: PortalNavSection[] = [
     items: [
       { href: '/owner/residents', label: 'Residents', icon: Users },
       { href: '/owner/maintenance', label: 'Maintenance Desk', icon: Wrench },
+      { href: '/owner/mess', label: 'Mess & Kitchen', icon: UtensilsCrossed },
+      { href: '/owner/visitors', label: 'Visitors', icon: UserCheck },
       { href: '/owner/rent-plans', label: 'Rent Plans', icon: Receipt },
       { href: '/owner/checkouts', label: 'Check-outs', icon: LogOut },
     ],
@@ -50,6 +56,7 @@ const navSections: PortalNavSection[] = [
     items: [
       { href: '/owner/invoices', label: 'Invoices & Billing', icon: CreditCard },
       { href: '/owner/payments', label: 'Payment Collections', icon: Wallet },
+      { href: '/owner/property-pl', label: 'Property P&L', icon: PieChart },
     ],
   },
   {
@@ -58,6 +65,7 @@ const navSections: PortalNavSection[] = [
       { href: '/owner/notifications', label: 'Notifications', icon: Bell },
       { href: '/owner/public-profile', label: 'Public Profile', icon: Globe },
       { href: '/owner/billing', label: 'SaaS Subscription', icon: ShieldCheck, badge: 'Active' },
+      { href: '/owner/staff', label: 'Staff', icon: UsersRound },
       { href: '/owner/settings', label: 'Settings', icon: Settings },
     ],
   },
