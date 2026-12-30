@@ -299,6 +299,32 @@ export class WarehouseIngestService {
         break;
       }
 
+      case 'mess.charge.posted': {
+        const messChargeId = payload.messChargeId || event.aggregateId;
+        await tx.factMessCharge.upsert({
+          where: {
+            tenantId_messChargeId: {
+              tenantId: event.tenantId,
+              messChargeId,
+            },
+          },
+          create: {
+            messChargeId,
+            tenantId: event.tenantId,
+            residentId: payload.residentId || 'tenant-aggregate',
+            amount: BigInt(payload.amount || payload.amountPaise || 0),
+            currency: payload.currency || 'INR',
+            chargeDate: new Date(payload.headcountDate || payload.chargeDate || event.occurredAt),
+            eventId: event.eventId,
+            ingestedAt: new Date(),
+          },
+          update: {
+            amount: BigInt(payload.amount || payload.amountPaise || 0),
+          },
+        });
+        break;
+      }
+
       default:
         // Other domain events are retained in raw & staging layers
         break;
@@ -520,6 +546,76 @@ export class WarehouseIngestService {
       });
     }
 
+    // 6. DimUserKyc (SCD Type 2: DigiLocker/KYC status over time across PGs)
+    const kycRows = await (this.prisma.raw as any).residentKyc.findMany({
+      include: { resident: { select: { userId: true } } },
+    });
+    for (const k of kycRows) {
+      const userId = k.resident?.userId || k.residentId;
+      const hash = this.computeHash({ status: k.status, provider: k.provider });
+      const current = await (this.prisma.raw as any).dimUserKyc.findFirst({
+        where: { userId, isCurrent: true },
+      });
+
+      if (!current) {
+        await (this.prisma.raw as any).dimUserKyc.create({
+          data: {
+            userId,
+            kycId: k.id,
+            status: k.status,
+            provider: k.provider,
+            validFrom: k.verifiedAt || k.createdAt || now,
+            isCurrent: true,
+            rowHash: hash,
+          },
+        });
+      } else if (current.rowHash !== hash) {
+        await (this.prisma.raw as any).dimUserKyc.update({
+          where: { surrogateKey: current.surrogateKey },
+          data: { validTo: now, isCurrent: false },
+        });
+        await (this.prisma.raw as any).dimUserKyc.create({
+          data: {
+            userId,
+            kycId: k.id,
+            status: k.status,
+            provider: k.provider,
+            validFrom: now,
+            isCurrent: true,
+            rowHash: hash,
+          },
+        });
+      }
+    }
+
+    // 7. DimDate (Standard date spine: trailing 90 days + forward 30 days)
+    const monthNames = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    for (let offset = -90; offset <= 30; offset++) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offset));
+      const y = d.getUTCFullYear();
+      const m = d.getUTCMonth() + 1;
+      const day = d.getUTCDate();
+      const dateKey = y * 10000 + m * 100 + day;
+      const dow = d.getUTCDay();
+      await (this.prisma.raw as any).dimDate.upsert({
+        where: { dateKey },
+        create: {
+          dateKey,
+          date: d,
+          year: y,
+          quarter: Math.ceil(m / 3),
+          month: m,
+          monthName: monthNames[m - 1],
+          dayOfWeek: dow,
+          isWeekend: dow === 0 || dow === 6,
+        },
+        update: {},
+      });
+    }
+
     this.logger.log('SCD2 dimension synchronization completed.');
     return { success: true };
   }
@@ -704,6 +800,102 @@ export class WarehouseIngestService {
       invoicesBackfilled: invoices.length,
       paymentsBackfilled: payments.length,
       staysBackfilled: stays.length,
+    };
+  }
+
+  /**
+   * Section 9.1: Rebuild marts from the raw layer without touching OLTP
+   */
+  async replayFromRaw(limit = 1000) {
+    this.logger.log(`Replaying up to ${limit} raw events into staging & marts...`);
+    const rawEvents = await (this.prisma.raw as any).warehouseRawEvent.findMany({
+      orderBy: { ingestedAt: 'asc' },
+      take: limit,
+    });
+
+    let replayedCount = 0;
+    for (const raw of rawEvents) {
+      await this.prisma.raw.$transaction(async (tx: any) => {
+        const staging = await tx.warehouseStagingEvent.findUnique({
+          where: { eventId: raw.eventId },
+        });
+
+        const aggregateId =
+          staging?.aggregateId ||
+          (raw.payload as any)?.paymentId ||
+          (raw.payload as any)?.invoiceId ||
+          (raw.payload as any)?.stayId ||
+          (raw.payload as any)?.bedId ||
+          raw.eventId;
+
+        if (!staging) {
+          await tx.warehouseStagingEvent.create({
+            data: {
+              eventId: raw.eventId,
+              eventType: raw.eventType,
+              tenantId: raw.tenantId,
+              aggregateId,
+              aggregateVersion: Number(raw.offset || 1),
+              occurredAt: raw.ingestedAt,
+              payload: raw.payload as any,
+              processed: true,
+              ingestedAt: new Date(),
+            },
+          });
+        }
+
+        await this.processFactFromEvent(tx, {
+          eventId: raw.eventId,
+          eventType: raw.eventType,
+          tenantId: raw.tenantId,
+          aggregateId,
+          aggregateVersion: Number(raw.offset || 1),
+          occurredAt: staging?.occurredAt || raw.ingestedAt,
+          payload: raw.payload,
+        });
+      });
+      replayedCount++;
+    }
+
+    return {
+      rawScanned: rawEvents.length,
+      replayedCount,
+    };
+  }
+
+  /**
+   * Section 12: Trace any event_id from Fact -> Staging -> Raw -> Outbox -> AuditLog
+   */
+  async traceLineage(eventId: string) {
+    const [outbox, raw, staging, factInvoice, factPayment, factMess] = await Promise.all([
+      (this.prisma.raw as any).outboxEvent.findUnique({ where: { eventId } }),
+      (this.prisma.raw as any).warehouseRawEvent.findFirst({ where: { eventId } }),
+      (this.prisma.raw as any).warehouseStagingEvent.findUnique({ where: { eventId } }),
+      (this.prisma.raw as any).factInvoiceIssued.findFirst({ where: { eventId } }),
+      (this.prisma.raw as any).factPayment.findFirst({ where: { eventId } }),
+      (this.prisma.raw as any).factMessCharge.findFirst({ where: { eventId } }),
+    ]);
+
+    const aggregateId = staging?.aggregateId || outbox?.aggregateId || null;
+    const auditLogs = aggregateId
+      ? await (this.prisma.raw as any).auditLog.findMany({
+          where: { entityId: aggregateId },
+          orderBy: { createdAt: 'desc' },
+          take: 5,
+        })
+      : [];
+
+    return {
+      eventId,
+      outbox,
+      raw,
+      staging,
+      facts: {
+        invoice: factInvoice,
+        payment: factPayment,
+        messCharge: factMess,
+      },
+      auditLogs,
     };
   }
 }

@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
+import { z } from 'zod';
 import {
   createTenantSchema,
   tenantListQuerySchema,
@@ -141,9 +142,20 @@ export class PlatformController {
   async assignOwner(
     @Param('id') id: string,
     @Req() req: Request,
-    @Body() body: any,
+    @Body(
+      new ZodValidationPipe(
+        z.object({
+          fullName: z.string().min(2).max(120).optional(),
+          email: z.string().email().optional(),
+          mobile: z.string().min(8).max(20).optional(),
+          password: z.string().min(8).max(128).optional(),
+          userId: z.string().uuid().optional(),
+        }),
+      ),
+    )
+    body: Record<string, unknown>,
   ) {
-    const res = await this.platform.assignOwner(id, body, req.user?.id);
+    const res = await this.platform.assignOwner(id, body as any, req.user?.id);
     return {
       ...res,
       success: true,
@@ -156,9 +168,20 @@ export class PlatformController {
   async assignOwnerAlias(
     @Param('id') id: string,
     @Req() req: Request,
-    @Body() body: any,
+    @Body(
+      new ZodValidationPipe(
+        z.object({
+          fullName: z.string().min(2).max(120).optional(),
+          email: z.string().email().optional(),
+          mobile: z.string().min(8).max(20).optional(),
+          password: z.string().min(8).max(128).optional(),
+          userId: z.string().uuid().optional(),
+        }),
+      ),
+    )
+    body: Record<string, unknown>,
   ) {
-    const res = await this.platform.assignOwner(id, body, req.user?.id);
+    const res = await this.platform.assignOwner(id, body as any, req.user?.id);
     return {
       ...res,
       success: true,
@@ -184,5 +207,56 @@ export class PlatformController {
   async search(@Query('q') q?: string) {
     const res = await this.platform.globalSearch(q || '');
     return { success: true, data: res, ...res };
+  }
+
+  @Get('users')
+  async listUsers(
+    @Query('search') search?: string,
+    @Query('role') role?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const res = await this.platform.listUsers({
+      search,
+      role,
+      page: page ? parseInt(page, 10) : 1,
+      limit: limit ? parseInt(limit, 10) : 50,
+    });
+    return { ...res, success: true, data: res.items };
+  }
+
+  @Get('properties')
+  async listProperties(
+    @Query('search') search?: string,
+    @Query('city') city?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const res = await this.platform.listGlobalProperties({
+      search,
+      city,
+      page: page ? parseInt(page, 10) : 1,
+      limit: limit ? parseInt(limit, 10) : 50,
+    });
+    return { ...res, success: true, data: res.items };
+  }
+
+  @Get('revenue')
+  async getRevenue() {
+    const res = await this.platform.getRevenueSummary();
+    return { success: true, data: res, ...res };
+  }
+
+  @Get('payouts')
+  async getPayouts() {
+    const res = await this.platform.getPayoutsSummary();
+    return { success: true, data: res.items, ...res };
+  }
+
+  @Post('tenants/:id/approve')
+  @HttpCode(200)
+  async approveTenant(@Param('id') id: string, @Req() req: Request) {
+    const res = await this.platform.approveTenant(id, req.user?.id);
+    return { success: true, data: res };
   }
 }

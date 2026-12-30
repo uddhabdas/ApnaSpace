@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState, Suspense } from 'react';
+import { getApiBaseUrl } from '@/lib/api';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { isDemoLoginEnabled } from '@/lib/demo';
 import {
   ShieldCheck,
   Lock,
@@ -38,7 +40,7 @@ function AdminLoginForm() {
     setError(null);
 
     try {
-      const res = await fetch('http://localhost:4000/auth/login', {
+      const res = await fetch(`${getApiBaseUrl()}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: email, password }),
@@ -78,7 +80,7 @@ function AdminLoginForm() {
     setError(null);
 
     try {
-      const res = await fetch('http://localhost:4000/auth/login', {
+      const res = await fetch(`${getApiBaseUrl()}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -107,7 +109,7 @@ function AdminLoginForm() {
         window.dispatchEvent(new Event('apnaspace_auth_change'));
         router.push(getRedirectTarget());
       } else {
-        setError('Demo sign-in failed. Please verify API server status.');
+        setError(data.error?.message || 'Demo sign-in failed. Please verify API server status.');
       }
     } catch {
       setError('Connection to API server failed.');
@@ -118,7 +120,7 @@ function AdminLoginForm() {
 
 
   return (
-    <div className="min-h-screen bg-[#0F172A] text-slate-100 flex flex-col justify-center items-center p-4 sm:p-6 font-sans">
+    <div className="min-h-screen bg-[#101B35] text-slate-100 flex flex-col justify-center items-center p-4 sm:p-6 font-sans">
       <div className="w-full max-w-md space-y-6">
         {/* Brand */}
         <div className="text-center space-y-2">
@@ -136,6 +138,8 @@ function AdminLoginForm() {
         {/* Card */}
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
           {/* Quick Demo CTA */}
+          {isDemoLoginEnabled() && (
+          <>
           <div className="p-3.5 rounded-2xl bg-gradient-to-r from-blue-900/40 via-indigo-900/40 to-slate-900 border border-blue-500/30 space-y-2">
             <div className="flex items-center justify-between text-xs font-semibold text-blue-300">
               <span className="flex items-center gap-1.5">
@@ -162,6 +166,8 @@ function AdminLoginForm() {
             </span>
             <div className="flex-grow border-t border-slate-800" />
           </div>
+          </>
+          )}
 
           {error && (
             <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
@@ -243,7 +249,7 @@ function AdminLoginForm() {
 
 export default function AdminLoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0F172A]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#101B35]" />}>
       <AdminLoginForm />
     </Suspense>
   );

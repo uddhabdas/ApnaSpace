@@ -403,13 +403,38 @@ export class BillingService {
       throw new BadRequestException('Invoice has no line items');
     }
 
-    const updated = await this.prisma.db.invoice.update({
-      where: { id },
-      data: {
-        status: InvoiceStatus.ISSUED,
-        issuedAt: new Date(),
-      },
-      include: { items: true },
+    const issuedAt = new Date();
+    const updated = await this.prisma.raw.$transaction(async (tx) => {
+      const inv = await tx.invoice.update({
+        where: { id },
+        data: {
+          status: InvoiceStatus.ISSUED,
+          issuedAt,
+        },
+        include: { items: true },
+      });
+
+      if (this.outbox) {
+        await this.outbox.recordEvent(tx, {
+          eventType: 'billing.invoice.issued',
+          tenantId: invoice.tenantId,
+          aggregateId: invoice.id,
+          aggregateVersion: 1,
+          occurredAt: issuedAt,
+          payload: {
+            invoiceId: invoice.id,
+            stayId: invoice.stayId,
+            residentId: invoice.stay?.residentId,
+            totalAmount: invoice.totalPaise,
+            taxAmount: 0,
+            currency: 'INR',
+            issuedAt: inv.issuedAt,
+            dueAt: invoice.dueDate,
+          },
+        });
+      }
+
+      return inv;
     });
 
     await this.audit.log({
@@ -418,25 +443,6 @@ export class BillingService {
       entityId: id,
       metadata: { number: invoice.number, totalPaise: invoice.totalPaise },
     });
-
-    if (this.outbox) {
-      await this.outbox.recordEvent(this.prisma.raw, {
-        eventType: 'billing.invoice.issued',
-        tenantId: invoice.tenantId,
-        aggregateId: invoice.id,
-        aggregateVersion: 1,
-        payload: {
-          invoiceId: invoice.id,
-          stayId: invoice.stayId,
-          residentId: invoice.stay?.residentId,
-          totalAmount: invoice.totalPaise,
-          taxAmount: 0,
-          currency: 'INR',
-          issuedAt: updated.issuedAt,
-          dueAt: invoice.dueDate,
-        },
-      });
-    }
 
     if (invoice.stay?.residentId) {
       await this.maybeAdvanceToPaymentPending(invoice.stay.residentId);

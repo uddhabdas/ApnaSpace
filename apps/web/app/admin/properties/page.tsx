@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
+import { apiFetch } from '@/lib/api';
 import {
   Search,
   Plus,
@@ -117,6 +118,25 @@ export default function AdminPropertiesPage() {
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [actionMenuOpen, setActionMenuOpen] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiFetch<{ success: boolean; data: Array<any> }>('/platform/properties').then((res) => {
+      if (res.success && Array.isArray(res.data?.data) && res.data.data.length > 0) {
+        setProperties(
+          res.data.data.map((p: any) => ({
+            id: p.id,
+            name: p.name,
+            city: p.city || 'Unknown',
+            type: 'PG',
+            beds: p.totalBeds ?? 0,
+            occupancy: p.occupancyRate ?? 0,
+            status: p.status === 'ACTIVE' ? 'Published' : 'Draft',
+            operator: p.tenantName || 'Operator',
+          }))
+        );
+      }
+    }).catch(() => {});
+  }, []);
 
   // New property form state
   const [formData, setFormData] = useState({

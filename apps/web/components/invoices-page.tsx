@@ -1,24 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useState, useMemo } from 'react';
-import {
-  CreditCard,
-  Receipt,
-  Search,
-  Filter,
-  CheckCircle2,
-  AlertCircle,
-  Calendar,
-  IndianRupee,
-  Clock,
-  ArrowRight,
-  TrendingUp,
-  X,
-  Send,
-  Loader2,
-  Ban,
-} from 'lucide-react';
+import { Receipt, Download, CheckCircle2, AlertCircle, Send, XCircle } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { SearchInput } from '@/components/ui/SearchInput';
+import { DataTable, type DataTableColumn } from '@/components/ui/DataTable';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { LoadingState } from '@/components/ui/LoadingState';
+import { PaymentStatusBadge } from '@/components/owner/PaymentStatusBadge';
 
 type InvoiceRow = {
   id: string;
@@ -27,24 +19,26 @@ type InvoiceRow = {
   totalPaise: number;
   paidPaise: number;
   dueDate: string | null;
-  periodStart: string | null;
-  periodEnd: string | null;
   stay?: {
+    property?: { name: string } | null;
     resident?: {
+      mobile?: string;
       profile?: { fullName: string | null } | null;
-      mobile: string;
     } | null;
   } | null;
 };
 
+type FilterTab = 'ALL' | 'PAID' | 'ISSUED' | 'OVERDUE';
+
 export function InvoicesPage() {
   const [items, setItems] = useState<InvoiceRow[]>([]);
-  const [status, setStatus] = useState('');
-  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<FilterTab>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const limit = 10;
 
   const token = () =>
     typeof window !== 'undefined'
@@ -53,334 +47,264 @@ export function InvoicesPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
-      const params = new URLSearchParams({ limit: '100' });
-      if (status) params.set('status', status);
-      const res = await apiFetch<InvoiceRow[]>(`/invoices?${params}`, { token: token() });
+      const res = await apiFetch<InvoiceRow[]>('/invoices?limit=100', { token: token() });
       if (!res.success) {
         setError(res.error?.message ?? 'Failed to load invoices');
-        return;
+      } else {
+        setItems(Array.isArray(res.data) ? res.data : []);
       }
-      setItems(res.data);
-      setError(null);
     } catch {
-      setError('API unreachable. Please ensure the server is running.');
+      setError('Unable to reach API.');
     } finally {
       setLoading(false);
     }
-  }, [status]);
+  }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  async function issue(id: string) {
-    setActionLoadingId(id);
-    setError(null);
-    setSuccess(null);
+  const filtered = useMemo(() => {
+    return items.filter((inv) => {
+      const name = inv.stay?.resident?.profile?.fullName || inv.stay?.resident?.mobile || '';
+      const q = searchQuery.toLowerCase();
+      const matchesSearch =
+        !q || inv.number.toLowerCase().includes(q) || name.toLowerCase().includes(q);
+      const matchesTab =
+        activeTab === 'ALL' ||
+        (activeTab === 'ISSUED'
+          ? inv.status === 'ISSUED' || inv.status === 'PENDING' || inv.status === 'DRAFT'
+          : inv.status === activeTab);
+      return matchesSearch && matchesTab;
+    });
+  }, [items, activeTab, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / limit));
+  const paginated = useMemo(() => {
+    const start = (page - 1) * limit;
+    return filtered.slice(start, start + limit);
+  }, [filtered, page]);
+
+  async function issueInvoice(id: string) {
     const res = await apiFetch(`/invoices/${id}/issue`, { method: 'POST', token: token() });
-    setActionLoadingId(null);
     if (!res.success) {
       setError(res.error?.message ?? 'Issue failed');
       return;
     }
-    setSuccess('Invoice issued successfully! SMS notification sent to resident.');
+    setSuccess('Invoice issued.');
     await load();
   }
 
-  async function cancel(id: string) {
-    if (!confirm('Are you sure you want to cancel this invoice?')) return;
-    setActionLoadingId(id);
-    setError(null);
-    setSuccess(null);
+  async function cancelInvoice(id: string) {
     const res = await apiFetch(`/invoices/${id}/cancel`, {
       method: 'POST',
       token: token(),
       body: JSON.stringify({ reason: 'Cancelled by owner' }),
     });
-    setActionLoadingId(null);
     if (!res.success) {
       setError(res.error?.message ?? 'Cancel failed');
       return;
     }
-    setSuccess('Invoice cancelled successfully.');
+    setSuccess('Invoice cancelled.');
     await load();
   }
 
-  // Filtered list by search
-  const filteredInvoices = useMemo(() => {
-    if (!search.trim()) return items;
-    const q = search.toLowerCase();
-    return items.filter(
-      (inv) =>
-        inv.number.toLowerCase().includes(q) ||
-        inv.stay?.resident?.profile?.fullName?.toLowerCase().includes(q) ||
-        inv.stay?.resident?.mobile.includes(q),
-    );
-  }, [items, search]);
+  function downloadCsv() {
+    const header = 'Invoice #,Resident,Property,Amount (INR),Due Date,Status\n';
+    const rows = filtered
+      .map((i) => {
+        const resName = i.stay?.resident?.profile?.fullName || i.stay?.resident?.mobile || 'Resident';
+        const propName = i.stay?.property?.name || 'Property';
+        const amt = Math.round((i.totalPaise || 0) / 100);
+        const due = i.dueDate ? new Date(i.dueDate).toLocaleDateString('en-IN') : '';
+        return `"${i.number}","${resName}","${propName}",${amt},"${due}","${i.status}"`;
+      })
+      .join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `invoices-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
-  // Aggregate Calculations
-  const totalBilledPaise = useMemo(
-    () => items.reduce((sum, inv) => sum + (inv.totalPaise || 0), 0),
-    [items],
-  );
-  const totalCollectedPaise = useMemo(
-    () => items.reduce((sum, inv) => sum + (inv.paidPaise || 0), 0),
-    [items],
-  );
-  const totalPendingPaise = useMemo(
-    () =>
-      items
-        .filter((inv) => inv.status !== 'PAID' && inv.status !== 'CANCELLED')
-        .reduce((sum, inv) => sum + (inv.totalPaise - (inv.paidPaise || 0)), 0),
-    [items],
-  );
+  const columns: DataTableColumn<InvoiceRow>[] = [
+    {
+      key: 'number',
+      header: 'Invoice #',
+      render: (inv) => <span className="font-semibold text-[#0F172A]">{inv.number}</span>,
+    },
+    {
+      key: 'resident',
+      header: 'Resident',
+      render: (inv) => (
+        <span className="text-xs font-medium text-[#0F172A]">
+          {inv.stay?.resident?.profile?.fullName || inv.stay?.resident?.mobile || 'Resident'}
+        </span>
+      ),
+    },
+    {
+      key: 'property',
+      header: 'Property',
+      render: (inv) => (
+        <span className="text-xs text-[#64748B]">{inv.stay?.property?.name || '—'}</span>
+      ),
+    },
+    {
+      key: 'amount',
+      header: 'Amount',
+      render: (inv) => (
+        <span className="font-semibold text-[#0F172A]">
+          ₹{Math.round((inv.totalPaise || 0) / 100).toLocaleString('en-IN')}
+        </span>
+      ),
+    },
+    {
+      key: 'due',
+      header: 'Due Date',
+      render: (inv) =>
+        inv.dueDate
+          ? new Date(inv.dueDate).toLocaleDateString('en-IN', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })
+          : '—',
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (inv) => <PaymentStatusBadge status={inv.status} />,
+    },
+    {
+      key: 'actions',
+      header: 'Action',
+      headerClassName: 'text-right',
+      className: 'text-right whitespace-nowrap',
+      render: (inv) => (
+        <div className="inline-flex items-center gap-1.5">
+          {inv.status === 'DRAFT' && (
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<Send className="w-3.5 h-3.5" />}
+              onClick={() => void issueInvoice(inv.id)}
+            >
+              Issue
+            </Button>
+          )}
+          {inv.status !== 'PAID' && inv.status !== 'CANCELLED' && (
+            <Button
+              variant="ghost"
+              size="sm"
+              leftIcon={<XCircle className="w-3.5 h-3.5 text-[#EF4444]" />}
+              onClick={() => void cancelInvoice(inv.id)}
+            >
+              Cancel
+            </Button>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <main className="space-y-6 font-sans">
-      {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Invoices &amp; Payments
-          </h1>
-          <p className="mt-0.5 text-xs sm:text-sm text-slate-500">
-            Monthly billing cycles, digital rent invoices, collection status, and receipts.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Invoices & Billing"
+        subtitle="View, issue, and export resident rent invoices."
+        actions={
+          <Button leftIcon={<Download className="w-4 h-4" />} onClick={downloadCsv}>
+            Download Report
+          </Button>
+        }
+      />
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-            Total Invoiced
-          </p>
-          <p className="text-2xl font-black text-slate-900">
-            ₹{(totalBilledPaise / 100).toLocaleString('en-IN')}
-          </p>
-          <p className="text-[11px] text-slate-500">{items.length} Invoices generated</p>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1">
-          <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">
-            Total Collected
-          </p>
-          <p className="text-2xl font-black text-emerald-600">
-            ₹{(totalCollectedPaise / 100).toLocaleString('en-IN')}
-          </p>
-          <p className="text-[11px] text-slate-500">
-            {items.filter((i) => i.status === 'PAID').length} Paid invoices
-          </p>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1">
-          <p className="text-[10px] font-bold text-rose-600 uppercase tracking-wider">
-            Pending / Overdue
-          </p>
-          <p className="text-2xl font-black text-rose-600">
-            ₹{(totalPendingPaise / 100).toLocaleString('en-IN')}
-          </p>
-          <p className="text-[11px] text-slate-500">
-            {items.filter((i) => i.status !== 'PAID' && i.status !== 'CANCELLED').length} Pending
-            collection
-          </p>
-        </div>
-      </div>
-
-      {/* Filter & Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-            placeholder="Search by invoice number, resident name, or mobile..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-slate-400 shrink-0" />
-          <select
-            className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            <option value="">All Statuses ({items.length})</option>
-            <option value="DRAFT">DRAFT</option>
-            <option value="ISSUED">ISSUED</option>
-            <option value="OVERDUE">OVERDUE</option>
-            <option value="PAID">PAID</option>
-            <option value="CANCELLED">CANCELLED</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Status Messages */}
       {success && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{success}</span>
-          </div>
-          <button
-            onClick={() => setSuccess(null)}
-            className="text-emerald-700 hover:text-emerald-900 font-bold"
-          >
-            &times;
-          </button>
+        <div className="flex items-center gap-2 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{success}</span>
         </div>
       )}
 
       {error && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>{error}</span>
-          </div>
-          <button
-            onClick={() => setError(null)}
-            className="text-amber-700 hover:text-amber-900 font-bold"
-          >
-            &times;
-          </button>
+        <div className="flex items-center gap-2 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
-      {/* Table */}
-      {loading ? (
-        <div className="p-12 text-center text-xs text-slate-400 bg-white rounded-3xl border border-slate-200">
-          Loading invoice records...
-        </div>
-      ) : filteredInvoices.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center text-slate-500 space-y-2">
-          <Receipt className="w-10 h-10 text-slate-300 mx-auto" />
-          <p className="font-bold text-slate-700 text-sm">No invoices found</p>
-          <p className="text-xs text-slate-400">
-            {search || status
-              ? 'Try modifying your search or status filter.'
-              : 'Invoices will be automatically generated as rent cycles trigger.'}
-          </p>
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50/80 text-slate-600">
-                <tr>
-                  <th className="px-5 py-3.5 font-bold">Invoice #</th>
-                  <th className="px-4 py-3.5 font-bold">Resident</th>
-                  <th className="px-4 py-3.5 font-bold">Status</th>
-                  <th className="px-4 py-3.5 font-bold">Total Amount</th>
-                  <th className="px-4 py-3.5 font-bold">Due Date</th>
-                  <th className="px-5 py-3.5 font-bold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredInvoices.map((inv) => {
-                  const residentName =
-                    inv.stay?.resident?.profile?.fullName ||
-                    inv.stay?.resident?.mobile ||
-                    'Resident Stay';
-
-                  return (
-                    <tr key={inv.id} className="hover:bg-slate-50/70 transition">
-                      <td className="px-5 py-3.5 font-bold text-slate-900 flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                          <Receipt className="w-3.5 h-3.5" />
-                        </div>
-                        <span>#{inv.number}</span>
-                      </td>
-
-                      <td className="px-4 py-3.5">
-                        <span className="font-semibold text-slate-800 block">{residentName}</span>
-                        {inv.stay?.resident?.mobile && (
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            {inv.stay.resident.mobile}
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="px-4 py-3.5">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                            inv.status === 'PAID'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : inv.status === 'ISSUED'
-                              ? 'bg-blue-50 text-blue-700 border-blue-200'
-                              : inv.status === 'DRAFT'
-                              ? 'bg-slate-100 text-slate-600 border-slate-200'
-                              : inv.status === 'OVERDUE'
-                              ? 'bg-rose-50 text-rose-700 border-rose-200'
-                              : 'bg-slate-100 text-slate-400 border-slate-200'
-                          }`}
-                        >
-                          {inv.status}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-3.5 font-bold text-slate-900">
-                        ₹{(inv.totalPaise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </td>
-
-                      <td className="px-4 py-3.5 text-slate-600">
-                        {inv.dueDate ? (
-                          <span className="flex items-center gap-1.5">
-                            <Calendar className="w-3 h-3 text-slate-400" />
-                            <span>{new Date(inv.dueDate).toLocaleDateString()}</span>
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
-                      </td>
-
-                      <td className="px-5 py-3.5 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          {inv.status === 'DRAFT' && (
-                            <button
-                              type="button"
-                              disabled={actionLoadingId === inv.id}
-                              onClick={() => void issue(inv.id)}
-                              className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1"
-                            >
-                              {actionLoadingId === inv.id ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                              ) : (
-                                <Send className="w-3 h-3" />
-                              )}
-                              <span>Issue</span>
-                            </button>
-                          )}
-
-                          {inv.status !== 'PAID' && inv.status !== 'CANCELLED' && (
-                            <button
-                              type="button"
-                              disabled={actionLoadingId === inv.id}
-                              onClick={() => void cancel(inv.id)}
-                              className="px-2.5 py-1.5 rounded-xl border border-slate-200 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 text-slate-600 font-bold text-xs transition"
-                              title="Cancel invoice"
-                            >
-                              Cancel
-                            </button>
-                          )}
-
-                          {inv.status === 'PAID' && (
-                            <span className="text-emerald-600 text-xs font-bold flex items-center gap-1">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Settled</span>
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+      <Card padding="none" className="overflow-hidden">
+        <div className="p-4 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto">
+            {(
+              [
+                { id: 'ALL', label: 'All' },
+                { id: 'PAID', label: 'Paid' },
+                { id: 'ISSUED', label: 'Pending' },
+                { id: 'OVERDUE', label: 'Overdue' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
+                  activeTab === tab.id
+                    ? 'bg-[#EFF6FF] text-[#0064F6]'
+                    : 'text-[#64748B] hover:text-[#0F172A] hover:bg-slate-100'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <div className="sm:w-64">
+            <SearchInput
+              value={searchQuery}
+              onChange={(v) => {
+                setSearchQuery(v);
+                setPage(1);
+              }}
+              placeholder="Search invoice # or resident..."
+            />
           </div>
         </div>
-      )}
-    </main>
+
+        {loading ? (
+          <div className="p-5">
+            <LoadingState label="Loading invoices..." />
+          </div>
+        ) : (
+          <DataTable
+            columns={columns}
+            data={paginated}
+            keyExtractor={(i) => i.id}
+            pagination={{
+              page,
+              totalPages,
+              total: filtered.length,
+              limit,
+              onPageChange: setPage,
+            }}
+            emptyState={
+              <div className="p-6">
+                <EmptyState
+                  icon={<Receipt className="w-5 h-5" />}
+                  title="No invoices found"
+                  description="Invoices generated for resident stays will appear here."
+                />
+              </div>
+            }
+          />
+        )}
+      </Card>
+    </div>
   );
 }

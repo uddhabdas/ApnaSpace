@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import { isDemoLoginEnabled } from '@/lib/demo';
 import {
   Building2,
   Home,
@@ -26,7 +27,7 @@ import {
   AlertCircle,
   Eye,
 } from 'lucide-react';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, getApiBaseUrl } from '@/lib/api';
 
 type DashboardMetrics = {
   totalTenants: number;
@@ -181,7 +182,7 @@ export default function SuperAdminDashboardPage() {
   const handleQuickDemoLogin = async () => {
     try {
       setIsLoggingIn(true);
-      const res = await fetch('http://localhost:4000/auth/login', {
+      const res = await fetch(`${getApiBaseUrl()}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -374,15 +375,17 @@ export default function SuperAdminDashboardPage() {
             </div>
 
             <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={handleQuickDemoLogin}
-                disabled={isLoggingIn}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-blue-500/25 transition-all active:scale-[0.98] disabled:opacity-60"
-              >
-                <Sparkles className="w-4 h-4 text-yellow-300" />
-                <span>{isLoggingIn ? 'Authenticating Admin...' : '1-Click Demo Super Admin Sign-In'}</span>
-              </button>
+              {isDemoLoginEnabled() && (
+                <button
+                  type="button"
+                  onClick={handleQuickDemoLogin}
+                  disabled={isLoggingIn}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-blue-500/25 transition-all active:scale-[0.98] disabled:opacity-60"
+                >
+                  <Sparkles className="w-4 h-4 text-yellow-300" />
+                  <span>{isLoggingIn ? 'Authenticating Admin...' : '1-Click Demo Super Admin Sign-In'}</span>
+                </button>
+              )}
               <Link
                 href="/login"
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
@@ -396,32 +399,34 @@ export default function SuperAdminDashboardPage() {
       )}
 
       {/* Welcome Banner & Live Status Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-subtle">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-white border border-surface-border p-5 sm:p-6 shadow-card">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight">
-              Platform Command Center
-            </h1>
+          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-100 border border-surface-border text-[11px] font-semibold text-navy mb-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-status-available" />
+            <span>Platform Telemetry</span>
           </div>
-          <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
-            Real-time multi-tenant telemetry across {metrics.totalTenants} PG operators, {metrics.totalProperties} properties, and {metrics.totalResidents} residents.
+          <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
+            Platform Command Center
+          </h1>
+          <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
+            Multi-tenant telemetry across {metrics.totalTenants} PG operators, {metrics.totalProperties} properties, and {metrics.totalResidents} residents.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={loadData}
             disabled={isRefreshing}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#0F172A] hover:bg-slate-50 transition shadow-subtle disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-surface-border bg-white hover:bg-surface text-xs font-semibold text-ink transition disabled:opacity-50"
             title="Refresh database metrics"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-blue-600 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-ink-muted ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
           </button>
           <Link
             href="/admin/pgs"
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition"
+            className="inline-flex items-center gap-1 px-4 py-2 rounded-[10px] bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-subtle transition"
           >
             <span>Operator Directory</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -434,7 +439,7 @@ export default function SuperAdminDashboardPage() {
         {/* Row 1 */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Total Tenants */}
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-subtle hover:border-blue-300 transition-all">
+          <div className="bg-white rounded-2xl border border-surface-border/90 p-5 shadow-card hover:-translate-y-0.5 hover:shadow-card-hover hover:border-indigo-300/80 transition-all duration-200">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[#64748B]">Total Tenants</span>
               <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -453,7 +458,7 @@ export default function SuperAdminDashboardPage() {
           </div>
 
           {/* Total Properties */}
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-subtle hover:border-purple-300 transition-all">
+          <div className="bg-white rounded-2xl border border-surface-border/90 p-5 shadow-card hover:-translate-y-0.5 hover:shadow-card-hover hover:border-purple-300/80 transition-all duration-200">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[#64748B]">Total Properties</span>
               <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">

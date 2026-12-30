@@ -94,10 +94,10 @@ export function OtpInput({
           onKeyDown={(e) => handleKeyDown(idx, e)}
           onPaste={handlePaste}
           aria-label={`Digit ${idx + 1} of verification code`}
-          className={`w-11 h-12 sm:w-12 sm:h-14 text-center font-extrabold text-base sm:text-xl rounded-xl border bg-white text-[#0F172A] transition-all duration-150 focus:outline-hidden ${
+          className={`w-11 h-12 sm:w-12 sm:h-14 text-center font-extrabold text-base sm:text-xl rounded-xl border bg-white text-ink transition-all duration-150 focus:outline-none ${
             hasError
-              ? 'border-[#EF4444] ring-2 ring-[#EF4444]/20 bg-rose-50/20'
-              : 'border-[#E2E8F0] focus:border-[#1F4B99] focus:ring-2 focus:ring-[#1F4B99]/20'
+              ? 'border-status-overdue ring-2 ring-[#EF4444]/20 bg-rose-50/20'
+              : 'border-surface-border focus:border-brand focus:ring-2 focus:ring-brand/20'
           } ${disabled ? 'bg-slate-100 opacity-60 cursor-not-allowed' : ''}`}
         />
       ))}

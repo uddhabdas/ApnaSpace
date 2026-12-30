@@ -1,359 +1,277 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
+  User,
   Building2,
-  Save,
-  CheckCircle2,
-  Clock,
-  ShieldCheck,
+  Bell,
+  Shield,
   CreditCard,
-  Phone,
-  Mail,
-  MapPin,
-  Palette,
-  FileText,
+  CheckCircle2,
   AlertCircle,
-  Sparkles,
 } from 'lucide-react';
+import { apiFetch } from '@/lib/api';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Card, CardHeader } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Avatar } from '@/components/ui/Avatar';
+import { LoadingState } from '@/components/ui/LoadingState';
+
+type SettingsTab = 'account' | 'property' | 'notifications' | 'security' | 'billing';
 
 export default function OwnerSettingsPage() {
-  const [displayName, setDisplayName] = useState('Demo PG Alpha');
-  const [tagline, setTagline] = useState('Comfortable & Secure Co-Living for Professionals');
-  const [phone, setPhone] = useState('+919876543210');
-  const [email, setEmail] = useState('contact@demopgalpha.example');
-  const [city, setCity] = useState('Hyderabad');
-  const [address, setAddress] = useState('Plot 42, Hitech City Main Road, Madhapur');
-  
-  // Rules & Curfew
-  const [gateClosingTime, setGateClosingTime] = useState('23:00');
-  const [visitorAllowed, setVisitorAllowed] = useState(true);
-  const [visitorCurfew, setVisitorCurfew] = useState('20:00');
-
-  // Billing & Compliance
-  const [billingDay, setBillingDay] = useState(1);
-  const [gracePeriodDays, setGracePeriodDays] = useState(5);
-  const [kycMandatory, setKycMandatory] = useState(true);
-  const [agreementMandatory, setAgreementMandatory] = useState(true);
-  const [paymentBeforeCheckin, setPaymentBeforeCheckin] = useState(true);
-
-  // Status
-  const [saved, setSaved] = useState(false);
+  const [activeTab, setActiveTab] = useState<SettingsTab>('account');
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const [ownerName, setOwnerName] = useState('');
+  const [ownerEmail, setOwnerEmail] = useState('');
+  const [brandName, setBrandName] = useState('');
+  const [curfewTime, setCurfewTime] = useState('22:30');
+  const [billingDay, setBillingDay] = useState('1');
+  const [whatsappReminders, setWhatsappReminders] = useState(true);
 
   useEffect(() => {
-    // Load existing settings if stored in localStorage
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('apnaspace_owner_settings');
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored);
-          if (parsed.displayName) setDisplayName(parsed.displayName);
-          if (parsed.tagline) setTagline(parsed.tagline);
-          if (parsed.phone) setPhone(parsed.phone);
-          if (parsed.email) setEmail(parsed.email);
-          if (parsed.city) setCity(parsed.city);
-          if (parsed.address) setAddress(parsed.address);
-          if (parsed.gateClosingTime) setGateClosingTime(parsed.gateClosingTime);
-          if (parsed.billingDay !== undefined) setBillingDay(parsed.billingDay);
-        } catch {
-          // ignore
+    void (async () => {
+      setLoading(true);
+      try {
+        if (typeof window !== 'undefined') {
+          const stored = localStorage.getItem('apnaspace_user');
+          if (stored) {
+            const u = JSON.parse(stored);
+            setOwnerName(u.fullName || u.name || '');
+            setOwnerEmail(u.email || '');
+          }
         }
+        const res = await apiFetch<{ data?: { name?: string; settings?: any }; name?: string; settings?: any }>(
+          '/tenants/current',
+        );
+        if (res.success && res.data) {
+          const payload = (res.data as any).data || res.data;
+          setBrandName(payload.name || '');
+          if (payload.settings?.curfewTime) setCurfewTime(payload.settings.curfewTime);
+          if (payload.settings?.billingDay) setBillingDay(String(payload.settings.billingDay));
+          if (typeof payload.settings?.whatsappReminders === 'boolean') {
+            setWhatsappReminders(payload.settings.whatsappReminders);
+          }
+        }
+      } catch {
+        setError('Unable to load settings.');
+      } finally {
+        setLoading(false);
       }
-    }
+    })();
   }, []);
 
-  const handleSave = (e: React.FormEvent) => {
+  async function saveSettings(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setSaved(false);
-
-    const payload = {
-      displayName,
-      tagline,
-      phone,
-      email,
-      city,
-      address,
-      gateClosingTime,
-      visitorAllowed,
-      visitorCurfew,
-      billingDay,
-      gracePeriodDays,
-      kycMandatory,
-      agreementMandatory,
-      paymentBeforeCheckin,
-    };
-
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('apnaspace_owner_settings', JSON.stringify(payload));
+    setSuccess(null);
+    setError(null);
+    const res = await apiFetch('/tenants/current/settings', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        name: brandName,
+        curfewTime,
+        billingDay: Number(billingDay) || 1,
+        whatsappReminders,
+      }),
+    });
+    setSaving(false);
+    if (!res.success) {
+      setError(res.error?.message || 'Failed to save settings');
+      return;
     }
+    setSuccess('Settings updated successfully.');
+  }
 
-    setTimeout(() => {
-      setSaving(false);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 4000);
-    }, 600);
-  };
+  const tabs: Array<{ id: SettingsTab; label: string; icon: typeof User }> = [
+    { id: 'account', label: 'Account', icon: User },
+    { id: 'property', label: 'Property', icon: Building2 },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
+    { id: 'security', label: 'Security', icon: Shield },
+    { id: 'billing', label: 'Billing', icon: CreditCard },
+  ];
 
   return (
-    <div className="space-y-6 font-sans">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">PG &amp; Branch Settings</h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Configure your coliving brand profile, gate timings, billing schedule, and compliance rules.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Settings"
+        subtitle="Configure your account, property policies, and notification preferences."
+      />
 
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-sm transition disabled:opacity-75"
-        >
-          <Save className="w-4 h-4" />
-          <span>{saving ? 'Saving...' : 'Save Settings'}</span>
-        </button>
-      </div>
-
-      {saved && (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2.5 animate-in fade-in duration-200">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-          <span>Settings saved successfully! Your PG profile and operational rules have been updated.</span>
+      {success && (
+        <div className="flex items-center gap-2 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{success}</span>
         </div>
       )}
 
-      <form onSubmit={handleSave} className="space-y-6">
-        {/* Brand & Business Info */}
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-subtle space-y-4">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <Building2 className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Property Branding &amp; Public Information</h2>
-              <p className="text-[11px] text-slate-500">Visible to prospective residents on discovery and rental agreements</p>
-            </div>
-          </div>
+      {error && (
+        <div className="flex items-center gap-2 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">PG Display Name</label>
-              <input
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-                required
-              />
-            </div>
+      {loading ? (
+        <LoadingState label="Loading settings..." />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left Vertical Sub-Nav */}
+          <Card padding="sm" className="lg:col-span-3">
+            <nav className="flex lg:flex-col gap-1 overflow-x-auto">
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
+                      active
+                        ? 'bg-brand-light text-brand'
+                        : 'text-ink-muted hover:text-ink hover:bg-slate-100'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </Card>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">City / Region</label>
-              <input
-                type="text"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-                required
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Tagline / Motto</label>
-              <input
-                type="text"
-                value={tagline}
-                onChange={(e) => setTagline(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Management Contact Phone</label>
-              <div className="relative">
-                <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
-                <input
-                  type="text"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+          {/* Right Content Card */}
+          <Card className="lg:col-span-9">
+            {activeTab === 'account' && (
+              <form onSubmit={saveSettings} className="space-y-5">
+                <CardHeader
+                  title="Account Settings"
+                  subtitle="Update your account information."
                 />
-              </div>
-            </div>
+                <div className="flex items-center gap-4">
+                  <Avatar name={ownerName || ownerEmail || 'Owner'} size="lg" />
+                  <div>
+                    <p className="text-sm font-bold text-ink">{ownerName || 'PG Owner'}</p>
+                    <p className="text-xs text-ink-muted">{ownerEmail}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input
+                    label="Name"
+                    value={ownerName}
+                    onChange={(e) => setOwnerName(e.target.value)}
+                  />
+                  <Input
+                    label="Email"
+                    type="email"
+                    value={ownerEmail}
+                    disabled
+                  />
+                </div>
+                <div className="flex justify-end">
+                  <Button type="submit" loading={saving}>
+                    Update Profile
+                  </Button>
+                </div>
+              </form>
+            )}
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Support Email</label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+            {activeTab === 'property' && (
+              <form onSubmit={saveSettings} className="space-y-4">
+                <CardHeader
+                  title="Property Policies"
+                  subtitle="Set default brand name, gate curfew, and monthly billing day."
                 />
-              </div>
-            </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input
+                    label="PG Brand Name"
+                    value={brandName}
+                    onChange={(e) => setBrandName(e.target.value)}
+                  />
+                  <Input
+                    label="Night Gate Curfew"
+                    type="time"
+                    value={curfewTime}
+                    onChange={(e) => setCurfewTime(e.target.value)}
+                  />
+                  <Input
+                    label="Monthly Billing Day (1–28)"
+                    type="number"
+                    min={1}
+                    max={28}
+                    value={billingDay}
+                    onChange={(e) => setBillingDay(e.target.value)}
+                  />
+                </div>
+                <div className="flex justify-end">
+                  <Button type="submit" loading={saving}>
+                    Save Property Settings
+                  </Button>
+                </div>
+              </form>
+            )}
 
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Physical Address</label>
-              <div className="relative">
-                <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+            {activeTab === 'notifications' && (
+              <form onSubmit={saveSettings} className="space-y-4">
+                <CardHeader
+                  title="Notification Settings"
+                  subtitle="Control automated rent and checkout alerts."
                 />
+                <label className="flex items-center gap-2.5 text-xs font-semibold text-ink cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={whatsappReminders}
+                    onChange={(e) => setWhatsappReminders(e.target.checked)}
+                    className="rounded border-surface-border text-brand focus:ring-brand"
+                  />
+                  <span>Enable automated WhatsApp &amp; SMS rent reminders</span>
+                </label>
+                <div className="flex justify-end">
+                  <Button type="submit" loading={saving}>
+                    Save Preferences
+                  </Button>
+                </div>
+              </form>
+            )}
+
+            {activeTab === 'security' && (
+              <div className="space-y-4">
+                <CardHeader
+                  title="Security Settings"
+                  subtitle="Manage password and active session security."
+                />
+                <p className="text-xs text-ink-muted">
+                  Your account is protected with Argon2id password hashing and rotating HttpOnly refresh tokens.
+                </p>
+                <Link href="/login/forgot-password">
+                  <Button variant="outline" size="sm">
+                    Reset Password
+                  </Button>
+                </Link>
               </div>
-            </div>
-          </div>
-        </div>
+            )}
 
-        {/* Gate Hours & House Rules */}
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-subtle space-y-4">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-            <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-              <Clock className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Gate Timings &amp; Curfew Policy</h2>
-              <p className="text-[11px] text-slate-500">Automated gate check rules notified to all residents</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Night Gate Closing Time</label>
-              <input
-                type="time"
-                value={gateClosingTime}
-                onChange={(e) => setGateClosingTime(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-              />
-              <p className="text-[10px] text-slate-400 mt-1">Late arrivals require manager notice</p>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Visitor Entry Permitted</label>
-              <select
-                value={visitorAllowed ? 'YES' : 'NO'}
-                onChange={(e) => setVisitorAllowed(e.target.value === 'YES')}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-              >
-                <option value="YES">Allowed in Common Lounge</option>
-                <option value="NO">No Outside Visitors</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Visitor Departure Deadline</label>
-              <input
-                type="time"
-                value={visitorCurfew}
-                onChange={(e) => setVisitorCurfew(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Finance & Compliance */}
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-subtle space-y-4">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <CreditCard className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Billing Schedule &amp; Resident Verification</h2>
-              <p className="text-[11px] text-slate-500">Automated invoice cycle and safety policies</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Monthly Billing Cycle Day</label>
-              <select
-                value={billingDay}
-                onChange={(e) => setBillingDay(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-              >
-                <option value={1}>1st of every month</option>
-                <option value={5}>5th of every month</option>
-                <option value={10}>10th of every month</option>
-                <option value={15}>15th of every month</option>
-              </select>
-              <p className="text-[10px] text-slate-400 mt-1">When auto-invoices are issued</p>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Grace Period Days</label>
-              <input
-                type="number"
-                min={1}
-                max={15}
-                value={gracePeriodDays}
-                onChange={(e) => setGracePeriodDays(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-              />
-              <p className="text-[10px] text-slate-400 mt-1">Days before late fee applies</p>
-            </div>
-          </div>
-
-          <div className="pt-2 space-y-3">
-            <label className="flex items-center gap-3 p-3 rounded-2xl border border-slate-100 hover:bg-slate-50 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={kycMandatory}
-                onChange={(e) => setKycMandatory(e.target.checked)}
-                className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
-              />
-              <div>
-                <p className="text-xs font-bold text-slate-800">Mandatory Government KYC Verification</p>
-                <p className="text-[11px] text-slate-500">Require Aadhaar / Passport ID before bed key handover</p>
+            {activeTab === 'billing' && (
+              <div className="space-y-4">
+                <CardHeader
+                  title="Billing & Subscription"
+                  subtitle="View your SaaS plan and invoices."
+                />
+                <Link href="/owner/billing">
+                  <Button size="sm">Go to Subscription &amp; Billing</Button>
+                </Link>
               </div>
-            </label>
-
-            <label className="flex items-center gap-3 p-3 rounded-2xl border border-slate-100 hover:bg-slate-50 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={agreementMandatory}
-                onChange={(e) => setAgreementMandatory(e.target.checked)}
-                className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
-              />
-              <div>
-                <p className="text-xs font-bold text-slate-800">Digital Stay Agreement Acceptance</p>
-                <p className="text-[11px] text-slate-500">Tenants must accept house rules and 30-day notice policy online</p>
-              </div>
-            </label>
-
-            <label className="flex items-center gap-3 p-3 rounded-2xl border border-slate-100 hover:bg-slate-50 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={paymentBeforeCheckin}
-                onChange={(e) => setPaymentBeforeCheckin(e.target.checked)}
-                className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
-              />
-              <div>
-                <p className="text-xs font-bold text-slate-800">Strict Advance Rent / Deposit Clearance</p>
-                <p className="text-[11px] text-slate-500">Require advance rent and deposit payment before check-in activation</p>
-              </div>
-            </label>
-          </div>
+            )}
+          </Card>
         </div>
-
-        <div className="flex justify-end pt-2">
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-sm transition"
-          >
-            <Save className="w-4 h-4" />
-            <span>{saving ? 'Saving...' : 'Save Settings'}</span>
-          </button>
-        </div>
-      </form>
+      )}
     </div>
   );
 }

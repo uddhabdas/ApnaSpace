@@ -25,7 +25,7 @@ export function AuthSubmitButton({
       type={onClick ? 'button' : 'submit'}
       onClick={onClick}
       disabled={disabled || loading}
-      className={`w-full py-3 px-4 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-900/15 flex items-center justify-center gap-2 transition-all duration-150 focus:outline-hidden focus:ring-3 focus:ring-[#1F4B99]/30 disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
+      className={`w-full py-3 px-4 rounded-xl bg-brand hover:bg-brand-dark text-white font-semibold text-xs sm:text-sm shadow-subtle flex items-center justify-center gap-2 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand/30 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
     >
       {loading ? (
         <>

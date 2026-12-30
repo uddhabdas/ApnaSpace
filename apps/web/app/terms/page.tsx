@@ -4,7 +4,7 @@ import { Logo } from '@/components/ui/Logo';
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans selection:bg-[#1F4B99] selection:text-white">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans selection:bg-[#0064F6] selection:text-white">
       {/* Navigation Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3.5">
@@ -14,7 +14,7 @@ export default function TermsPage() {
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#1F4B99] transition"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0064F6] transition"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Home</span>
@@ -24,7 +24,7 @@ export default function TermsPage() {
 
       <main className="max-w-4xl mx-auto px-6 py-12">
         <div className="mb-8">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#1F4B99] text-xs font-semibold mb-3">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#0064F6] text-xs font-semibold mb-3">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Legal Documentation</span>
           </div>

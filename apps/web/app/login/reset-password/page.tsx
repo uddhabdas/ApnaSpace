@@ -89,7 +89,7 @@ function ResetPasswordForm() {
               value={token}
               onChange={(e) => setToken(e.target.value)}
               placeholder="e.g. 7f3b890a..."
-              className="w-full px-3.5 py-2.5 text-xs font-mono border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#1F4B99]/20"
+              className="w-full px-3.5 py-2.5 text-xs font-mono border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#0064F6]/20"
             />
           </FormField>
         )}
@@ -127,7 +127,7 @@ function ResetPasswordForm() {
           <span>Remember your old password? </span>
           <Link
             href="/login"
-            className="font-bold text-[#1F4B99] hover:text-[#163875] transition"
+            className="font-bold text-[#0064F6] hover:text-[#0050CC] transition"
           >
             Back to Sign In
           </Link>
@@ -149,7 +149,7 @@ export default function ResetPasswordPage() {
         <Suspense
           fallback={
             <div className="p-8 text-center text-slate-400">
-              <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#1F4B99] mb-2" />
+              <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#0064F6] mb-2" />
               <p className="text-xs">Loading reset form...</p>
             </div>
           }

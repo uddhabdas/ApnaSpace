@@ -1,0 +1,11 @@
+{$APP_DOMAIN:localhost} {
+  reverse_proxy web:3000
+}
+
+api.{$APP_DOMAIN:api.localhost} {
+  reverse_proxy api:4000
+}
+
+*.{$APP_DOMAIN:localhost} {
+  reverse_proxy web:3000
+}

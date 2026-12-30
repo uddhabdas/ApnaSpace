@@ -3,7 +3,14 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { ArrowLeft, Bed, User } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Card, CardHeader } from '@/components/ui/Card';
+import { Badge } from '@/components/ui/Badge';
+import { DataTable, type DataTableColumn } from '@/components/ui/DataTable';
+import { LoadingState } from '@/components/ui/LoadingState';
+import { EmptyState } from '@/components/ui/EmptyState';
 
 type BedHistoryRecord = {
   stayId: string;
@@ -46,22 +53,19 @@ export default function BedDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const token = () => localStorage.getItem('apnaspace_access_token') ?? undefined;
-
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch<BedHistoryResponse>(`/beds/${params.id}/history`, {
-        token: token(),
-      });
+      const token = localStorage.getItem('apnaspace_access_token') ?? undefined;
+      const res = await apiFetch<BedHistoryResponse>(`/beds/${params.id}/history`, { token });
       if (!res.success) {
-        setError(res.error?.message ?? 'Failed to load bed details and history');
+        setError(res.error?.message ?? 'Failed to load bed details');
         return;
       }
       setData(res.data);
     } catch {
-      setError('API unreachable');
+      setError('Unable to reach API');
     } finally {
       setLoading(false);
     }
@@ -71,23 +75,6 @@ export default function BedDetailsPage() {
     void loadData();
   }, [loadData]);
 
-  // Compute duration between two dates
-  function getDuration(startStr?: string | null, endStr?: string | null) {
-    if (!startStr) return '—';
-    const start = new Date(startStr);
-    const end = endStr ? new Date(endStr) : new Date();
-    const diffMs = end.getTime() - start.getTime();
-    if (diffMs < 0) return '0 days';
-    const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    if (days < 30) return `${days} day${days === 1 ? '' : 's'}`;
-    const months = Math.floor(days / 30);
-    const remDays = days % 30;
-    return remDays > 0
-      ? `${months} mo${months > 1 ? 's' : ''} ${remDays} d`
-      : `${months} month${months > 1 ? 's' : ''}`;
-  }
-
-  // Active or current occupant (status ACTIVE or CHECKED_IN or CHECKOUT_REQUESTED)
   const currentResident = data?.history.find(
     (h) =>
       h.stayStatus === 'ACTIVE' ||
@@ -95,200 +82,149 @@ export default function BedDetailsPage() {
       h.stayStatus === 'CHECKOUT_REQUESTED',
   );
 
-  return (
-    <main className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Link
-          href="/owner/rooms"
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
-        >
-          ← Back to Rooms &amp; Beds
+  const historyColumns: DataTableColumn<BedHistoryRecord>[] = [
+    {
+      key: 'resident',
+      header: 'Resident',
+      render: (h) => (
+        <Link href={`/owner/residents/${h.residentId}`} className="font-semibold text-brand hover:underline">
+          {h.residentName}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Bed Details &amp; History</h1>
-      </div>
+      ),
+    },
+    {
+      key: 'checkIn',
+      header: 'Check-In',
+      render: (h) => (h.checkInDate ? new Date(h.checkInDate).toLocaleDateString('en-IN') : '—'),
+    },
+    {
+      key: 'checkout',
+      header: 'Check-Out',
+      render: (h) =>
+        h.actualCheckout
+          ? new Date(h.actualCheckout).toLocaleDateString('en-IN')
+          : h.expectedCheckoutDate
+          ? `Exp: ${new Date(h.expectedCheckoutDate).toLocaleDateString('en-IN')}`
+          : 'Active',
+    },
+    {
+      key: 'status',
+      header: 'Stay Status',
+      render: (h) => (
+        <Badge variant={h.stayStatus === 'ACTIVE' || h.stayStatus === 'CHECKED_IN' ? 'success' : 'neutral'}>
+          {h.stayStatus}
+        </Badge>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        breadcrumb={
+          <Link
+            href="/owner/rooms"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:text-brand-dark"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Rooms &amp; Beds</span>
+          </Link>
+        }
+        title={data ? `Bed ${data.bed.label}` : 'Bed Details'}
+        subtitle={
+          data
+            ? `${data.bed.room?.floor?.building?.property?.name ?? 'Property'} • ${data.bed.room?.floor?.name ?? 'Floor'} • Room ${data.bed.room?.number ?? '—'}`
+            : 'Allocation & stay history'
+        }
+        actions={
+          data && (
+            <Badge
+              variant={
+                data.bed.status === 'AVAILABLE'
+                  ? 'success'
+                  : data.bed.status === 'OCCUPIED'
+                  ? 'info'
+                  : 'warning'
+              }
+            >
+              {data.bed.status}
+            </Badge>
+          )
+        }
+      />
 
       {error && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-muted">
-          Loading bed history…
-        </div>
+        <LoadingState label="Loading bed details..." />
       ) : data ? (
         <>
-          {/* Bed Summary Card */}
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-3">
-                  <h2 className="text-xl font-bold text-slate-900">Bed {data.bed.label}</h2>
-                  <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      data.bed.status === 'AVAILABLE'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : data.bed.status === 'OCCUPIED'
-                          ? 'bg-sky-100 text-sky-800'
-                          : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {data.bed.status}
-                  </span>
-                </div>
-                <p className="mt-1 text-sm text-muted">
-                  {data.bed.room?.floor?.building?.property?.name ?? 'Property'} ·{' '}
-                  {data.bed.room?.floor?.building?.name ?? 'Building'} ·{' '}
-                  {data.bed.room?.floor?.name ?? 'Floor'} · Room {data.bed.room?.number ?? '?'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Current Resident Section */}
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-semibold text-slate-900">Current Occupant</h2>
+          <Card>
+            <CardHeader title="Current Occupant" />
             {currentResident ? (
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 rounded-lg bg-slate-50 p-4 text-sm border border-slate-100">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-surface border border-surface-border text-xs">
                 <div>
-                  <span className="block text-xs font-medium text-muted">Name</span>
+                  <span className="text-ink-muted">Name</span>
                   <Link
                     href={`/owner/residents/${currentResident.residentId}`}
-                    className="font-semibold text-brand hover:underline"
+                    className="block font-semibold text-brand hover:underline mt-0.5"
                   >
                     {currentResident.residentName}
                   </Link>
                 </div>
                 <div>
-                  <span className="block text-xs font-medium text-muted">Mobile</span>
-                  <span className="font-medium text-slate-800">
-                    •••• ••• {currentResident.residentMobileLast4}
-                  </span>
+                  <span className="text-ink-muted">Mobile</span>
+                  <p className="font-semibold text-ink mt-0.5">
+                    ••••{currentResident.residentMobileLast4}
+                  </p>
                 </div>
                 <div>
-                  <span className="block text-xs font-medium text-muted">Check-in Date</span>
-                  <span className="font-medium text-slate-800">
+                  <span className="text-ink-muted">Check-in Date</span>
+                  <p className="font-semibold text-ink mt-0.5">
                     {currentResident.checkInDate
-                      ? new Date(currentResident.checkInDate).toLocaleDateString()
+                      ? new Date(currentResident.checkInDate).toLocaleDateString('en-IN')
                       : '—'}
-                  </span>
+                  </p>
                 </div>
                 <div>
-                  <span className="block text-xs font-medium text-muted">Expected Checkout</span>
-                  <span className="font-medium text-slate-800">
-                    {currentResident.expectedCheckoutDate
-                      ? new Date(currentResident.expectedCheckoutDate).toLocaleDateString()
-                      : 'Not scheduled'}
-                  </span>
+                  <span className="text-ink-muted">Stay Status</span>
+                  <div className="mt-0.5">
+                    <Badge variant="success">{currentResident.stayStatus}</Badge>
+                  </div>
                 </div>
               </div>
             ) : (
-              <div className="mt-3 rounded-lg bg-emerald-50/70 border border-emerald-200 p-4 text-sm text-emerald-900">
-                This bed is currently <strong>{data.bed.status}</strong> with no active resident.
-              </div>
+              <EmptyState
+                icon={<User className="w-5 h-5" />}
+                title="No active occupant"
+                description="This bed is currently unallocated."
+              />
             )}
-          </section>
+          </Card>
 
-          {/* Permanent Historical Occupancy Section */}
-          <section className="space-y-3">
-            <div className="flex items-baseline justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">Resident History</h2>
-              <span className="text-xs text-muted">
-                {data.history.length} historical occupancy record{data.history.length === 1 ? '' : 's'}
-              </span>
+          <Card padding="none" className="overflow-hidden">
+            <div className="px-5 pt-5 pb-3">
+              <CardHeader title="Allocation History" className="mb-0" />
             </div>
-
-            {data.history.length === 0 ? (
-              <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-muted">
-                No past resident occupancy records recorded for this bed yet.
-              </div>
-            ) : (
-              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
-                    <tr>
-                      <th className="px-4 py-3">Resident</th>
-                      <th className="px-4 py-3">Check-in</th>
-                      <th className="px-4 py-3">Checkout</th>
-                      <th className="px-4 py-3">Duration</th>
-                      <th className="px-4 py-3">Expected Checkout</th>
-                      <th className="px-4 py-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {data.history.map((record) => {
-                      const isActive =
-                        record.stayStatus === 'ACTIVE' ||
-                        record.stayStatus === 'CHECKED_IN' ||
-                        record.stayStatus === 'CHECKOUT_REQUESTED';
-                      return (
-                        <tr
-                          key={record.stayId}
-                          className={`hover:bg-slate-50/75 transition-colors ${
-                            isActive ? 'bg-sky-50/30' : ''
-                          }`}
-                        >
-                          <td className="px-4 py-3">
-                            <Link
-                              href={`/owner/residents/${record.residentId}`}
-                              className="font-medium text-brand hover:underline"
-                            >
-                              {record.residentName}
-                            </Link>
-                            <div className="text-xs text-muted">
-                              •••• {record.residentMobileLast4}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-slate-800">
-                            {record.checkInDate
-                              ? new Date(record.checkInDate).toLocaleDateString()
-                              : '—'}
-                          </td>
-                          <td className="px-4 py-3">
-                            {record.actualCheckout ? (
-                              <span className="text-slate-800">
-                                {new Date(record.actualCheckout).toLocaleDateString()}
-                              </span>
-                            ) : isActive ? (
-                              <span className="inline-flex items-center text-xs font-semibold text-sky-700">
-                                Currently Active
-                              </span>
-                            ) : (
-                              '—'
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-slate-700 font-medium">
-                            {getDuration(record.checkInDate, record.actualCheckout)}
-                          </td>
-                          <td className="px-4 py-3 text-slate-600">
-                            {record.expectedCheckoutDate
-                              ? new Date(record.expectedCheckoutDate).toLocaleDateString()
-                              : '—'}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span
-                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                                record.stayStatus === 'CHECKED_OUT'
-                                  ? 'bg-slate-100 text-slate-700'
-                                  : record.stayStatus === 'ACTIVE'
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : 'bg-amber-100 text-amber-800'
-                              }`}
-                            >
-                              {record.stayStatus}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+            <DataTable
+              columns={historyColumns}
+              data={data.history}
+              keyExtractor={(h) => h.stayId}
+              emptyState={
+                <div className="p-6 text-center text-xs text-ink-muted">
+                  No past allocations recorded for this bed.
+                </div>
+              }
+            />
+          </Card>
         </>
-      ) : null}
-    </main>
+      ) : (
+        <EmptyState icon={<Bed className="w-5 h-5" />} title="Bed not found" />
+      )}
+    </div>
   );
 }

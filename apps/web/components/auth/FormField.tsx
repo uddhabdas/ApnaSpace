@@ -24,21 +24,21 @@ export function FormField({
       <div className="flex items-center justify-between">
         <label
           htmlFor={id}
-          className="block text-xs font-bold text-[#0F172A] tracking-tight"
+          className="block text-xs font-bold text-ink tracking-tight"
         >
           {label}
-          {required && <span className="text-[#EF4444] ml-1">*</span>}
+          {required && <span className="text-status-overdue ml-1">*</span>}
         </label>
       </div>
 
       {children}
 
       {error ? (
-        <p id={`${id}-error`} className="text-[11px] font-semibold text-[#EF4444] animate-fadeIn">
+        <p id={`${id}-error`} className="text-[11px] font-semibold text-status-overdue animate-fadeIn">
           {error}
         </p>
       ) : helperText ? (
-        <p id={`${id}-helper`} className="text-[11px] text-[#64748B]">
+        <p id={`${id}-helper`} className="text-[11px] text-ink-muted">
           {helperText}
         </p>
       ) : null}

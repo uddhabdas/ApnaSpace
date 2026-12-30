@@ -19,6 +19,7 @@ import { SubscriptionsModule } from '../../api/src/subscriptions/subscriptions.m
 import { SubscriptionsService } from '../../api/src/subscriptions/subscriptions.service';
 import { PaymentsService } from '../../api/src/payments/payments.service';
 import { PAYMENT_PROVIDER } from '../../api/src/payments/payment-provider';
+import { RazorpayPaymentProvider } from '../../api/src/payments/razorpay-payment.provider';
 import { StubPaymentProvider } from '../../api/src/payments/stub-payment.provider';
 import { OutboxModule } from '../../api/src/outbox/outbox.module';
 import { WarehouseModule } from '../../api/src/warehouse/warehouse.module';
@@ -29,7 +30,13 @@ import { AnomalyDetectionService } from '../../api/src/warehouse/anomaly-detecti
 @Module({
   imports: [PrismaModule, AuditModule, ResidentsModule, BillingModule, NotificationsModule, SubscriptionsModule, OutboxModule, WarehouseModule],
   providers: [
-    { provide: PAYMENT_PROVIDER, useClass: StubPaymentProvider },
+    {
+      provide: PAYMENT_PROVIDER,
+      useFactory: () =>
+        (process.env.PAYMENT_PROVIDER ?? 'stub').toLowerCase() === 'razorpay'
+          ? new RazorpayPaymentProvider()
+          : new StubPaymentProvider(),
+    },
     PaymentsService,
   ],
   exports: [PaymentsService, BillingModule, NotificationsModule, SubscriptionsModule, WarehouseModule],

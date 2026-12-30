@@ -13,7 +13,7 @@ import {
   DoorOpen,
 } from 'lucide-react';
 import { PortalAuthGuard } from '@/components/auth/PortalAuthGuard';
-import { PortalShell, type PortalNavSection } from '@/components/layout/PortalShell';
+import { PortalShell, type PortalNavItem, type PortalNavSection } from '@/components/layout/PortalShell';
 
 const managerSections: PortalNavSection[] = [
   {
@@ -41,6 +41,13 @@ const managerSections: PortalNavSection[] = [
       { href: '/manager/notifications', label: 'Notifications', icon: Bell },
     ],
   },
+];
+
+const managerMobileNav: PortalNavItem[] = [
+  { href: '/manager', label: 'Home', icon: Home },
+  { href: '/manager/residents', label: 'Residents', icon: Users },
+  { href: '/manager/occupancy', label: 'Occupancy', icon: Bed },
+  { href: '/manager/checkouts', label: 'Checkouts', icon: DoorOpen },
 ];
 
 export default function ManagerLayout({ children }: { children: React.ReactNode }) {
@@ -86,6 +93,7 @@ export default function ManagerLayout({ children }: { children: React.ReactNode 
         portalBadge="Manager"
         homeHref="/manager"
         sections={managerSections}
+        mobileBottomNav={managerMobileNav}
         userLabel={userLabel}
         userSubLabel={userEmail}
         onLogout={handleLogout}

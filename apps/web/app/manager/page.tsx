@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { apiFetch } from '@/lib/api';
 import {
   Bed,
   Building2,
@@ -44,17 +45,71 @@ export default function ManagerDashboardPage() {
     { id: 't-4', title: 'Geyser issue', room: 'Room 102', priority: 'High', status: 'Open' },
   ]);
 
+  useEffect(() => {
+    apiFetch<{ success: boolean; data: Array<{ id: string; title: string; description: string; status: string }> }>(
+      '/operations/maintenance',
+    )
+      .then((res) => {
+        if (res.success && Array.isArray(res.data?.data) && res.data.data.length > 0) {
+          setTickets(
+            res.data.data.map((m) => ({
+              id: m.id,
+              title: m.title,
+              room: m.description,
+              priority: 'Medium',
+              status: m.status === 'RESOLVED' ? 'Resolved' : m.status === 'IN_PROGRESS' ? 'In Progress' : 'Open',
+            })),
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   return (
-    <div className="space-y-5 max-w-xl mx-auto">
-      {/* Top Mobile Sub-Tabs (Manager Portal Sections) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200 text-xs font-semibold">
+    <div className="space-y-6 max-w-7xl mx-auto">
+      {/* Manager Operations Header */}
+      <div className="rounded-2xl bg-white border border-surface-border p-5 sm:p-6 shadow-card">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200/80 text-[11px] font-semibold text-emerald-700 mb-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-status-available" />
+              <span>Front Desk Operations</span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">Manager Dashboard</h1>
+            <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
+              Daily check-ins, room occupancy, and maintenance tickets
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('checkin')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-subtle transition"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Quick Check-in</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('maintenance')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-white hover:bg-surface border border-surface-border text-xs font-semibold text-ink transition"
+            >
+              <Wrench className="w-3.5 h-3.5 text-ink-muted" />
+              <span>Tickets ({tickets.filter((t) => t.status !== 'Resolved').length})</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Top Sub-Tabs (Manager Portal Sections) */}
+      <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white border border-surface-border shadow-subtle text-xs font-semibold">
         <button
           type="button"
           onClick={() => setActiveTab('dashboard')}
-          className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap ${
+          className={`px-3.5 py-2 rounded-lg transition-colors whitespace-nowrap ${
             activeTab === 'dashboard'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              ? 'bg-brand text-white shadow-subtle'
+              : 'text-ink-muted hover:text-ink hover:bg-surface'
           }`}
         >
           Dashboard
@@ -62,10 +117,10 @@ export default function ManagerDashboardPage() {
         <button
           type="button"
           onClick={() => setActiveTab('occupancy')}
-          className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap ${
+          className={`px-3.5 py-2 rounded-lg transition-colors whitespace-nowrap ${
             activeTab === 'occupancy'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              ? 'bg-brand text-white shadow-subtle'
+              : 'text-ink-muted hover:text-ink hover:bg-surface'
           }`}
         >
           Room Occupancy
@@ -73,10 +128,10 @@ export default function ManagerDashboardPage() {
         <button
           type="button"
           onClick={() => setActiveTab('checkin')}
-          className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap ${
+          className={`px-3.5 py-2 rounded-lg transition-colors whitespace-nowrap ${
             activeTab === 'checkin'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              ? 'bg-brand text-white shadow-subtle'
+              : 'text-ink-muted hover:text-ink hover:bg-surface'
           }`}
         >
           Check-in Resident
@@ -84,48 +139,70 @@ export default function ManagerDashboardPage() {
         <button
           type="button"
           onClick={() => setActiveTab('maintenance')}
-          className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap ${
+          className={`px-3.5 py-2 rounded-lg transition-colors whitespace-nowrap ${
             activeTab === 'maintenance'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              ? 'bg-brand text-white shadow-subtle'
+              : 'text-ink-muted hover:text-ink hover:bg-surface'
           }`}
         >
           Maintenance
         </button>
       </div>
 
-      {/* 1. MANAGER DASHBOARD (MOBILE) */}
+      {/* 1. MANAGER DASHBOARD */}
       {activeTab === 'dashboard' && (
-        <div className="space-y-4 animate-in fade-in duration-200">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">Manager Dashboard</h1>
-            <p className="text-xs text-slate-500">Sunrise PG &amp; Hostel • HSR Layout</p>
-          </div>
-
+        <div className="space-y-6 animate-fade-up">
           {/* 4 KPI Cards */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-              <span className="text-2xl font-bold text-slate-900 block">48</span>
-              <span className="text-xs text-slate-500 font-medium">Total Rooms</span>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-5 rounded-2xl border border-surface-border/90 shadow-card hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs text-ink-muted font-semibold block">Total Rooms</span>
+                <span className="text-2xl sm:text-[26px] font-extrabold text-ink tabular-nums mt-1 block">48</span>
+                <span className="text-[11px] text-ink-light mt-1 block">Across 4 floors</span>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/70 text-emerald-600 flex items-center justify-center shrink-0">
+                <Building2 className="w-5 h-5" />
+              </div>
             </div>
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-              <span className="text-2xl font-bold text-slate-900 block">186</span>
-              <span className="text-xs text-slate-500 font-medium">Residents</span>
+            <div className="bg-white p-5 rounded-2xl border border-surface-border/90 shadow-card hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs text-ink-muted font-semibold block">Residents</span>
+                <span className="text-2xl sm:text-[26px] font-extrabold text-ink tabular-nums mt-1 block">186</span>
+                <span className="text-[11px] text-ink-light mt-1 block">Active stays</span>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200/70 text-sky-600 flex items-center justify-center shrink-0">
+                <Users className="w-5 h-5" />
+              </div>
             </div>
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-              <span className="text-2xl font-bold text-emerald-600 block">92%</span>
-              <span className="text-xs text-slate-500 font-medium">Occupancy</span>
+            <div className="bg-white p-5 rounded-2xl border border-surface-border/90 shadow-card hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs text-ink-muted font-semibold block">Occupancy</span>
+                <span className="text-2xl sm:text-[26px] font-extrabold text-emerald-600 tabular-nums mt-1 block">92%</span>
+                <span className="text-[11px] text-ink-light mt-1 block">High demand</span>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/70 text-emerald-600 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
             </div>
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-              <span className="text-2xl font-bold text-blue-600 block">18%</span>
-              <span className="text-xs text-slate-500 font-medium">Available</span>
+            <div className="bg-white p-5 rounded-2xl border border-surface-border/90 shadow-card hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs text-ink-muted font-semibold block">Available</span>
+                <span className="text-2xl sm:text-[26px] font-extrabold text-brand tabular-nums mt-1 block">18</span>
+                <span className="text-[11px] text-ink-light mt-1 block">Beds ready today</span>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-brand-light border border-brand-100 text-brand flex items-center justify-center shrink-0">
+                <Bed className="w-5 h-5" />
+              </div>
             </div>
           </div>
 
           {/* Quick Action Grid */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Quick Actions</h3>
-            <div className="grid grid-cols-2 gap-2.5">
+          <div className="bg-white p-5 rounded-2xl border border-surface-border/90 shadow-card space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">Quick Actions</h3>
+              <span className="text-[11px] text-ink-light">Front desk shortcuts</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <button
                 type="button"
                 onClick={() => setActiveTab('checkin')}
@@ -211,7 +288,7 @@ export default function ManagerDashboardPage() {
           </div>
 
           {/* Room Cards */}
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {/* Room 101 */}
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-2.5">
               <div className="flex items-center justify-between">

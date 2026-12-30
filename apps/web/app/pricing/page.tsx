@@ -111,7 +111,7 @@ export default function PricingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans selection:bg-[#1F4B99] selection:text-white">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans selection:bg-[#0064F6] selection:text-white">
       {/* Navigation Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5">
@@ -120,23 +120,23 @@ export default function PricingPage() {
           </Link>
 
           <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-600">
-            <Link href="/" className="hover:text-[#1F4B99] transition">Home</Link>
-            <Link href="/find-pg" className="hover:text-[#1F4B99] transition">Find PG</Link>
-            <Link href="/cities" className="hover:text-[#1F4B99] transition">Cities</Link>
-            <Link href="/owner" className="hover:text-[#1F4B99] transition">For Owners</Link>
-            <Link href="/pricing" className="text-[#1F4B99] font-semibold">Pricing</Link>
+            <Link href="/" className="hover:text-[#0064F6] transition">Home</Link>
+            <Link href="/find-pg" className="hover:text-[#0064F6] transition">Find PG</Link>
+            <Link href="/cities" className="hover:text-[#0064F6] transition">Cities</Link>
+            <Link href="/owner" className="hover:text-[#0064F6] transition">For Owners</Link>
+            <Link href="/pricing" className="text-[#0064F6] font-semibold">Pricing</Link>
           </nav>
 
           <div className="flex items-center gap-3">
             <Link
               href="/login"
-              className="text-sm font-semibold text-slate-700 hover:text-[#1F4B99] px-3 py-2 transition"
+              className="text-sm font-semibold text-slate-700 hover:text-[#0064F6] px-3 py-2 transition"
             >
               Sign In
             </Link>
             <Link
               href="/login?role=owner"
-              className="inline-flex items-center justify-center rounded-xl bg-[#1F4B99] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#163875] transition"
+              className="inline-flex items-center justify-center rounded-xl bg-[#0064F6] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#0050CC] transition"
             >
               Get Started
             </Link>
@@ -146,7 +146,7 @@ export default function PricingPage() {
 
       {/* Hero Header */}
       <section className="pt-16 pb-12 px-6 text-center max-w-4xl mx-auto">
-        <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-[#EEF4FF] px-4 py-1 text-xs font-semibold text-[#1F4B99] mb-4">
+        <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-[#EFF6FF] px-4 py-1 text-xs font-semibold text-[#0064F6] mb-4">
           <Sparkles className="h-3.5 w-3.5" />
           <span>Transparent SaaS Pricing for Modern PG &amp; Hostel Operators</span>
         </div>
@@ -175,7 +175,7 @@ export default function PricingPage() {
             onClick={() => setAnnualBilling(true)}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
               annualBilling
-                ? 'bg-[#1F4B99] text-white shadow-xs'
+                ? 'bg-[#0064F6] text-white shadow-xs'
                 : 'text-slate-600 hover:text-[#0F172A]'
             }`}
           >
@@ -197,12 +197,12 @@ export default function PricingPage() {
                 key={plan.name}
                 className={`relative flex flex-col justify-between rounded-3xl p-8 transition-all ${
                   plan.popular
-                    ? 'bg-white border-2 border-[#1F4B99] shadow-xl shadow-blue-900/5 ring-4 ring-blue-500/10'
+                    ? 'bg-white border-2 border-[#0064F6] shadow-xl shadow-blue-900/5 ring-4 ring-blue-500/10'
                     : 'bg-white border border-slate-200 shadow-sm hover:shadow-md'
                 }`}
               >
                 {plan.badge && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#1F4B99] text-white text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#0064F6] text-white text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
                     {plan.badge}
                   </div>
                 )}
@@ -225,7 +225,7 @@ export default function PricingPage() {
                     href={plan.ctaLink}
                     className={`w-full py-3 px-4 rounded-xl text-center text-sm font-semibold transition flex items-center justify-center gap-2 mb-8 ${
                       plan.popular
-                        ? 'bg-[#1F4B99] text-white hover:bg-[#163875] shadow-md shadow-blue-900/10'
+                        ? 'bg-[#0064F6] text-white hover:bg-[#0050CC] shadow-md shadow-blue-900/10'
                         : 'bg-slate-100 text-[#0F172A] hover:bg-slate-200'
                     }`}
                   >
@@ -261,28 +261,28 @@ export default function PricingPage() {
       <section className="bg-white border-y border-slate-200 py-12 px-6 mb-20">
         <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-6 text-center">
           <div className="p-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#EEF4FF] text-[#1F4B99] flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#0064F6] flex items-center justify-center mx-auto mb-3">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <h4 className="font-bold text-sm text-[#0F172A] mb-1">Bank-Grade Encryption</h4>
             <p className="text-xs text-slate-500">All payment records &amp; tenant documents are AES-256 encrypted.</p>
           </div>
           <div className="p-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#EEF4FF] text-[#1F4B99] flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#0064F6] flex items-center justify-center mx-auto mb-3">
               <Zap className="w-6 h-6" />
             </div>
             <h4 className="font-bold text-sm text-[#0F172A] mb-1">Instant Onboarding</h4>
             <p className="text-xs text-slate-500">Upload your existing resident list and go live within 15 minutes.</p>
           </div>
           <div className="p-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#EEF4FF] text-[#1F4B99] flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#0064F6] flex items-center justify-center mx-auto mb-3">
               <CreditCard className="w-6 h-6" />
             </div>
             <h4 className="font-bold text-sm text-[#0F172A] mb-1">Zero Hidden Fees</h4>
             <p className="text-xs text-slate-500">Fixed software subscription. No surprise percentage cuts on cash rent.</p>
           </div>
           <div className="p-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#EEF4FF] text-[#1F4B99] flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#0064F6] flex items-center justify-center mx-auto mb-3">
               <Lock className="w-6 h-6" />
             </div>
             <h4 className="font-bold text-sm text-[#0F172A] mb-1">Role-Based Security</h4>
@@ -328,7 +328,7 @@ export default function PricingPage() {
 
       {/* CTA Footer Card */}
       <section className="max-w-6xl mx-auto px-6 pb-20">
-        <div className="rounded-3xl bg-gradient-to-r from-[#1F4B99] to-[#163875] p-10 sm:p-14 text-white text-center shadow-xl">
+        <div className="rounded-3xl bg-gradient-to-r from-[#0064F6] to-[#0050CC] p-10 sm:p-14 text-white text-center shadow-xl">
           <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">
             Ready to Automate Your PG Operations?
           </h2>
@@ -338,7 +338,7 @@ export default function PricingPage() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               href="/login?role=owner"
-              className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-white text-[#1F4B99] font-bold text-sm hover:bg-blue-50 shadow-md transition"
+              className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-white text-[#0064F6] font-bold text-sm hover:bg-blue-50 shadow-md transition"
             >
               Start Free Trial Now
             </Link>
@@ -360,10 +360,10 @@ export default function PricingPage() {
             <span>— © 2026 ApnaSpace Technologies Pvt Ltd. All rights reserved.</span>
           </div>
           <div className="flex items-center gap-6">
-            <Link href="/terms" className="hover:text-[#1F4B99] transition">Terms of Service</Link>
-            <Link href="/privacy" className="hover:text-[#1F4B99] transition">Privacy Policy</Link>
-            <Link href="/pricing" className="hover:text-[#1F4B99] transition">Pricing</Link>
-            <Link href="/login" className="hover:text-[#1F4B99] transition">Sign In</Link>
+            <Link href="/terms" className="hover:text-[#0064F6] transition">Terms of Service</Link>
+            <Link href="/privacy" className="hover:text-[#0064F6] transition">Privacy Policy</Link>
+            <Link href="/pricing" className="hover:text-[#0064F6] transition">Pricing</Link>
+            <Link href="/login" className="hover:text-[#0064F6] transition">Sign In</Link>
           </div>
         </div>
       </footer>

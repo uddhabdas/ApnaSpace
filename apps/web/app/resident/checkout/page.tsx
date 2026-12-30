@@ -236,7 +236,7 @@ export default function ResidentCheckoutPage() {
           disabled={loading}
           className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#E2E8F0] hover:bg-slate-50 text-xs font-semibold text-[#0F172A] self-start sm:self-auto transition-colors disabled:opacity-50"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#1F4B99]' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#0064F6]' : ''}`} />
           <span>Refresh</span>
         </button>
       </div>
@@ -261,7 +261,7 @@ export default function ResidentCheckoutPage() {
             <div
               className={`w-8 h-8 rounded-full flex items-center justify-center mx-auto font-bold text-xs transition-colors ${
                 currentStep >= 0
-                  ? 'bg-[#1F4B99] text-white shadow-xs'
+                  ? 'bg-[#0064F6] text-white shadow-xs'
                   : 'bg-slate-100 text-[#64748B]'
               }`}
             >
@@ -275,7 +275,7 @@ export default function ResidentCheckoutPage() {
             <div
               className={`w-8 h-8 rounded-full flex items-center justify-center mx-auto font-bold text-xs transition-colors ${
                 currentStep >= 1
-                  ? 'bg-[#1F4B99] text-white shadow-xs'
+                  ? 'bg-[#0064F6] text-white shadow-xs'
                   : 'bg-slate-100 text-[#64748B]'
               }`}
             >
@@ -291,7 +291,7 @@ export default function ResidentCheckoutPage() {
             <div
               className={`w-8 h-8 rounded-full flex items-center justify-center mx-auto font-bold text-xs transition-colors ${
                 currentStep >= 2
-                  ? 'bg-[#1F4B99] text-white shadow-xs'
+                  ? 'bg-[#0064F6] text-white shadow-xs'
                   : 'bg-slate-100 text-[#64748B]'
               }`}
             >
@@ -325,7 +325,7 @@ export default function ResidentCheckoutPage() {
       {stay && (
         <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#1F4B99] shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#0064F6] shrink-0">
               <Building2 className="w-4 h-4" />
             </div>
             <div>
@@ -483,7 +483,7 @@ export default function ResidentCheckoutPage() {
               className={`text-[11px] font-bold px-3 py-1 rounded-full self-start sm:self-auto border ${
                 isFinalSettled
                   ? 'bg-purple-50 text-purple-700 border-purple-200'
-                  : 'bg-blue-50 text-[#1F4B99] border-blue-200'
+                  : 'bg-blue-50 text-[#0064F6] border-blue-200'
               }`}
             >
               {isFinalSettled ? 'Finalized Voucher' : 'Live Ledger Preview'}
@@ -577,7 +577,7 @@ export default function ResidentCheckoutPage() {
       {(!request || request.status === 'REJECTED') && (
         <div className="bg-white rounded-3xl border border-[#E2E8F0] p-6 sm:p-8 shadow-subtle">
           <div className="flex items-center gap-3 pb-5 border-b border-[#E2E8F0]">
-            <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] text-[#1F4B99] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#0064F6] flex items-center justify-center">
               <DoorOpen className="w-5 h-5" />
             </div>
             <div>
@@ -610,7 +610,7 @@ export default function ResidentCheckoutPage() {
                   value={expectedDate}
                   min={new Date().toISOString().split('T')[0]}
                   onChange={(e) => setExpectedDate(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-[#E2E8F0] text-sm bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99]"
+                  className="w-full p-3 rounded-xl border border-[#E2E8F0] text-sm bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6]"
                   required
                 />
               </div>
@@ -622,7 +622,7 @@ export default function ResidentCheckoutPage() {
                 <select
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-[#E2E8F0] text-sm bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99]"
+                  className="w-full p-3 rounded-xl border border-[#E2E8F0] text-sm bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6]"
                 >
                   <option value="Job relocation">Job relocation / New office</option>
                   <option value="Moving to independent flat">Moving to independent flat</option>
@@ -643,14 +643,14 @@ export default function ResidentCheckoutPage() {
                 placeholder="e.g. Please refund my security deposit to UPI: resident@okhdfc or Bank Account: 1234567890 (HDFC0001234)..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full p-3 rounded-xl border border-[#E2E8F0] text-sm bg-white text-[#0F172A] resize-none focus:outline-none focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99]"
+                className="w-full p-3 rounded-xl border border-[#E2E8F0] text-sm bg-white text-[#0F172A] resize-none focus:outline-none focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6]"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#0064F6] hover:bg-[#0050CC] text-white text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
               <span>{submitting ? 'Submitting Move-Out Notice...' : 'Submit Departure Request'}</span>

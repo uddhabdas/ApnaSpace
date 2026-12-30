@@ -228,7 +228,7 @@ export default function ResidentProfilePage() {
         {/* Personal Details Form */}
         <div className="bg-white rounded-3xl border border-[#E2E8F0] p-6 sm:p-8 shadow-subtle space-y-5">
           <div className="flex items-center gap-3 pb-4 border-b border-[#E2E8F0]">
-            <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] text-[#1F4B99] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#0064F6] flex items-center justify-center">
               <User className="w-5 h-5" />
             </div>
             <div>
@@ -283,7 +283,7 @@ export default function ResidentProfilePage() {
             <button
               type="submit"
               disabled={savingProfile}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#0064F6] hover:bg-[#0050CC] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               <span>{savingProfile ? 'Saving...' : 'Save Profile Changes'}</span>
@@ -323,7 +323,7 @@ export default function ResidentProfilePage() {
             {!showAddContact && (
               <button
                 onClick={() => setShowAddContact(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#1F4B99] hover:bg-[#EEF4FF] transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#0064F6] hover:bg-[#EFF6FF] transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add</span>
@@ -379,7 +379,7 @@ export default function ResidentProfilePage() {
                 <button
                   type="submit"
                   disabled={savingContact}
-                  className="px-4 py-1.5 rounded-lg bg-[#1F4B99] text-white text-xs font-bold hover:bg-[#163875] disabled:opacity-50"
+                  className="px-4 py-1.5 rounded-lg bg-[#0064F6] text-white text-xs font-bold hover:bg-[#0050CC] disabled:opacity-50"
                 >
                   Save Contact
                 </button>
@@ -393,7 +393,7 @@ export default function ResidentProfilePage() {
               <p>No emergency contacts registered yet.</p>
               <button
                 onClick={() => setShowAddContact(true)}
-                className="mt-2 text-[#1F4B99] font-semibold hover:underline"
+                className="mt-2 text-[#0064F6] font-semibold hover:underline"
               >
                 + Add primary contact
               </button>

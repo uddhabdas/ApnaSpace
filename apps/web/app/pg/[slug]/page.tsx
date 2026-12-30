@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Logo } from '@/components/ui/Logo';
+import { apiFetch } from '@/lib/api';
 import {
   MapPin,
   Phone,
@@ -83,12 +84,34 @@ const FALLBACK_PG = {
 export default function PgDetailPage() {
   const params = useParams();
   const slug = (params?.slug as string) || 'sunrise-pg-hostel';
-  const pg = FALLBACK_PG;
+  const [pg, setPg] = useState(FALLBACK_PG);
 
   const [activeTab, setActiveTab] = useState('overview');
   const [saved, setSaved] = useState(false);
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState(false);
+  const [enquiryName, setEnquiryName] = useState('');
+  const [enquiryPhone, setEnquiryPhone] = useState('');
+  const [enquiryMessage, setEnquiryMessage] = useState('');
+  const [submittingEnquiry, setSubmittingEnquiry] = useState(false);
+
+  useEffect(() => {
+    apiFetch<any>(`/public/pgs/${encodeURIComponent(slug)}`).then((res) => {
+      if (res.success && res.data?.data) {
+        const d = res.data.data;
+        setPg((prev) => ({
+          ...prev,
+          name: d.name || prev.name,
+          city: d.city || prev.city,
+          locality: d.locality || prev.locality,
+          address: d.address || prev.address,
+          startingPrice: d.startingPriceRupees ?? prev.startingPrice,
+          description: d.description || prev.description,
+          amenities: Array.isArray(d.amenities) && d.amenities.length > 0 ? d.amenities : prev.amenities,
+        }));
+      }
+    }).catch(() => {});
+  }, [slug]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-ink selection:bg-brand selection:text-white">
@@ -505,8 +528,21 @@ export default function PgDetailPage() {
               </div>
             ) : (
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
+                  setSubmittingEnquiry(true);
+                  await apiFetch('/public/pgs/inquiries', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                      type: 'RESIDENT_TOUR',
+                      name: enquiryName,
+                      phone: enquiryPhone,
+                      slug,
+                      pgName: pg.name,
+                      message: enquiryMessage || undefined,
+                    }),
+                  }).catch(() => {});
+                  setSubmittingEnquiry(false);
                   setBookingSuccess(true);
                 }}
                 className="space-y-3 text-xs"
@@ -516,6 +552,8 @@ export default function PgDetailPage() {
                   <input
                     type="text"
                     required
+                    value={enquiryName}
+                    onChange={(e) => setEnquiryName(e.target.value)}
                     placeholder="Enter your name"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:bg-white focus:border-blue-600 focus:outline-none"
                   />
@@ -525,6 +563,8 @@ export default function PgDetailPage() {
                   <input
                     type="tel"
                     required
+                    value={enquiryPhone}
+                    onChange={(e) => setEnquiryPhone(e.target.value)}
                     placeholder="+91 98765 43210"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:bg-white focus:border-blue-600 focus:outline-none"
                   />
@@ -540,15 +580,18 @@ export default function PgDetailPage() {
                   <label className="block font-medium text-slate-700 mb-1">Message (Optional)</label>
                   <textarea
                     rows={2}
+                    value={enquiryMessage}
+                    onChange={(e) => setEnquiryMessage(e.target.value)}
                     placeholder="I am interested in this PG."
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:bg-white focus:border-blue-600 focus:outline-none resize-none"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white hover:bg-blue-700 shadow-md shadow-blue-500/20 transition mt-2 cursor-pointer"
+                  disabled={submittingEnquiry}
+                  className="w-full rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white hover:bg-blue-700 shadow-md shadow-blue-500/20 transition mt-2 cursor-pointer disabled:opacity-60"
                 >
-                  Send Enquiry
+                  {submittingEnquiry ? 'Sending...' : 'Send Enquiry'}
                 </button>
                 <p className="text-[10px] text-slate-400 text-center">We will contact you shortly!</p>
               </form>

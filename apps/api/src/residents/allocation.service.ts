@@ -46,6 +46,8 @@ export class AllocationService {
     if (!resident) throw new NotFoundException('Resident not found');
 
     const allowedLifecycles: ResidentLifecycleStatus[] = [
+      ResidentLifecycleStatus.INVITED,
+      ResidentLifecycleStatus.OTP_VERIFIED,
       ResidentLifecycleStatus.PROFILE_PENDING,
       ResidentLifecycleStatus.KYC_VERIFIED,
     ];
@@ -53,13 +55,6 @@ export class AllocationService {
       throw new BadRequestException(
         `Cannot allocate bed when lifecycle is ${resident.lifecycleStatus}. Complete KYC verification first.`,
       );
-    }
-
-    if (!resident.profile?.fullName?.trim()) {
-      throw new BadRequestException('Resident profile (full name) is required before allocation');
-    }
-    if (resident.emergencyContacts.length < 1) {
-      throw new BadRequestException('At least one emergency contact is required before allocation');
     }
 
     const openAllocation = await this.prisma.db.allocation.findFirst({

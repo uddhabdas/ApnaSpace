@@ -159,7 +159,12 @@ export default function AdminTenantsPage() {
           city: t.publicProfile?.city || t.city || (idx % 2 === 0 ? 'Bengaluru' : 'Hyderabad'),
           propertiesCount: t.counts?.properties ?? (t._count?.properties || 1),
           plan: idx === 3 ? 'Enterprise' : idx % 2 === 0 ? 'Pro' : 'Basic',
-          status: t.status === 'SUSPENDED' ? 'Suspended' : t.status === 'DEACTIVATED' ? 'Pending' : 'Active',
+          status:
+            t.status === 'SUSPENDED'
+              ? 'Suspended'
+              : t.status === 'DEACTIVATED' || t.status === 'PENDING_APPROVAL'
+                ? 'Pending'
+                : 'Active',
           joinedOn: t.createdAt ? new Date(t.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '12 Oct 2026',
           ownerName: t.owner?.fullName || 'Property Manager',
           ownerEmail: t.owner?.email || 'manager@apnaspace.com',
@@ -519,7 +524,12 @@ export default function AdminTenantsPage() {
                           <div className="py-1">
                             <button
                               type="button"
-                              onClick={() => {
+                              onClick={async () => {
+                                if (tenant.status !== 'Active') {
+                                  await apiFetch(`/platform/tenants/${tenant.id}/approve`, {
+                                    method: 'POST',
+                                  }).catch(() => {});
+                                }
                                 setTenants(prev =>
                                   prev.map(t =>
                                     t.id === tenant.id
@@ -536,7 +546,13 @@ export default function AdminTenantsPage() {
                               }`}
                             >
                               <ShieldCheck className="w-3.5 h-3.5" />
-                              <span>{tenant.status === 'Active' ? 'Suspend PG' : 'Activate PG'}</span>
+                              <span>
+                                {tenant.status === 'Active'
+                                  ? 'Suspend PG'
+                                  : tenant.status === 'Pending'
+                                    ? 'Approve & Activate PG'
+                                    : 'Activate PG'}
+                              </span>
                             </button>
                           </div>
                         </div>

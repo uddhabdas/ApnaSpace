@@ -21,9 +21,9 @@ export function PasswordStrengthIndicator({ password }: PasswordStrengthIndicato
   };
 
   const getStrengthColor = () => {
-    if (score <= 1) return 'bg-[#EF4444]';
-    if (score === 2 || score === 3) return 'bg-[#F59E0B]';
-    return 'bg-[#10B981]';
+    if (score <= 1) return 'bg-status-overdue';
+    if (score === 2 || score === 3) return 'bg-status-maintenance';
+    return 'bg-status-available';
   };
 
   if (!password) return null;
@@ -31,14 +31,14 @@ export function PasswordStrengthIndicator({ password }: PasswordStrengthIndicato
   return (
     <div className="space-y-2 pt-1 animate-fadeIn">
       <div className="flex items-center justify-between text-[11px] font-bold">
-        <span className="text-[#64748B]">Password Strength</span>
+        <span className="text-ink-muted">Password Strength</span>
         <span
           className={
             score <= 1
-              ? 'text-[#EF4444]'
+              ? 'text-status-overdue'
               : score <= 3
-              ? 'text-[#F59E0B]'
-              : 'text-[#10B981]'
+              ? 'text-status-maintenance'
+              : 'text-status-available'
           }
         >
           {getStrengthText()}

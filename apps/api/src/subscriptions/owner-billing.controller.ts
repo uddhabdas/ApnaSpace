@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
+import { z } from 'zod';
 import {
   downgradeSubscriptionSchema,
   initiateSubscriptionPaymentSchema,
@@ -176,10 +177,11 @@ export class OwnerBillingController {
    */
   @Post('subscriptions/cancel')
   async cancelSubscription(
-    @Body('reason') reason?: string,
+    @Body(new ZodValidationPipe(z.object({ reason: z.string().max(500).optional() })))
+    body: { reason?: string },
   ) {
     const tenantId = TenantContext.requireTenantId();
-    const data = await this.subscriptions.cancelSubscription(tenantId, reason);
+    const data = await this.subscriptions.cancelSubscription(tenantId, body?.reason);
     return { success: true, data };
   }
 }

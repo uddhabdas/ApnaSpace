@@ -10,8 +10,15 @@ import { AuditService } from '../audit/audit.service';
  * Phase 9 additions: READY_FOR_CHECKIN → CHECKED_IN/ACTIVE → CHECKOUT_REQUESTED → CHECKED_OUT
  */
 const ALLOWED: Partial<Record<ResidentLifecycleStatus, ResidentLifecycleStatus[]>> = {
-  [ResidentLifecycleStatus.INVITED]: [ResidentLifecycleStatus.OTP_VERIFIED, ResidentLifecycleStatus.ARCHIVED],
-  [ResidentLifecycleStatus.OTP_VERIFIED]: [ResidentLifecycleStatus.PROFILE_PENDING],
+  [ResidentLifecycleStatus.INVITED]: [
+    ResidentLifecycleStatus.OTP_VERIFIED,
+    ResidentLifecycleStatus.BED_ALLOCATED,
+    ResidentLifecycleStatus.ARCHIVED,
+  ],
+  [ResidentLifecycleStatus.OTP_VERIFIED]: [
+    ResidentLifecycleStatus.PROFILE_PENDING,
+    ResidentLifecycleStatus.BED_ALLOCATED,
+  ],
   [ResidentLifecycleStatus.PROFILE_PENDING]: [
     ResidentLifecycleStatus.KYC_PENDING,
     ResidentLifecycleStatus.BED_ALLOCATED, // when KYC not required

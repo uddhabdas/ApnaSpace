@@ -72,7 +72,7 @@ export default function ForgotPasswordPage() {
               <div className="pt-2 flex flex-col gap-2">
                 <Link
                   href="/login"
-                  className="w-full py-3 px-4 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white font-bold text-xs text-center transition"
+                  className="w-full py-3 px-4 rounded-xl bg-[#0064F6] hover:bg-[#0050CC] text-white font-bold text-xs text-center transition"
                 >
                   Return to Sign In
                 </Link>
@@ -96,7 +96,7 @@ export default function ForgotPasswordPage() {
                 required
                 helperText="We will send a secure password reset link"
               >
-                <div className="relative flex items-center rounded-xl border border-[#E2E8F0] focus-within:border-[#1F4B99] focus-within:ring-2 focus-within:ring-[#1F4B99]/15 overflow-hidden transition-all bg-white">
+                <div className="relative flex items-center rounded-xl border border-[#E2E8F0] focus-within:border-[#0064F6] focus-within:ring-2 focus-within:ring-[#0064F6]/15 overflow-hidden transition-all bg-white">
                   <div className="pl-3.5 text-slate-400 shrink-0">
                     <Mail className="w-4 h-4" />
                   </div>
@@ -123,7 +123,7 @@ export default function ForgotPasswordPage() {
                 <span>Remembered your password? </span>
                 <Link
                   href="/login"
-                  className="font-bold text-[#1F4B99] hover:text-[#163875] transition"
+                  className="font-bold text-[#0064F6] hover:text-[#0050CC] transition"
                 >
                   Sign In
                 </Link>

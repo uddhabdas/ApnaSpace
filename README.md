@@ -140,6 +140,9 @@ The database seed provides ready-to-test accounts for every portal role. You can
 | **PG Manager (Demo Alpha)**| `manager@demo-a.example` | `Password123!` | [`/manager`](http://localhost:3000/manager) | Supported on `/login` |
 | **Resident Alpha (OTP)** | `+910000000012` | Code: `123456` *(Dev bypass)* | [`/resident`](http://localhost:3000/resident) | Supported on [`/resident`](http://localhost:3000/resident) & `/login` |
 | **Resident Beta (OTP)** | `+910000000022` | Code: `123456` *(Dev bypass)* | [`/resident`](http://localhost:3000/resident) | Supported on `/login` |
+resident1@demo-pg-alpha.example || Password: Password123!
+
+
 
 > **Self-Service Access Gates**: All three primary portals — [Super Admin Platform](http://localhost:3000/admin), [Owner Management](http://localhost:3000/owner), and [Resident Portal](http://localhost:3000/resident) — feature dedicated unauthenticated access screens with **1-Click Demo Sign-In** buttons. Clicking the demo button instantly provisions cryptographic JWT tokens, stores user session state, and connects to live PostgreSQL database metrics without manual password typing.
 

@@ -9,7 +9,7 @@ import { Loader2 } from 'lucide-react';
 function LoginFallback() {
   return (
     <div className="flex flex-col items-center justify-center p-12 text-slate-400">
-      <Loader2 className="w-8 h-8 animate-spin text-[#1F4B99] mb-3" />
+      <Loader2 className="w-8 h-8 animate-spin text-brand mb-3" />
       <p className="text-xs font-semibold">Loading ApnaSpace Authentication...</p>
     </div>
   );

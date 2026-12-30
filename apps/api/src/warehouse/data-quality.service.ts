@@ -27,7 +27,9 @@ export class DataQualityService {
       this.checkFreshness(),
       this.checkNotNulls(),
       this.checkUniqueness(),
+      this.checkReferential(),
       this.checkAcceptedValues(),
+      this.checkVolume(),
       this.reconcileMoney(),
       this.reconcileBeds(),
       this.checkTenantIsolation(),
@@ -288,6 +290,59 @@ export class DataQualityService {
         orphanInvoices,
         orphanPayments,
         orphanOccupancy,
+      },
+    };
+  }
+
+  /**
+   * 8. Referential check: Every fact tenant_id maps to a dim_tenant row
+   */
+  async checkReferential(): Promise<DQCheckResult> {
+    const [dimTenants, factTenants] = await Promise.all([
+      (this.prisma.raw as any).dimTenant.findMany({
+        where: { isCurrent: true },
+        select: { tenantId: true },
+      }),
+      (this.prisma.raw as any).factPayment.findMany({
+        distinct: ['tenantId'],
+        select: { tenantId: true },
+      }),
+    ]);
+
+    const dimSet = new Set(dimTenants.map((d: any) => d.tenantId));
+    const missingDimTenants = factTenants
+      .map((f: any) => f.tenantId)
+      .filter((tid: string) => !dimSet.has(tid));
+
+    const passed = missingDimTenants.length === 0;
+    return {
+      checkName: 'Referential',
+      passed,
+      status: passed ? 'PASSED' : 'WARNING',
+      details: {
+        dimTenantsCount: dimSet.size,
+        missingDimTenantsCount: missingDimTenants.length,
+      },
+    };
+  }
+
+  /**
+   * 9. Volume check: Raw and staging event counts are within expected bounds
+   */
+  async checkVolume(): Promise<DQCheckResult> {
+    const [rawCount, stagingCount] = await Promise.all([
+      (this.prisma.raw as any).warehouseRawEvent.count(),
+      (this.prisma.raw as any).warehouseStagingEvent.count(),
+    ]);
+
+    const passed = stagingCount <= rawCount;
+    return {
+      checkName: 'Volume',
+      passed,
+      status: passed ? 'PASSED' : 'WARNING',
+      details: {
+        rawEvents: rawCount,
+        stagingEvents: stagingCount,
       },
     };
   }

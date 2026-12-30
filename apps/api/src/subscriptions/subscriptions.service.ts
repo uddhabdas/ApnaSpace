@@ -189,9 +189,7 @@ export class SubscriptionsService {
     const balancePaise = totalPaise;
 
     // Generate sequential invoice number APN-SUB-YYYYMM-XXXXX
-    const dateStr = new Date().toISOString().slice(0, 7).replace('-', '');
-    const randomSuffix = String(Math.floor(10000 + Math.random() * 90000));
-    const invoiceNumber = `APN-SUB-${dateStr}-${randomSuffix}`;
+    const invoiceNumber = await this.generateNextInvoiceNumber();
 
     const now = new Date();
     const dueDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000); // 7 days payment window
@@ -264,8 +262,11 @@ export class SubscriptionsService {
     }
 
     const dateStr = new Date().toISOString().slice(0, 7).replace('-', '');
-    const randomSuffix = String(Math.floor(10000 + Math.random() * 90000));
-    const paymentNumber = `APN-PAY-${dateStr}-${randomSuffix}`;
+    const count = await (this.prisma.raw as any).subscriptionPayment.count({
+      where: { paymentNumber: { startsWith: `APN-PAY-${dateStr}-` } },
+    });
+    const seq = String(count + 1).padStart(5, '0');
+    const paymentNumber = `APN-PAY-${dateStr}-${seq}`;
     const idempotencyKey = `subpay:${invoice.id}:${Date.now()}`;
 
     // 1. Create SubscriptionPayment in DB (PENDING)
@@ -343,6 +344,25 @@ export class SubscriptionsService {
     }
 
     const outcome = params.outcome ?? 'SUCCESS';
+    const isProdOrLive =
+      process.env.NODE_ENV === 'production' ||
+      (process.env.PAYMENT_PROVIDER ?? 'stub').toLowerCase() !== 'stub';
+
+    if (isProdOrLive && outcome === 'SUCCESS') {
+      if (!params.providerSignature) {
+        throw new BadRequestException('Missing providerSignature for payment verification');
+      }
+      const expectedSecret = process.env.PAYMENT_PROVIDER_SECRET || process.env.PAYMENT_WEBHOOK_SECRET || '';
+      if (expectedSecret && payment.providerOrderId) {
+        const expectedSig = require('crypto')
+          .createHmac('sha256', expectedSecret)
+          .update(`${payment.providerOrderId}|${params.providerPaymentId}`)
+          .digest('hex');
+        if (params.providerSignature !== expectedSig) {
+          throw new BadRequestException('Invalid payment signature');
+        }
+      }
+    }
 
     if (outcome === 'FAILED') {
       const failed = await (this.prisma.raw as any).subscriptionPayment.update({
@@ -883,7 +903,7 @@ export class SubscriptionsService {
     });
 
     for (const sub of trials) {
-      if (sub.trialEndsAt && new Date(sub.trialEndsAt) <= now) {
+      if (sub.trialEnd && new Date(sub.trialEnd) <= now) {
         await (this.prisma.raw as any).subscription.update({
           where: { id: sub.id },
           data: { status: 'EXPIRED' },
@@ -893,11 +913,11 @@ export class SubscriptionsService {
           entityType: 'Subscription',
           entityId: sub.id,
           tenantId: sub.tenantId,
-          metadata: { planId: sub.planId, trialEndsAt: sub.trialEndsAt },
+          metadata: { planId: sub.planId, trialEnd: sub.trialEnd },
         });
         results.trialsExpired++;
-      } else if (sub.trialEndsAt) {
-        const msLeft = new Date(sub.trialEndsAt).getTime() - now.getTime();
+      } else if (sub.trialEnd) {
+        const msLeft = new Date(sub.trialEnd).getTime() - now.getTime();
         const daysLeft = Math.ceil(msLeft / (1000 * 60 * 60 * 24));
         if (daysLeft <= 3 && daysLeft > 0) {
           try {
@@ -911,7 +931,7 @@ export class SubscriptionsService {
                   ownerName: owner.fullName || 'Partner',
                   planName: sub.plan.name,
                   daysLeft,
-                  trialEndsAt: new Date(sub.trialEndsAt).toLocaleDateString('en-IN'),
+                  trialEndsAt: new Date(sub.trialEnd).toLocaleDateString('en-IN'),
                 },
                 idempotencyKey: `sub:trial-warn:${sub.id}:${daysLeft}d`,
               });
@@ -943,18 +963,25 @@ export class SubscriptionsService {
     for (const sub of renewingSubs) {
       const latestInvoice = sub.invoices[0];
       // Check if an invoice was already issued for this upcoming cycle
-      const alreadyInvoiced = latestInvoice && new Date(latestInvoice.periodStart) >= new Date(sub.currentPeriodEnd);
+      const latestPeriodStart = latestInvoice?.metadata?.periodStart
+        ? new Date(latestInvoice.metadata.periodStart)
+        : latestInvoice?.dueDate
+          ? new Date(latestInvoice.dueDate)
+          : null;
+      const alreadyInvoiced =
+        latestPeriodStart !== null && latestPeriodStart >= new Date(sub.currentPeriodEnd);
       if (!alreadyInvoiced) {
         try {
           const invPeriodStart = new Date(sub.currentPeriodEnd);
           const invPeriodEnd = new Date(invPeriodStart);
-          if (sub.billingCycle === 'ANNUAL') {
+          if (sub.billingCycle === 'YEARLY') {
             invPeriodEnd.setFullYear(invPeriodEnd.getFullYear() + 1);
           } else {
             invPeriodEnd.setMonth(invPeriodEnd.getMonth() + 1);
           }
 
-          const basePaise = sub.billingCycle === 'ANNUAL' ? sub.plan.priceAnnualPaise : sub.plan.priceMonthlyPaise;
+          const basePaise =
+            sub.billingCycle === 'YEARLY' ? sub.plan.yearlyPricePaise : sub.plan.monthlyPricePaise;
           const taxPaise = Math.round(basePaise * 0.18);
           const totalPaise = basePaise + taxPaise;
 
@@ -966,8 +993,6 @@ export class SubscriptionsService {
               subscriptionId: sub.id,
               planId: sub.planId,
               billingCycle: sub.billingCycle,
-              periodStart: invPeriodStart,
-              periodEnd: invPeriodEnd,
               subtotalPaise: basePaise,
               discountPaise: 0,
               taxPaise,
@@ -976,6 +1001,10 @@ export class SubscriptionsService {
               status: 'ISSUED',
               issueDate: now,
               dueDate: invPeriodStart,
+              metadata: {
+                periodStart: invPeriodStart.toISOString(),
+                periodEnd: invPeriodEnd.toISOString(),
+              },
             },
           });
 
@@ -1168,9 +1197,12 @@ export class SubscriptionsService {
     return mem?.user;
   }
 
-  private generateNextInvoiceNumber(): string {
+  private async generateNextInvoiceNumber(): Promise<string> {
     const dateStr = new Date().toISOString().slice(0, 7).replace('-', '');
-    const randomSuffix = String(Math.floor(10000 + Math.random() * 90000));
-    return `APN-SUB-${dateStr}-${randomSuffix}`;
+    const count = await (this.prisma.raw as any).subscriptionInvoice.count({
+      where: { invoiceNumber: { startsWith: `APN-SUB-${dateStr}-` } },
+    });
+    const seq = String(count + 1).padStart(5, '0');
+    return `APN-SUB-${dateStr}-${seq}`;
   }
 }

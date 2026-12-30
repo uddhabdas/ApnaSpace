@@ -67,6 +67,17 @@ export class PlatformService {
     const occupancyRate = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0;
     const totalRooms = await this.prisma.raw.room.count();
 
+    const [paidSubAgg, pendingInvAgg] = await Promise.all([
+      (this.prisma.raw as any).subscriptionPayment.aggregate({
+        where: { status: 'SUCCESS' },
+        _sum: { amountPaise: true },
+      }),
+      (this.prisma.raw as any).subscriptionInvoice.aggregate({
+        where: { status: { in: ['ISSUED', 'OVERDUE'] } },
+        _sum: { balancePaise: true },
+      }),
+    ]);
+
     const kpis = {
       totalTenants: totalPgs,
       activeTenants: activePgs,
@@ -78,10 +89,9 @@ export class PlatformService {
       availableBeds: Math.max(0, totalBeds - occupiedBeds),
       occupancyRate,
       platformRevenue: {
-        configured: false,
-        totalRevenuePaise: 0,
-        pendingOwnerDuesPaise: 0,
-        note: 'Platform subscription billing is not configured yet. Set up Stripe or Razorpay in platform settings.',
+        configured: (process.env.PAYMENT_PROVIDER ?? 'stub').toLowerCase() !== 'stub',
+        totalRevenuePaise: paidSubAgg?._sum?.amountPaise ?? 0,
+        pendingOwnerDuesPaise: pendingInvAgg?._sum?.balancePaise ?? 0,
       },
     };
 
@@ -817,5 +827,224 @@ export class PlatformService {
     }));
 
     return { items, total, page, limit, totalPages: Math.ceil(total / limit) };
+  }
+
+  async listUsers(params: { search?: string; role?: string; page?: number; limit?: number }) {
+    const page = params.page && params.page > 0 ? params.page : 1;
+    const limit = params.limit && params.limit > 0 ? Math.min(params.limit, 100) : 50;
+    const skip = (page - 1) * limit;
+
+    const where: Record<string, unknown> = {};
+    if (params.search?.trim()) {
+      const q = params.search.trim();
+      where.OR = [
+        { email: { contains: q, mode: 'insensitive' } },
+        { mobile: { contains: q, mode: 'insensitive' } },
+      ];
+    }
+    if (params.role && params.role !== 'ALL') {
+      where.userRoles = { some: { role: { code: params.role } } };
+    }
+
+    const [users, total] = await Promise.all([
+      this.prisma.raw.user.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          userRoles: { include: { role: true } },
+          memberships: { include: { tenant: { select: { id: true, name: true, slug: true } } } },
+        },
+      }),
+      this.prisma.raw.user.count({ where }),
+    ]);
+
+    return {
+      items: users.map((u) => ({
+        id: u.id,
+        email: u.email,
+        mobile: u.mobile,
+        status: u.status,
+        isPlatformSuperAdmin: u.isPlatformSuperAdmin,
+        roles: u.userRoles.map((ur) => ur.role.code),
+        tenants: u.memberships.map((m) => ({
+          id: m.tenant.id,
+          name: m.tenant.name,
+          roleCode: m.role,
+        })),
+        createdAt: u.createdAt,
+      })),
+      total,
+      page,
+      limit,
+    };
+  }
+
+  async listGlobalProperties(params: { search?: string; city?: string; page?: number; limit?: number }) {
+    const page = params.page && params.page > 0 ? params.page : 1;
+    const limit = params.limit && params.limit > 0 ? Math.min(params.limit, 100) : 50;
+    const skip = (page - 1) * limit;
+
+    const where: Record<string, unknown> = {};
+    if (params.search?.trim()) {
+      const q = params.search.trim();
+      where.OR = [
+        { name: { contains: q, mode: 'insensitive' } },
+        { city: { contains: q, mode: 'insensitive' } },
+      ];
+    }
+    if (params.city && params.city !== 'ALL') {
+      where.city = { equals: params.city, mode: 'insensitive' };
+    }
+
+    const [properties, total] = await Promise.all([
+      this.prisma.raw.property.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.raw.property.count({ where }),
+    ]);
+
+    const propIds = properties.map((p) => p.id);
+    const tenantIds = Array.from(new Set(properties.map((p) => p.tenantId)));
+    const [tenants, beds] = await Promise.all([
+      this.prisma.raw.tenant.findMany({
+        where: { id: { in: tenantIds } },
+        select: { id: true, name: true },
+      }),
+      this.prisma.raw.bed.findMany({
+        where: { room: { floor: { building: { propertyId: { in: propIds } } } } },
+        select: {
+          status: true,
+          room: { select: { floor: { select: { building: { select: { propertyId: true } } } } } },
+        },
+      }),
+    ]);
+    const tenantNameById = new Map(tenants.map((t) => [t.id, t.name]));
+
+    return {
+      items: properties.map((p) => {
+        const propBeds = beds.filter((b) => b.room.floor.building.propertyId === p.id);
+        const totalBeds = propBeds.length;
+        const occupiedBeds = propBeds.filter((b) => b.status === 'OCCUPIED').length;
+        return {
+          id: p.id,
+          name: p.name,
+          city: p.city,
+          state: p.state,
+          status: p.status,
+          tenantId: p.tenantId,
+          tenantName: tenantNameById.get(p.tenantId) || 'Unknown',
+          totalBeds,
+          occupiedBeds,
+          occupancyRate: totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0,
+        };
+      }),
+      total,
+      page,
+      limit,
+    };
+  }
+
+  async getRevenueSummary() {
+    const payments = await (this.prisma.raw as any).subscriptionPayment.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      include: {
+        tenant: { select: { id: true, name: true, slug: true } },
+        invoice: { include: { plan: { select: { name: true } } } },
+      },
+    });
+    const totalSuccessPaise = payments
+      .filter((p: any) => p.status === 'SUCCESS')
+      .reduce((acc: number, p: any) => acc + (p.amountPaise || 0), 0);
+
+    return {
+      totalSuccessPaise,
+      items: payments.map((p: any) => ({
+        id: p.id,
+        paymentNumber: p.paymentNumber,
+        tenantId: p.tenantId,
+        tenantName: p.tenant?.name || 'Unknown',
+        planName: p.invoice?.plan?.name || 'Plan',
+        amountPaise: p.amountPaise,
+        status: p.status,
+        provider: p.provider,
+        paidAt: p.paidAt,
+        createdAt: p.createdAt,
+      })),
+    };
+  }
+
+  async getPayoutsSummary() {
+    const tenants = await this.prisma.raw.tenant.findMany({
+      take: 50,
+      include: {
+        payments: {
+          where: { status: 'SUCCESS' },
+          select: { amountPaise: true },
+        },
+      },
+    });
+
+    const items = tenants.map((t) => {
+      const grossPaise = t.payments.reduce((acc, p) => acc + p.amountPaise, 0);
+      const commissionPaise = Math.round(grossPaise * 0.02);
+      const netPayoutPaise = grossPaise - commissionPaise;
+      return {
+        tenantId: t.id,
+        tenantName: t.name,
+        slug: t.slug,
+        grossCollectedPaise: grossPaise,
+        platformCommissionPaise: commissionPaise,
+        netPayoutPaise,
+        status: grossPaise > 0 ? 'READY' : 'NO_BALANCE',
+      };
+    });
+
+    return { items };
+  }
+
+  async approveTenant(tenantId: string, actorUserId?: string) {
+    const tenant = await this.prisma.raw.tenant.findUnique({ where: { id: tenantId } });
+    if (!tenant) throw new NotFoundException('Tenant not found');
+
+    await this.prisma.raw.$transaction(async (tx: any) => {
+      await tx.tenant.update({
+        where: { id: tenantId },
+        data: { status: 'ACTIVE' },
+      });
+
+      const owners = await tx.tenantMembership.findMany({
+        where: { tenantId, role: 'PG_OWNER' },
+        select: { userId: true },
+      });
+      if (owners.length > 0) {
+        await tx.user.updateMany({
+          where: { id: { in: owners.map((o: any) => o.userId) } },
+          data: { status: 'ACTIVE' },
+        });
+      }
+
+      await tx.subscription.updateMany({
+        where: { tenantId, status: { in: ['PAST_DUE', 'TRIAL'] } },
+        data: { status: 'ACTIVE' },
+      });
+    });
+
+    await this.prisma.raw.auditLog.create({
+      data: {
+        action: 'TENANT_APPROVED_BY_SUPER_ADMIN',
+        entityType: 'Tenant',
+        entityId: tenantId,
+        tenantId,
+        userId: actorUserId,
+      },
+    });
+
+    return { tenantId, status: 'ACTIVE', approved: true };
   }
 }

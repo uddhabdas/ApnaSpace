@@ -8,9 +8,16 @@ const e164ish = z
 
 export const inviteResidentSchema = z.object({
   mobile: e164ish,
-  fullName: z.string().optional(),
-  name: z.string().optional(),
-  email: z.string().email().optional(),
+  fullName: z.string().min(2).max(200).optional(),
+  name: z.string().min(2).max(200).optional(),
+  email: z.string().email().max(255).optional().or(z.literal('')),
+  gender: z.enum(['MALE', 'FEMALE', 'OTHER', 'UNSPECIFIED']).optional(),
+  idType: z.enum(['AADHAAR', 'PAN', 'PASSPORT', 'DRIVING_LICENSE', 'VOTER_ID']).optional(),
+  idNumber: z.string().min(4).max(50).optional(),
+  documentStorageKey: z.string().max(500).optional(),
+  emergencyContactName: z.string().min(1).max(200).optional(),
+  emergencyContactPhone: e164ish.optional().or(z.literal('')),
+  emergencyContactRelationship: z.string().max(100).optional(),
   expectedCheckIn: z.coerce.date().optional(),
 });
 

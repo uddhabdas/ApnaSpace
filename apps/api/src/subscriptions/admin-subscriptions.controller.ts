@@ -7,8 +7,11 @@ import {
   Post,
   Query,
   Req,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import { createHmac, timingSafeEqual } from 'crypto';
+import { z } from 'zod';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import {
@@ -188,8 +191,38 @@ export class AdminSubscriptionsController {
   @Post('platform/billing/webhook')
   async handleSubscriptionWebhook(
     @Headers('x-webhook-signature') signature: string,
-    @Body() body: any,
+    @Body(
+      new ZodValidationPipe(
+        z.object({
+          providerPaymentId: z.string().min(1).optional(),
+          paymentId: z.string().min(1).optional(),
+          status: z.string().optional(),
+          eventType: z.string().optional(),
+          failureReason: z.string().optional(),
+        }),
+      ),
+    )
+    body: {
+      providerPaymentId?: string;
+      paymentId?: string;
+      status?: string;
+      eventType?: string;
+      failureReason?: string;
+    },
   ) {
+    const secret = process.env.PAYMENT_WEBHOOK_SECRET;
+    if (process.env.NODE_ENV === 'production' || secret) {
+      if (!secret || !signature) {
+        throw new UnauthorizedException('Missing webhook signature');
+      }
+      const expected = createHmac('sha256', secret).update(JSON.stringify(body)).digest('hex');
+      const sigBuf = Buffer.from(signature);
+      const expBuf = Buffer.from(expected);
+      if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
+        throw new UnauthorizedException('Invalid webhook signature');
+      }
+    }
+
     // Idempotent webhook handling
     const providerPaymentId = body.providerPaymentId || body.paymentId;
     if (!providerPaymentId) {

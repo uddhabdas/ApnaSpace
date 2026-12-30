@@ -1,14 +1,20 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
-import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import { HttpException, HttpStatus, Inject, Injectable, Optional, UnauthorizedException } from '@nestjs/common';
 import { getEnv } from '@apnaspace/config';
 import { createRedis } from '../common/redis';
+import {
+  SMS_PROVIDER,
+  type SmsProvider,
+} from '../notifications/provider/notification-provider.interface';
 import type Redis from 'ioredis';
 
 @Injectable()
 export class OtpService {
   private redis: Redis;
 
-  constructor() {
+  constructor(
+    @Optional() @Inject(SMS_PROVIDER) private readonly smsProvider?: SmsProvider,
+  ) {
     this.redis = createRedis({ maxRetriesPerRequest: 3 });
   }
 
@@ -41,6 +47,17 @@ export class OtpService {
     const payload = JSON.stringify({ hash: this.hmac(code), attempts: 0 });
     await this.redis.setex(this.key(params.tenantId, params.mobile), 300, payload);
     await this.redis.setex(this.key(params.tenantId, params.mobile) + ':cooldown', 30, '1');
+
+    if (this.smsProvider && !(env.NODE_ENV !== 'production' && env.OTP_DEV_BYPASS)) {
+      await this.smsProvider
+        .send({
+          recipient: params.mobile,
+          body: `Your ApnaSpace login OTP is ${code}. Valid for 5 minutes.`,
+          type: 'RESIDENT_OTP',
+          templateVars: { otp: code },
+        })
+        .catch(() => { });
+    }
   }
 
   async verify(params: { tenantId: string; mobile: string; code: string }): Promise<void> {

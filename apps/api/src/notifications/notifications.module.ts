@@ -12,6 +12,9 @@ import {
 import { StubWhatsAppProvider } from './provider/stub-whatsapp.provider';
 import { StubSmsProvider } from './provider/stub-sms.provider';
 import { StubEmailProvider } from './provider/stub-email.provider';
+import { MetaWhatsAppProvider } from './provider/meta-whatsapp.provider';
+import { Msg91SmsProvider } from './provider/msg91-sms.provider';
+import { ResendEmailProvider } from './provider/resend-email.provider';
 
 @Global()
 @Module({
@@ -20,15 +23,24 @@ import { StubEmailProvider } from './provider/stub-email.provider';
   providers: [
     {
       provide: WHATSAPP_PROVIDER,
-      useClass: StubWhatsAppProvider,
+      useFactory: () =>
+        (process.env.WHATSAPP_PROVIDER ?? 'stub').toLowerCase() !== 'stub'
+          ? new MetaWhatsAppProvider()
+          : new StubWhatsAppProvider(),
     },
     {
       provide: SMS_PROVIDER,
-      useClass: StubSmsProvider,
+      useFactory: () =>
+        (process.env.SMS_PROVIDER ?? 'stub').toLowerCase() !== 'stub'
+          ? new Msg91SmsProvider()
+          : new StubSmsProvider(),
     },
     {
       provide: EMAIL_PROVIDER,
-      useClass: StubEmailProvider,
+      useFactory: () =>
+        (process.env.EMAIL_PROVIDER ?? 'stub').toLowerCase() !== 'stub'
+          ? new ResendEmailProvider()
+          : new StubEmailProvider(),
     },
     NotificationRouterService,
     NotificationsService,

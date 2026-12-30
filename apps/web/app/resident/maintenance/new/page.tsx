@@ -93,7 +93,7 @@ export default function NewMaintenancePage() {
         <div className="mt-6 flex flex-col sm:flex-row justify-center gap-3">
           <Link
             href="/resident/maintenance"
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white text-xs sm:text-sm font-bold transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#0064F6] hover:bg-[#0050CC] text-white text-xs sm:text-sm font-bold transition-colors"
           >
             <span>View All Requests</span>
           </Link>
@@ -125,7 +125,7 @@ export default function NewMaintenancePage() {
 
       <div className="bg-white rounded-3xl border border-[#E2E8F0] p-6 sm:p-8 shadow-subtle">
         <div className="flex items-center gap-3 pb-5 border-b border-[#E2E8F0]">
-          <div className="w-11 h-11 rounded-2xl bg-[#EEF4FF] text-[#1F4B99] flex items-center justify-center">
+          <div className="w-11 h-11 rounded-2xl bg-[#EFF6FF] text-[#0064F6] flex items-center justify-center">
             <Wrench className="w-6 h-6" />
           </div>
           <div>
@@ -159,7 +159,7 @@ export default function NewMaintenancePage() {
                   onClick={() => setCategory(cat)}
                   className={`p-2.5 rounded-xl text-xs font-semibold text-center border transition-all ${
                     category === cat
-                      ? 'border-[#1F4B99] bg-[#EEF4FF] text-[#1F4B99] shadow-sm'
+                      ? 'border-[#0064F6] bg-[#EFF6FF] text-[#0064F6] shadow-sm'
                       : 'border-[#E2E8F0] text-[#64748B] hover:border-slate-300'
                   }`}
                 >
@@ -180,7 +180,7 @@ export default function NewMaintenancePage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={200}
-              className="w-full p-3 rounded-xl border border-[#E2E8F0] text-sm bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99]"
+              className="w-full p-3 rounded-xl border border-[#E2E8F0] text-sm bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6]"
               required
             />
           </div>
@@ -199,7 +199,7 @@ export default function NewMaintenancePage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               maxLength={2000}
-              className="w-full p-3 rounded-xl border border-[#E2E8F0] text-sm bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99] resize-none"
+              className="w-full p-3 rounded-xl border border-[#E2E8F0] text-sm bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6] resize-none"
               required
             />
           </div>
@@ -208,7 +208,7 @@ export default function NewMaintenancePage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#0064F6] hover:bg-[#0050CC] text-white text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
               <span>{submitting ? 'Submitting Ticket...' : 'Submit Request'}</span>

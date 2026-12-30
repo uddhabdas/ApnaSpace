@@ -261,8 +261,9 @@ export class KycService {
   }
 
   async simulateStub(userId: string, outcome: 'VERIFIED' | 'FAILED' | 'EXPIRED') {
-    if (getEnv().KYC_PROVIDER !== 'stub' && getEnv().NODE_ENV === 'production') {
-      throw new ForbiddenException();
+    const env = getEnv();
+    if (env.NODE_ENV === 'production' || env.KYC_PROVIDER !== 'stub') {
+      throw new ForbiddenException('KYC simulation is disabled in production');
     }
     if (!this.provider.simulateResult) {
       throw new BadRequestException('Provider does not support simulation');

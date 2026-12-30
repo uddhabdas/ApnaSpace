@@ -28,8 +28,8 @@ export function PasswordInput({
     <div
       className={`relative flex items-center rounded-xl border bg-white overflow-hidden transition-all duration-150 ${
         error
-          ? 'border-[#EF4444] ring-2 ring-[#EF4444]/15'
-          : 'border-[#E2E8F0] focus-within:border-[#1F4B99] focus-within:ring-2 focus-within:ring-[#1F4B99]/15'
+          ? 'border-status-overdue ring-2 ring-[#EF4444]/15'
+          : 'border-surface-border focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15'
       } ${disabled ? 'bg-slate-50 opacity-60 cursor-not-allowed' : ''}`}
     >
       <div className="pl-3.5 text-slate-400 shrink-0">
@@ -44,7 +44,7 @@ export function PasswordInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full px-3 py-2.5 text-xs sm:text-sm font-medium text-[#0F172A] placeholder-slate-400 bg-transparent focus:outline-hidden"
+        className="w-full px-3 py-2.5 text-xs sm:text-sm font-medium text-ink placeholder-ink-light bg-transparent focus:outline-none"
       />
 
       <button

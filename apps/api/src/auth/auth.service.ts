@@ -3,17 +3,23 @@ import {
   ForbiddenException,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import type { Response } from 'express';
 import type Redis from 'ioredis';
-import { getEnv } from '@apnaspace/config';
+import { getAppUrl, getEnv } from '@apnaspace/config';
 import type { LoginInput, VerifyOtpInput } from '@apnaspace/validation';
 import { RoleCode, UserStatus } from '@prisma/client';
 import { createRedis } from '../common/redis';
+import {
+  EMAIL_PROVIDER,
+  type EmailProvider,
+} from '../notifications/provider/notification-provider.interface';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantContext } from '../tenant/tenant-context';
 import { OtpService } from './otp.service';
@@ -37,6 +43,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly otp: OtpService,
+    @Optional() @Inject(EMAIL_PROVIDER) private readonly emailProvider?: EmailProvider,
   ) {
     this.redis = createRedis({ maxRetriesPerRequest: 1 });
   }
@@ -98,13 +105,20 @@ export class AuthService {
       );
     }
 
+    const rawId = input.identifier.trim();
+    const compactId = rawId.includes('@') ? rawId : rawId.replace(/[\s()-]/g, '');
+    const normalizedMobile = compactId.startsWith('+')
+      ? compactId
+      : compactId.length === 12 && compactId.startsWith('91')
+        ? `+${compactId}`
+        : `+91${compactId}`;
     const user = await this.prisma.raw.user.findFirst({
       where: {
-        OR: [{ email: identifier }, { mobile: input.identifier.trim() }],
+        OR: [{ email: identifier }, { mobile: rawId }, { mobile: compactId }, { mobile: normalizedMobile }],
       },
     });
 
-    if (!user?.passwordHash || user.status !== UserStatus.ACTIVE) {
+    if (!user?.passwordHash) {
       const attempts = await this.redis.incr(failKey).catch(() => 1);
       if (attempts === 1) await this.redis.expire(failKey, 900).catch(() => { });
       throw new UnauthorizedException('Invalid credentials');
@@ -115,6 +129,18 @@ export class AuthService {
       const attempts = await this.redis.incr(failKey).catch(() => 1);
       if (attempts === 1) await this.redis.expire(failKey, 900).catch(() => { });
       throw new UnauthorizedException('Invalid credentials');
+    }
+
+    if (user.status !== UserStatus.ACTIVE) {
+      const pendingMembership = await this.prisma.raw.tenantMembership.findFirst({
+        where: { userId: user.id, tenant: { status: 'PENDING_APPROVAL' } },
+      });
+      if (pendingMembership) {
+        throw new ForbiddenException(
+          'Your account is pending subscription payment or Super Admin approval.',
+        );
+      }
+      throw new UnauthorizedException('Account is disabled');
     }
 
     // Clear failed attempts upon successful authentication
@@ -280,8 +306,26 @@ export class AuthService {
         role: RoleCode.RESIDENT,
         roles: [RoleCode.RESIDENT],
         tenantId,
+        requiresPasswordSetup: !user.passwordHash,
         ...tokens,
       },
+    };
+  }
+
+  async setPassword(userId: string, newPassword: string) {
+    const user = await this.prisma.raw.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new HttpException('User not found', HttpStatus.BAD_REQUEST);
+    }
+    const passwordHash = await hashPassword(newPassword);
+    await this.prisma.raw.user.update({
+      where: { id: user.id },
+      data: { passwordHash },
+    });
+    await this.audit(user.id, TenantContext.get()?.tenantId, 'password_set');
+    return {
+      success: true,
+      data: { message: 'Password has been set successfully.' },
     };
   }
 
@@ -297,6 +341,17 @@ export class AuthService {
       const resetToken = randomBytes(32).toString('hex');
       const key = `auth:pwd_reset:${resetToken}`;
       await this.redis.setex(key, 3600, user.id).catch(() => { });
+      if (user.email && this.emailProvider) {
+        const resetUrl = `${getAppUrl()}/login/reset-password?token=${resetToken}`;
+        await this.emailProvider
+          .send({
+            recipient: user.email,
+            subject: 'Reset your ApnaSpace password',
+            body: `You requested a password reset. Use this link within 1 hour: ${resetUrl}`,
+            type: 'PASSWORD_RESET',
+          })
+          .catch(() => { });
+      }
     }
 
     return {

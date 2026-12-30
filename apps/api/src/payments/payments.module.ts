@@ -7,6 +7,7 @@ import PaymentsService from './payments.service';
 import { ReceiptsService } from './receipts.service';
 import { RefundsService } from './refunds.service';
 import { ResidentPaymentsController } from './resident-payments.controller';
+import { RazorpayPaymentProvider } from './razorpay-payment.provider';
 import { StubPaymentProvider } from './stub-payment.provider';
 import { WebhookController } from './webhook.controller';
 import { WebhookService } from './webhook.service';
@@ -23,8 +24,8 @@ import { WebhookService } from './webhook.service';
       provide: PAYMENT_PROVIDER,
       useFactory: () => {
         const providerName = (process.env.PAYMENT_PROVIDER ?? 'stub').toLowerCase();
-        if (providerName === 'stub') {
-          return new StubPaymentProvider();
+        if (providerName === 'razorpay') {
+          return new RazorpayPaymentProvider();
         }
         return new StubPaymentProvider();
       },

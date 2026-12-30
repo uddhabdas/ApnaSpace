@@ -1,22 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useState, useMemo } from 'react';
-import {
-  Receipt,
-  Plus,
-  IndianRupee,
-  ShieldCheck,
-  CheckCircle2,
-  AlertCircle,
-  Calendar,
-  Layers,
-  ArrowRight,
-  Sparkles,
-  Loader2,
-  X,
-  RefreshCw,
-} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Receipt, Plus, CheckCircle2, AlertCircle } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { Badge } from '@/components/ui/Badge';
+import { Modal } from '@/components/ui/Modal';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { LoadingState } from '@/components/ui/LoadingState';
 
 type RentPlan = {
   id: string;
@@ -24,65 +19,26 @@ type RentPlan = {
   rentPaise: number;
   depositPaise: number;
   cycle: string;
+  status?: string;
 };
 
 export function RentPlansPage() {
   const [items, setItems] = useState<RentPlan[]>([]);
-  const [name, setName] = useState('');
-  const [rentRupees, setRentRupees] = useState('8000');
-  const [depositRupees, setDepositRupees] = useState('8000');
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [rentRupees, setRentRupees] = useState('8500');
+  const [depositRupees, setDepositRupees] = useState('8500');
+  const [cycle, setCycle] = useState('MONTHLY');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isReauthing, setIsReauthing] = useState(false);
 
   const token = () =>
     typeof window !== 'undefined'
       ? localStorage.getItem('apnaspace_access_token') ?? undefined
       : undefined;
-
-  const handleDemoSignIn = async () => {
-    setIsReauthing(true);
-    setError(null);
-    try {
-      const res = await apiFetch<{
-        accessToken: string;
-        refreshToken?: string;
-        tenantId?: string;
-        user: any;
-      }>('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({
-          identifier: 'owner@demo-a.example',
-          password: 'Password123!',
-        }),
-        redirectOn401: false,
-      });
-
-      if (res.success && res.data?.accessToken) {
-        localStorage.setItem('apnaspace_access_token', res.data.accessToken);
-        if (res.data.refreshToken) {
-          localStorage.setItem('apnaspace_refresh_token', res.data.refreshToken);
-        }
-        if (res.data.tenantId) {
-          localStorage.setItem('apnaspace_active_tenant_id', res.data.tenantId);
-        }
-        localStorage.setItem('apnaspace_user', JSON.stringify(res.data.user));
-        try {
-          document.cookie = `apnaspace_access_token=${res.data.accessToken}; path=/; max-age=604800; SameSite=Lax`;
-        } catch {}
-        window.dispatchEvent(new Event('apnaspace_auth_change'));
-        await load();
-      } else {
-        setError(res.error?.message || 'Demo owner sign-in failed');
-      }
-    } catch {
-      setError('Unable to reach server. Please ensure backend is running.');
-    } finally {
-      setIsReauthing(false);
-    }
-  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -92,10 +48,10 @@ export function RentPlansPage() {
         setError(res.error?.message ?? 'Failed to load rent plans');
         return;
       }
-      setItems(res.data);
+      setItems(Array.isArray(res.data) ? res.data : []);
       setError(null);
     } catch {
-      setError('API unreachable. Please ensure the server is running.');
+      setError('Unable to reach API.');
     } finally {
       setLoading(false);
     }
@@ -113,232 +69,145 @@ export function RentPlansPage() {
       setError('Please enter a valid plan name and amounts.');
       return;
     }
+
     setIsSubmitting(true);
     setError(null);
     setSuccess(null);
+
     const res = await apiFetch('/rent-plans', {
       method: 'POST',
       token: token(),
-      body: JSON.stringify({ name: name.trim(), rentPaise, depositPaise, cycle: 'MONTHLY' }),
+      body: JSON.stringify({ name: name.trim(), rentPaise, depositPaise, cycle }),
     });
+
     setIsSubmitting(false);
     if (!res.success) {
       setError(res.error?.message ?? 'Failed to create rent plan');
       return;
     }
-    setSuccess(`Rent plan "${name.trim()}" created successfully!`);
+
+    setSuccess(`Rent plan "${name.trim()}" created.`);
     setName('');
+    setModalOpen(false);
     await load();
   }
 
-  const avgRentRupees = useMemo(() => {
-    if (items.length === 0) return 0;
-    const total = items.reduce((sum, p) => sum + p.rentPaise, 0);
-    return Math.round(total / items.length / 100);
-  }, [items]);
-
   return (
-    <main className="space-y-6 font-sans">
-      {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Rent Plans</h1>
-          <p className="mt-0.5 text-xs sm:text-sm text-slate-500">
-            Standard pricing templates for monthly stay rent and security deposit amounts.
-          </p>
+    <div className="space-y-6">
+      <PageHeader
+        title="Rent Plans"
+        subtitle="Configure standard monthly rent and security deposit templates."
+        actions={
+          <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => setModalOpen(true)}>
+            Create Rent Plan
+          </Button>
+        }
+      />
+
+      {success && (
+        <div className="flex items-center gap-2 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{success}</span>
         </div>
-      </div>
+      )}
 
-      {/* Summary KPI row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-            Active Rent Plans
-          </p>
-          <p className="text-2xl font-black text-slate-900">{items.length}</p>
-          <p className="text-[11px] text-slate-500">Pre-configured pricing templates</p>
+      {error && (
+        <div className="flex items-center gap-2 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
         </div>
+      )}
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1">
-          <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">
-            Average Monthly Rent
-          </p>
-          <p className="text-2xl font-black text-blue-600">₹{avgRentRupees.toLocaleString('en-IN')}</p>
-          <p className="text-[11px] text-slate-500">Across configured tiers</p>
+      {loading ? (
+        <LoadingState label="Loading rent plans..." />
+      ) : items.length === 0 ? (
+        <EmptyState
+          icon={<Receipt className="w-5 h-5" />}
+          title="No rent plans configured"
+          description="Create reusable rent & deposit plans to quickly onboard residents."
+          action={
+            <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => setModalOpen(true)}>
+              Create Rent Plan
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {items.map((plan) => (
+            <Card key={plan.id} hover className="flex flex-col justify-between gap-4">
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="text-base font-bold text-[#0F172A]">{plan.name}</h3>
+                  <Badge variant="success">{plan.status || 'Active'}</Badge>
+                </div>
+                <p className="text-xs text-[#64748B] mt-1">Billing Cycle: {plan.cycle}</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-3 border-t border-[#E2E8F0]">
+                <div>
+                  <p className="text-[11px] text-[#64748B]">Monthly Rent</p>
+                  <p className="text-lg font-bold text-[#0F172A]">
+                    ₹{Math.round(plan.rentPaise / 100).toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-[#64748B]">Security Deposit</p>
+                  <p className="text-lg font-bold text-[#0F172A]">
+                    ₹{Math.round(plan.depositPaise / 100).toLocaleString('en-IN')}
+                  </p>
+                </div>
+              </div>
+            </Card>
+          ))}
         </div>
+      )}
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1">
-          <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">
-            Billing Frequency
-          </p>
-          <p className="text-2xl font-black text-emerald-600">Monthly Cycle</p>
-          <p className="text-[11px] text-slate-500">Auto-recurring rent invoice generation</p>
-        </div>
-      </div>
-
-      {/* Create Plan Section */}
-      <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
-        <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
-          <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-            <Plus className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Create New Rent Plan</h2>
-            <p className="text-xs text-slate-500">Define stay pricing template</p>
-          </div>
-        </div>
-
-        {success && (
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>{success}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSuccess(null)}
-              className="p-1 text-emerald-600 hover:text-emerald-800 transition"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
-        {error && (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>{error}</span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleDemoSignIn}
-                disabled={isReauthing}
-                className="px-3 py-1 bg-white border border-amber-300 hover:bg-amber-100 rounded-lg text-amber-900 font-bold transition flex items-center gap-1.5 shadow-2xs text-[11px]"
-              >
-                {isReauthing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3 text-amber-600" />}
-                <span>{isReauthing ? 'Connecting...' : 'Sign in as Demo Owner'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setError(null)}
-                className="p-1 text-amber-600 hover:text-amber-800 transition"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        <form onSubmit={createPlan} className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Plan Name *</label>
-            <input
-              required
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-              placeholder="e.g. Double Sharing AC"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Monthly Rent (₹) *</label>
-            <input
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Create Rent Plan"
+        subtitle="Define monthly rent, deposit, and billing frequency."
+      >
+        <form onSubmit={createPlan} className="space-y-4">
+          <Input
+            label="Plan Name"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Double Sharing AC"
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="Monthly Rent (₹)"
               type="number"
+              min={0}
               required
-              min={1}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-              placeholder="8000"
               value={rentRupees}
               onChange={(e) => setRentRupees(e.target.value)}
             />
-          </div>
-
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Security Deposit (₹) *</label>
-            <input
+            <Input
+              label="Security Deposit (₹)"
               type="number"
-              required
               min={0}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-              placeholder="8000"
+              required
               value={depositRupees}
               onChange={(e) => setDepositRupees(e.target.value)}
             />
           </div>
-
-          <div className="flex items-end">
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-xs transition disabled:opacity-60 flex items-center justify-center gap-1.5"
-            >
-              {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>{isSubmitting ? 'Saving...' : 'Add Plan'}</span>
-            </button>
+          <Select label="Billing Cycle" value={cycle} onChange={(e) => setCycle(e.target.value)}>
+            <option value="MONTHLY">Monthly</option>
+            <option value="QUARTERLY">Quarterly</option>
+          </Select>
+          <div className="flex justify-end gap-2.5 pt-2">
+            <Button variant="outline" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={isSubmitting}>
+              Save Plan
+            </Button>
           </div>
         </form>
-      </section>
-
-      {/* Rent Plans List Cards */}
-      <div className="space-y-3">
-        <h2 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider">
-          Configured Plans ({items.length})
-        </h2>
-
-        {loading ? (
-          <div className="p-12 text-center text-xs text-slate-400 bg-white rounded-3xl border border-slate-200">
-            Loading rent plans...
-          </div>
-        ) : items.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-400 bg-white rounded-3xl border border-dashed border-slate-200">
-            No rent plans created yet. Add a plan above.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {items.map((plan) => (
-              <div
-                key={plan.id}
-                className="p-5 rounded-3xl border border-slate-200 bg-white shadow-2xs hover:shadow-xs transition space-y-4"
-              >
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
-                      <Receipt className="w-4 h-4" />
-                    </div>
-                    <span className="font-black text-sm text-slate-900">{plan.name}</span>
-                  </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
-                    {plan.cycle}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                      Monthly Rent
-                    </span>
-                    <span className="text-base font-black text-slate-900 mt-0.5 block">
-                      ₹{(plan.rentPaise / 100).toLocaleString('en-IN')}
-                    </span>
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                      Security Deposit
-                    </span>
-                    <span className="text-base font-black text-slate-900 mt-0.5 block">
-                      ₹{(plan.depositPaise / 100).toLocaleString('en-IN')}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </main>
+      </Modal>
+    </div>
   );
 }

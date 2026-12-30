@@ -606,7 +606,7 @@ async function seedSubscriptionPlans() {
         { featureKey: 'MAX_STAFF', valueType: 'INTEGER' as const, intValue: 5 },
         { featureKey: 'MAX_MANAGERS', valueType: 'INTEGER' as const, intValue: 3 },
         { featureKey: 'PUBLIC_PG_DISCOVERY', valueType: 'BOOLEAN' as const, boolValue: true },
-        { featureKey: 'CUSTOM_PG_URL', valueType: 'BOOLEAN' as const, boolValue: true },
+        { featureKey: 'CUSTOM_PG_URL', valueType: 'BOOLEAN' as const, boolValue: false },
         { featureKey: 'ADVANCED_ANALYTICS', valueType: 'BOOLEAN' as const, boolValue: true },
         { featureKey: 'WHATSAPP_NOTIFICATIONS', valueType: 'BOOLEAN' as const, boolValue: true },
         { featureKey: 'SMS_NOTIFICATIONS', valueType: 'BOOLEAN' as const, boolValue: true },

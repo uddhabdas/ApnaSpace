@@ -208,7 +208,7 @@ export function PortalAuthGuard({
     return (
       <div
         className={`min-h-screen flex flex-col items-center justify-center p-6 ${
-          isDark ? 'bg-[#0F172A] text-white' : 'bg-[#F8FAFC] text-[#0F172A]'
+          isDark ? 'bg-[#0F172A] text-white' : 'bg-surface text-ink'
         }`}
       >
         <div className="relative mb-5">
@@ -218,7 +218,7 @@ export function PortalAuthGuard({
                 ? 'bg-gradient-to-tr from-blue-700 to-indigo-600 text-white shadow-blue-500/25 animate-pulse'
                 : portal === 'owner'
                 ? 'bg-blue-600 text-white shadow-blue-500/30 animate-pulse'
-                : 'bg-[#1F4B99] text-white shadow-blue-900/20 animate-pulse'
+                : 'bg-brand text-white shadow-blue-900/20 animate-pulse'
             }`}
           >
             AS

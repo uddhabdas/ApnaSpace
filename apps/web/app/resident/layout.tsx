@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { PortalAuthGuard } from '@/components/auth/PortalAuthGuard';
-import { PortalShell, type PortalNavSection } from '@/components/layout/PortalShell';
+import { PortalShell, type PortalNavItem, type PortalNavSection } from '@/components/layout/PortalShell';
 
 type ResidentInfo = {
   id: string;
@@ -61,6 +61,13 @@ const residentSections: PortalNavSection[] = [
       { href: '/resident/support', label: 'Help & Support', icon: LifeBuoy },
     ],
   },
+];
+
+const residentMobileNav: PortalNavItem[] = [
+  { href: '/resident', label: 'Home', icon: Home },
+  { href: '/resident/stay', label: 'My Stay', icon: Bed },
+  { href: '/resident/invoices', label: 'Rent', icon: Receipt },
+  { href: '/resident/maintenance', label: 'Support', icon: Wrench },
 ];
 
 export default function ResidentLayout({ children }: { children: React.ReactNode }) {
@@ -136,6 +143,7 @@ export default function ResidentLayout({ children }: { children: React.ReactNode
         portalBadge="Resident"
         homeHref="/resident"
         sections={residentSections}
+        mobileBottomNav={residentMobileNav}
         userLabel={residentName}
         userSubLabel={roomInfo || resident?.lifecycleStatus}
         headerActions={

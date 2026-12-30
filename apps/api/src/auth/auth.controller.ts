@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { z } from 'zod';
 import {
   loginSchema,
   sendOtpSchema,
@@ -87,5 +88,28 @@ export class AuthController {
   ) {
     const parsed = resetPasswordSchema.parse(body);
     return this.auth.resetPassword(parsed.token, parsed.newPassword);
+  }
+
+  @Post('set-password')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  setPassword(
+    @Req() req: Request,
+    @Body(
+      new ZodValidationPipe(
+        z
+          .object({
+            password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+            confirmPassword: z.string().min(8).max(128),
+          })
+          .refine((d) => d.password === d.confirmPassword, {
+            message: 'Passwords do not match',
+            path: ['confirmPassword'],
+          }),
+      ),
+    )
+    body: { password: string; confirmPassword: string },
+  ) {
+    return this.auth.setPassword(req.user!.id, body.password);
   }
 }

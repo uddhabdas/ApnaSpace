@@ -2,12 +2,16 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   Param,
   Post,
   Req,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import { createHmac, timingSafeEqual } from 'crypto';
+import { z } from 'zod';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { kycStartSchema, kycWebhookSchema } from '@apnaspace/validation';
 import type { Request } from 'express';
@@ -66,7 +70,12 @@ export class KycController {
   @Roles('RESIDENT')
   simulate(
     @Req() req: Request,
-    @Body() body: { outcome?: 'VERIFIED' | 'FAILED' | 'EXPIRED' },
+    @Body(
+      new ZodValidationPipe(
+        z.object({ outcome: z.enum(['VERIFIED', 'FAILED', 'EXPIRED']).optional() }),
+      ),
+    )
+    body: { outcome?: 'VERIFIED' | 'FAILED' | 'EXPIRED' },
   ) {
     return this.kyc.simulateStub(req.user!.id, body?.outcome ?? 'VERIFIED');
   }
@@ -83,8 +92,21 @@ export class KycController {
   @HttpCode(200)
   webhook(
     @Param('provider') provider: string,
+    @Headers('x-webhook-signature') signature: string | undefined,
     @Body(new ZodValidationPipe(kycWebhookSchema)) body: unknown,
   ) {
+    const secret = process.env.KYC_PROVIDER_KEY;
+    if (process.env.NODE_ENV === 'production' || secret) {
+      if (!secret || !signature) {
+        throw new UnauthorizedException('Missing KYC webhook signature');
+      }
+      const expected = createHmac('sha256', secret).update(JSON.stringify(body)).digest('hex');
+      const sigBuf = Buffer.from(signature);
+      const expBuf = Buffer.from(expected);
+      if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
+        throw new UnauthorizedException('Invalid KYC webhook signature');
+      }
+    }
     return this.kyc.handleWebhook(provider, kycWebhookSchema.parse(body));
   }
 }

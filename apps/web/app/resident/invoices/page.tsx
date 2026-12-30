@@ -346,7 +346,7 @@ export default function ResidentInvoicesPage() {
             onClick={() => setFilter(tab)}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
               filter === tab
-                ? 'bg-[#1F4B99] text-white shadow-sm'
+                ? 'bg-[#0064F6] text-white shadow-sm'
                 : 'bg-white border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A]'
             }`}
           >
@@ -389,8 +389,8 @@ export default function ResidentInvoicesPage() {
               <div
                 key={inv.id}
                 onClick={() => openDetail(inv)}
-                className={`p-4 sm:p-5 rounded-2xl border bg-white shadow-subtle hover:border-[#1F4B99]/40 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                  selected?.id === inv.id ? 'ring-2 ring-[#1F4B99] border-[#1F4B99]' : 'border-[#E2E8F0]'
+                className={`p-4 sm:p-5 rounded-2xl border bg-white shadow-subtle hover:border-[#0064F6]/40 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                  selected?.id === inv.id ? 'ring-2 ring-[#0064F6] border-[#0064F6]' : 'border-[#E2E8F0]'
                 }`}
               >
                 <div className="flex items-start gap-3.5">
@@ -477,7 +477,7 @@ export default function ResidentInvoicesPage() {
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] text-[#1F4B99] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#0064F6] flex items-center justify-center">
                   <Receipt className="w-5 h-5" />
                 </div>
                 <div>
@@ -525,7 +525,7 @@ export default function ResidentInvoicesPage() {
               </div>
               <div className="col-span-2 sm:col-span-1">
                 <p className="text-[11px] font-semibold text-[#64748B] uppercase">Balance Due</p>
-                <p className="text-base font-bold text-[#1F4B99] mt-0.5">
+                <p className="text-base font-bold text-[#0064F6] mt-0.5">
                   ₹{((selected.totalPaise - (selected.paidPaise || 0)) / 100).toLocaleString('en-IN')}
                 </p>
               </div>
@@ -565,7 +565,7 @@ export default function ResidentInvoicesPage() {
                       onClick={() => setPaymentMode('ONLINE')}
                       className={`px-3 py-1 rounded-lg transition-colors ${
                         paymentMode === 'ONLINE'
-                          ? 'bg-white text-[#1F4B99] shadow-sm'
+                          ? 'bg-white text-[#0064F6] shadow-sm'
                           : 'text-[#64748B]'
                       }`}
                     >
@@ -575,7 +575,7 @@ export default function ResidentInvoicesPage() {
                       onClick={() => setPaymentMode('OFFLINE')}
                       className={`px-3 py-1 rounded-lg transition-colors ${
                         paymentMode === 'OFFLINE'
-                          ? 'bg-white text-[#1F4B99] shadow-sm'
+                          ? 'bg-white text-[#0064F6] shadow-sm'
                           : 'text-[#64748B]'
                       }`}
                     >
@@ -603,7 +603,7 @@ export default function ResidentInvoicesPage() {
                           handleInitiateOnline(selected.totalPaise - (selected.paidPaise || 0))
                         }
                         disabled={initiating}
-                        className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                        className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#0064F6] hover:bg-[#0050CC] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
                       >
                         <CreditCard className="w-4 h-4" />
                         <span>{initiating ? 'Opening Gateway...' : 'Pay Online Now'}</span>
@@ -612,7 +612,7 @@ export default function ResidentInvoicesPage() {
                       <div className="p-4 rounded-xl bg-white border border-[#E2E8F0] space-y-3">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold text-[#0F172A]">Payment Session Active</span>
-                          <span className="px-2 py-0.5 rounded bg-blue-50 text-[#1F4B99] text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-blue-50 text-[#0064F6] text-[10px] font-bold">
                             {activeOnlinePayment.status}
                           </span>
                         </div>
@@ -710,7 +710,7 @@ export default function ResidentInvoicesPage() {
                     <button
                       onClick={handleSubmitOffline}
                       disabled={submittingOffline}
-                      className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                      className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#0064F6] hover:bg-[#0050CC] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
                     >
                       <Send className="w-4 h-4" />
                       <span>{submittingOffline ? 'Submitting Details...' : 'Submit UTR for Verification'}</span>
@@ -761,7 +761,7 @@ export default function ResidentInvoicesPage() {
                       {p.status === 'SUCCESS' && (
                         <button
                           onClick={() => openReceipt(p.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[11px] font-semibold text-[#1F4B99] hover:bg-[#EEF4FF] transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[11px] font-semibold text-[#0064F6] hover:bg-[#EFF6FF] transition-colors"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>Receipt</span>
@@ -782,7 +782,7 @@ export default function ResidentInvoicesPage() {
           <div className="bg-white rounded-3xl border border-[#E2E8F0] shadow-float max-w-lg w-full p-6 sm:p-8 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
               <div className="flex items-center gap-2">
-                <Receipt className="w-5 h-5 text-[#1F4B99]" />
+                <Receipt className="w-5 h-5 text-[#0064F6]" />
                 <h3 className="text-base font-bold text-[#0F172A]">Official Rent Receipt</h3>
               </div>
               <button
@@ -848,7 +848,7 @@ export default function ResidentInvoicesPage() {
             <div className="mt-6 flex justify-end gap-3">
               <button
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white text-xs font-bold transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0064F6] hover:bg-[#0050CC] text-white text-xs font-bold transition-colors"
               >
                 <Download className="w-4 h-4" />
                 <span>Print / Download PDF</span>

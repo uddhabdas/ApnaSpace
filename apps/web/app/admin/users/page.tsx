@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
+import { apiFetch } from '@/lib/api';
 import {
   Search,
   Filter,
@@ -114,12 +115,32 @@ const INITIAL_USERS: UserItem[] = [
 ];
 
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState<UserItem[]>(INITIAL_USERS);
+  const [users, setUsers] = useState<UserItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [actionMenuOpen, setActionMenuOpen] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiFetch<{ success: boolean; data: Array<any> }>('/platform/users').then((res) => {
+      if (res.success && Array.isArray(res.data?.data) && res.data.data.length > 0) {
+        setUsers(
+          res.data.data.map((u: any) => ({
+            id: u.id,
+            name: u.email?.split('@')[0] || u.mobile || 'User',
+            email: u.email || '—',
+            mobile: u.mobile || '—',
+            role: u.isPlatformSuperAdmin ? 'PLATFORM_SUPER_ADMIN' : (u.roles?.[0] || u.tenants?.[0]?.roleCode || 'RESIDENT'),
+            tenantName: u.tenants?.[0]?.name || 'Platform',
+            status: u.status === 'ACTIVE' ? 'ACTIVE' : 'DISABLED',
+            createdAt: new Date(u.createdAt).toLocaleDateString('en-IN'),
+            lastLogin: 'Live',
+          }))
+        );
+      }
+    }).catch(() => {});
+  }, []);
 
   // Filtered users
   const filteredUsers = useMemo(() => {
@@ -213,7 +234,7 @@ export default function AdminUsersPage() {
               setActionSuccess('New user invitation link generated');
               setTimeout(() => setActionSuccess(null), 3000);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white font-semibold text-xs shadow-sm transition"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0064F6] hover:bg-[#0050CC] text-white font-semibold text-xs shadow-sm transition"
           >
             <UserPlus className="w-4 h-4" />
             <span>Invite User</span>
@@ -260,7 +281,7 @@ export default function AdminUsersPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by name, email, mobile, or PG name..."
-            className="w-full pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99]"
+            className="w-full pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6]"
           />
         </div>
 
@@ -316,7 +337,7 @@ export default function AdminUsersPage() {
                   <tr key={user.id} className="hover:bg-slate-50/80 transition">
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-blue-100 text-[#1F4B99] font-bold flex items-center justify-center text-xs shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-blue-100 text-[#0064F6] font-bold flex items-center justify-center text-xs shrink-0">
                           {user.name.charAt(0)}
                         </div>
                         <div>
@@ -458,7 +479,7 @@ export default function AdminUsersPage() {
             </button>
             <button
               type="button"
-              className="px-2.5 py-1 rounded-lg bg-[#1F4B99] text-white font-bold"
+              className="px-2.5 py-1 rounded-lg bg-[#0064F6] text-white font-bold"
             >
               1
             </button>

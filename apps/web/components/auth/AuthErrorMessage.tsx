@@ -17,7 +17,7 @@ export function AuthErrorMessage({
   return (
     <div
       role="alert"
-      className={`p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-[#EF4444] text-xs font-semibold flex items-start gap-2.5 animate-fadeIn ${className}`}
+      className={`p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-status-overdue text-xs font-semibold flex items-start gap-2.5 animate-fadeIn ${className}`}
     >
       <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
       <div className="flex-1 leading-relaxed">{message}</div>

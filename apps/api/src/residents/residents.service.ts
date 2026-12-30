@@ -46,14 +46,51 @@ export class ResidentsService {
       };
     }
 
+    const fullName = (input.fullName || input.name)?.trim();
+    const cleanEmail = input.email?.trim() || undefined;
     const resident = await this.prisma.db.resident.create({
       data: {
         tenantId,
         mobile: input.mobile,
         lifecycleStatus: ResidentLifecycleStatus.INVITED,
         expectedCheckIn: input.expectedCheckIn,
+        ...(fullName || cleanEmail || input.gender
+          ? {
+              profile: {
+                create: {
+                  tenantId,
+                  fullName: fullName || 'Resident',
+                  email: cleanEmail,
+                  gender: input.gender,
+                },
+              },
+            }
+          : {}),
+        ...(input.idType && (input.idNumber || input.documentStorageKey)
+          ? {
+              documents: {
+                create: {
+                  tenantId,
+                  kind: input.idNumber ? `${input.idType}:${input.idNumber.trim()}` : input.idType,
+                  storageKey: input.documentStorageKey || input.idNumber?.trim() || 'manual-entry',
+                },
+              },
+            }
+          : {}),
+        ...(input.emergencyContactName?.trim() && input.emergencyContactPhone?.trim()
+          ? {
+              emergencyContacts: {
+                create: {
+                  tenantId,
+                  name: input.emergencyContactName.trim(),
+                  phone: input.emergencyContactPhone.trim(),
+                  relationship: input.emergencyContactRelationship?.trim() || 'Family',
+                },
+              },
+            }
+          : {}),
       },
-      include: { profile: true },
+      include: { profile: true, documents: true, emergencyContacts: true },
     });
 
     await this.audit.log({

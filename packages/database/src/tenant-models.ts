@@ -71,5 +71,7 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'FactPayment',
   'FactOccupancyDaily',
   'FactStay',
+  'FactMessCharge',
+  'StayTermsHistory',
   'AnomalySignal',
 ]);

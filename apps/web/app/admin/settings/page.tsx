@@ -84,7 +84,7 @@ export default function AdminSettingsPage() {
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white font-semibold text-xs shadow-sm transition disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0064F6] hover:bg-[#0050CC] text-white font-semibold text-xs shadow-sm transition disabled:opacity-50"
         >
           {saving ? (
             <RefreshCw className="w-4 h-4 animate-spin" />
@@ -102,7 +102,7 @@ export default function AdminSettingsPage() {
           onClick={() => setActiveTab('general')}
           className={`flex items-center gap-2 pb-3 px-2 border-b-2 transition ${
             activeTab === 'general'
-              ? 'border-[#1F4B99] text-[#1F4B99]'
+              ? 'border-[#0064F6] text-[#0064F6]'
               : 'border-transparent hover:text-[#0F172A]'
           }`}
         >
@@ -114,7 +114,7 @@ export default function AdminSettingsPage() {
           onClick={() => setActiveTab('security')}
           className={`flex items-center gap-2 pb-3 px-2 border-b-2 transition ${
             activeTab === 'security'
-              ? 'border-[#1F4B99] text-[#1F4B99]'
+              ? 'border-[#0064F6] text-[#0064F6]'
               : 'border-transparent hover:text-[#0F172A]'
           }`}
         >
@@ -126,7 +126,7 @@ export default function AdminSettingsPage() {
           onClick={() => setActiveTab('integrations')}
           className={`flex items-center gap-2 pb-3 px-2 border-b-2 transition ${
             activeTab === 'integrations'
-              ? 'border-[#1F4B99] text-[#1F4B99]'
+              ? 'border-[#0064F6] text-[#0064F6]'
               : 'border-transparent hover:text-[#0F172A]'
           }`}
         >
@@ -138,7 +138,7 @@ export default function AdminSettingsPage() {
           onClick={() => setActiveTab('billing')}
           className={`flex items-center gap-2 pb-3 px-2 border-b-2 transition ${
             activeTab === 'billing'
-              ? 'border-[#1F4B99] text-[#1F4B99]'
+              ? 'border-[#0064F6] text-[#0064F6]'
               : 'border-transparent hover:text-[#0F172A]'
           }`}
         >
@@ -159,7 +159,7 @@ export default function AdminSettingsPage() {
                 type="text"
                 value={platformName}
                 onChange={(e) => setPlatformName(e.target.value)}
-                className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99]"
+                className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6]"
               />
             </div>
 
@@ -171,7 +171,7 @@ export default function AdminSettingsPage() {
                 type="email"
                 value={supportEmail}
                 onChange={(e) => setSupportEmail(e.target.value)}
-                className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99]"
+                className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6]"
               />
             </div>
 
@@ -185,7 +185,7 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={subdomainDomain}
                   onChange={(e) => setSubdomainDomain(e.target.value)}
-                  className="flex-1 px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99]"
+                  className="flex-1 px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6]"
                 />
               </div>
               <p className="text-[11px] text-slate-400 mt-1">Tenant domains resolve against this apex host.</p>
@@ -224,7 +224,7 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={jwtAccessTtl}
                   onChange={(e) => setJwtAccessTtl(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl font-mono focus:outline-hidden focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99]"
+                  className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl font-mono focus:outline-hidden focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6]"
                 />
               </div>
               <div>
@@ -235,7 +235,7 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={jwtRefreshTtl}
                   onChange={(e) => setJwtRefreshTtl(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl font-mono focus:outline-hidden focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99]"
+                  className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl font-mono focus:outline-hidden focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6]"
                 />
               </div>
             </div>
@@ -249,7 +249,7 @@ export default function AdminSettingsPage() {
                   type="number"
                   value={maxFailedLogins}
                   onChange={(e) => setMaxFailedLogins(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl font-mono focus:outline-hidden focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99]"
+                  className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl font-mono focus:outline-hidden focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6]"
                 />
               </div>
               <div>
@@ -260,7 +260,7 @@ export default function AdminSettingsPage() {
                   type="number"
                   value={lockoutDuration}
                   onChange={(e) => setLockoutDuration(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl font-mono focus:outline-hidden focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99]"
+                  className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl font-mono focus:outline-hidden focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6]"
                 />
               </div>
             </div>
@@ -279,7 +279,7 @@ export default function AdminSettingsPage() {
                   type="checkbox"
                   checked={refreshTokenReuseRevocation}
                   onChange={(e) => setRefreshTokenReuseRevocation(e.target.checked)}
-                  className="w-4 h-4 text-[#1F4B99] rounded border-slate-300 focus:ring-[#1F4B99]"
+                  className="w-4 h-4 text-[#0064F6] rounded border-slate-300 focus:ring-[#0064F6]"
                 />
               </div>
             </div>
@@ -346,7 +346,7 @@ export default function AdminSettingsPage() {
                   type="text"
                   value={platformCommission}
                   onChange={(e) => setPlatformCommission(e.target.value)}
-                  className="w-32 px-3.5 py-2 text-xs border border-slate-200 rounded-xl font-mono focus:outline-hidden focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99]"
+                  className="w-32 px-3.5 py-2 text-xs border border-slate-200 rounded-xl font-mono focus:outline-hidden focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6]"
                 />
                 <span className="text-xs font-bold text-slate-500">% per online collection</span>
               </div>

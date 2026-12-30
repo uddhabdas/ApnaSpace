@@ -73,16 +73,16 @@ export function RoleSelectionCard({
       disabled={disabled}
       className={`w-full p-4 rounded-2xl border text-left transition-all duration-150 flex items-center justify-between group ${
         selected
-          ? 'border-[#1F4B99] bg-[#EEF4FF] ring-2 ring-[#1F4B99]/20 shadow-sm'
-          : 'border-[#E2E8F0] bg-white hover:border-[#1F4B99]/50 hover:bg-slate-50/80 shadow-xs'
+          ? 'border-brand bg-brand-light ring-2 ring-brand/20 shadow-sm'
+          : 'border-surface-border bg-white hover:border-brand/50 hover:bg-slate-50/80 shadow-xs'
       } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
     >
       <div className="flex items-start gap-3.5">
         <div
           className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
             selected
-              ? 'bg-[#1F4B99] text-white shadow-xs'
-              : 'bg-blue-50 text-[#1F4B99] group-hover:bg-[#1F4B99] group-hover:text-white'
+              ? 'bg-brand text-white shadow-xs'
+              : 'bg-blue-50 text-brand group-hover:bg-brand group-hover:text-white'
           }`}
         >
           <Icon className="w-5 h-5" />
@@ -90,12 +90,12 @@ export function RoleSelectionCard({
 
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <h4 className="font-bold text-xs sm:text-sm text-[#0F172A]">{meta.title}</h4>
+            <h4 className="font-bold text-xs sm:text-sm text-ink">{meta.title}</h4>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
               {meta.badge}
             </span>
           </div>
-          <p className="text-[11px] text-[#64748B] leading-relaxed max-w-sm">
+          <p className="text-[11px] text-ink-muted leading-relaxed max-w-sm">
             {meta.description}
           </p>
         </div>
@@ -104,8 +104,8 @@ export function RoleSelectionCard({
       <ChevronRight
         className={`w-4 h-4 shrink-0 transition-transform ${
           selected
-            ? 'text-[#1F4B99] translate-x-0.5'
-            : 'text-slate-400 group-hover:text-[#1F4B99] group-hover:translate-x-0.5'
+            ? 'text-brand translate-x-0.5'
+            : 'text-slate-400 group-hover:text-brand group-hover:translate-x-0.5'
         }`}
       />
     </button>

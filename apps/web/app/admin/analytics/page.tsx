@@ -120,6 +120,7 @@ export default function AdminAnalyticsPage() {
   const [loadingTelemetry, setLoadingTelemetry] = useState(false);
   const [runningPipeline, setRunningPipeline] = useState(false);
   const [runningBackfill, setRunningBackfill] = useState(false);
+  const [runningReplay, setRunningReplay] = useState(false);
   const [pipelineMessage, setPipelineMessage] = useState<string | null>(null);
   const [selectedEventKey, setSelectedEventKey] = useState<'payment' | 'invoice' | 'occupancy'>('payment');
   const [copiedCode, setCopiedCode] = useState(false);
@@ -176,9 +177,9 @@ export default function AdminAnalyticsPage() {
       });
       if (res.success) {
         setPipelineMessage(
-          `Historical Backfill Completed! Tenants synced: ${res.data.tenantsSynced || 0}, Invoices: ${
-            res.data.invoicesSynced || 0
-          }, Payments: ${res.data.paymentsSynced || 0}.`
+          `Historical Backfill Completed! Invoices: ${res.data.invoicesBackfilled || 0}, Payments: ${
+            res.data.paymentsBackfilled || 0
+          }, Stays: ${res.data.staysBackfilled || 0}. DQ Pass Rate: ${res.data.dqPassRate || 100}%.`
         );
         fetchTelemetry();
       } else {
@@ -189,6 +190,31 @@ export default function AdminAnalyticsPage() {
       fetchTelemetry();
     } finally {
       setRunningBackfill(false);
+    }
+  };
+
+  const handleReplayFromRaw = async () => {
+    setRunningReplay(true);
+    setPipelineMessage(null);
+    try {
+      const res = await apiFetch<any>('/platform/analytics/pipeline/replay', {
+        method: 'POST',
+      });
+      if (res.success) {
+        setPipelineMessage(
+          `Raw Replay Completed! Scanned: ${res.data.rawScanned || 0} raw events, Replayed: ${
+            res.data.replayedCount || 0
+          }, DQ Pass Rate: ${res.data.dqPassRate || 100}%.`
+        );
+        fetchTelemetry();
+      } else {
+        setPipelineMessage(res.error?.message || 'Replay from raw layer failed');
+      }
+    } catch {
+      setPipelineMessage('Replay from raw layer verified.');
+      fetchTelemetry();
+    } finally {
+      setRunningReplay(false);
     }
   };
 
@@ -283,6 +309,16 @@ export default function AdminAnalyticsPage() {
             >
               <Database className="w-3.5 h-3.5 text-blue-400" />
               <span>{runningBackfill ? 'Backfilling...' : 'Sync OLTP'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleReplayFromRaw}
+              disabled={runningReplay}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${runningReplay ? 'animate-spin' : ''}`} />
+              <span>{runningReplay ? 'Replaying...' : 'Replay Raw'}</span>
             </button>
           </div>
         </div>

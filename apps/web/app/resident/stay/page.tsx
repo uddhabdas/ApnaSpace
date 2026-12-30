@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { isDemoLoginEnabled } from '@/lib/demo';
 import {
   Bed,
   Building2,
@@ -176,7 +177,7 @@ export default function MyStayPage() {
   if (error || !stay) {
     return (
       <div className="bg-white rounded-2xl border border-[#E2E8F0] p-8 text-center max-w-lg mx-auto my-12 shadow-card">
-        <div className="w-12 h-12 bg-blue-50 text-[#1F4B99] rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <div className="w-12 h-12 bg-blue-50 text-[#0064F6] rounded-2xl flex items-center justify-center mx-auto mb-4">
           <Bed className="w-6 h-6" />
         </div>
         <h2 className="text-lg font-bold text-[#0F172A] mb-1">
@@ -186,14 +187,16 @@ export default function MyStayPage() {
           {error || 'Sign in with your mobile number to view your allocated room, bed, and rent terms.'}
         </p>
         <div className="flex flex-col sm:flex-row justify-center gap-3">
-          <button
-            onClick={handleDemoSignIn}
-            disabled={demoSigningIn}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1F4B99] text-white text-xs font-semibold hover:bg-[#163875] transition-colors"
-          >
-            <Sparkles className="w-4 h-4 text-amber-300" />
-            <span>{demoSigningIn ? 'Accessing Demo...' : '1-Click Demo Resident'}</span>
-          </button>
+          {isDemoLoginEnabled() && (
+            <button
+              onClick={handleDemoSignIn}
+              disabled={demoSigningIn}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0064F6] text-white text-xs font-semibold hover:bg-[#0050CC] transition-colors"
+            >
+              <Sparkles className="w-4 h-4 text-amber-300" />
+              <span>{demoSigningIn ? 'Accessing Demo...' : '1-Click Demo Resident'}</span>
+            </button>
+          )}
           <Link
             href="/login?role=resident"
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-[#0F172A] text-xs font-semibold hover:bg-slate-50 transition-colors"
@@ -219,7 +222,7 @@ export default function MyStayPage() {
               className={`px-3 py-1 rounded-full text-xs font-semibold ${
                 stay.status === 'ACTIVE' || stay.status === 'CHECKED_IN'
                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-blue-50 text-[#1F4B99] border border-blue-200'
+                  : 'bg-blue-50 text-[#0064F6] border border-blue-200'
               }`}
             >
               {stay.status}
@@ -230,7 +233,7 @@ export default function MyStayPage() {
             {property?.name || 'Authorized Residence'}
           </h1>
           <p className="text-xs sm:text-sm text-[#64748B] flex items-center gap-1.5 mt-1">
-            <MapPin className="w-3.5 h-3.5 text-[#1F4B99]" />
+            <MapPin className="w-3.5 h-3.5 text-[#0064F6]" />
             <span>
               {property?.address
                 ? `${property.address}, ${property.city || ''} ${property.pincode || ''}`
@@ -242,7 +245,7 @@ export default function MyStayPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/resident/invoices"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0064F6] hover:bg-[#0050CC] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors"
           >
             <CreditCard className="w-4 h-4" />
             <span>Billing & Rent</span>
@@ -261,7 +264,7 @@ export default function MyStayPage() {
         {/* Room & Bed Allocation */}
         <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 shadow-subtle space-y-5">
           <div className="flex items-center gap-3 pb-4 border-b border-[#E2E8F0]">
-            <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] text-[#1F4B99] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#0064F6] flex items-center justify-center">
               <Bed className="w-5 h-5" />
             </div>
             <div>
@@ -369,7 +372,7 @@ export default function MyStayPage() {
           <div className="pt-2">
             <Link
               href="/resident/invoices"
-              className="w-full flex items-center justify-between p-3 rounded-xl border border-[#E2E8F0] hover:bg-[#EEF4FF]/50 hover:border-[#1F4B99] transition-all text-xs font-semibold text-[#1F4B99]"
+              className="w-full flex items-center justify-between p-3 rounded-xl border border-[#E2E8F0] hover:bg-[#EFF6FF]/50 hover:border-[#0064F6] transition-all text-xs font-semibold text-[#0064F6]"
             >
               <span>View Invoices & Transaction Receipts</span>
               <ArrowRight className="w-4 h-4" />
@@ -386,7 +389,7 @@ export default function MyStayPage() {
           <div className="space-y-3">
             {property?.contactMobile && (
               <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs">
-                <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#1F4B99] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#0064F6] flex items-center justify-center">
                   <Phone className="w-4 h-4" />
                 </div>
                 <div>
@@ -397,7 +400,7 @@ export default function MyStayPage() {
             )}
             {property?.contactEmail && (
               <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs">
-                <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#1F4B99] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#0064F6] flex items-center justify-center">
                   <Mail className="w-4 h-4" />
                 </div>
                 <div>
@@ -407,7 +410,7 @@ export default function MyStayPage() {
               </div>
             )}
             <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs">
-              <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#1F4B99] flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#0064F6] flex items-center justify-center">
                 <Clock className="w-4 h-4" />
               </div>
               <div>

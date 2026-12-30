@@ -32,20 +32,36 @@ export class AnomalyDetectionService {
 
       for (const r of reports) {
         // Upsert signal so active anomalies stay updated rather than duplicate
-        const signal = await (this.prisma.raw as any).anomalySignal.create({
-          data: {
-            tenantId: t.id,
-            signalType: r.signalType,
-            severity: r.severity,
-            currentValue: r.currentValue,
-            baselineValue: r.baselineValue,
-            deviationPct: r.deviationPct,
-            message: r.message,
-            metadata: r.metadata,
-            resolved: false,
-            detectedAt: new Date(),
-          },
+        const existing = await (this.prisma.raw as any).anomalySignal.findFirst({
+          where: { tenantId: t.id, signalType: r.signalType, resolved: false },
         });
+        const signal = existing
+          ? await (this.prisma.raw as any).anomalySignal.update({
+              where: { id: existing.id },
+              data: {
+                severity: r.severity,
+                currentValue: r.currentValue,
+                baselineValue: r.baselineValue,
+                deviationPct: r.deviationPct,
+                message: r.message,
+                metadata: r.metadata,
+                detectedAt: new Date(),
+              },
+            })
+          : await (this.prisma.raw as any).anomalySignal.create({
+              data: {
+                tenantId: t.id,
+                signalType: r.signalType,
+                severity: r.severity,
+                currentValue: r.currentValue,
+                baselineValue: r.baselineValue,
+                deviationPct: r.deviationPct,
+                message: r.message,
+                metadata: r.metadata,
+                resolved: false,
+                detectedAt: new Date(),
+              },
+            });
         generatedSignals.push(signal);
       }
     }
@@ -284,14 +300,23 @@ export class AnomalyDetectionService {
   }
 
   /**
-   * Resolve an active anomaly signal
+   * Resolve an active anomaly signal (tenant-scoped)
    */
   async resolveSignal(tenantId: string, signalId: string, notes?: string) {
+    const existing = await (this.prisma.raw as any).anomalySignal.findFirst({
+      where: { id: signalId, tenantId },
+    });
+    if (!existing) return null;
+
     return (this.prisma.raw as any).anomalySignal.update({
-      where: { id: signalId },
+      where: { id: existing.id },
       data: {
         resolved: true,
-        metadata: notes ? { resolutionNotes: notes } : undefined,
+        metadata: {
+          ...((existing.metadata as Record<string, any>) || {}),
+          ...(notes ? { resolutionNotes: notes } : {}),
+          resolvedAt: new Date().toISOString(),
+        },
       },
     });
   }

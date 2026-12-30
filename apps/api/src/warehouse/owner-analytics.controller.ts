@@ -156,8 +156,8 @@ export class OwnerAnalyticsController {
   @Get('anomalies')
   async getAnomalies() {
     const tenantId = TenantContext.requireTenantId();
-    // Run evaluation to catch any freshly triggered signals
-    await this.anomalies.evaluateTenantAnomalies(tenantId);
+    // Run evaluation & persist deduplicated signals
+    await this.anomalies.detectAnomalies(tenantId);
     const signals = await this.anomalies.listActiveSignals(tenantId);
     return { success: true, data: signals };
   }

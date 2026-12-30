@@ -47,7 +47,7 @@ export default function ResidentSupportPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Top Banner */}
-      <div className="bg-gradient-to-r from-[#1F4B99] to-[#163875] rounded-3xl p-6 sm:p-8 text-white shadow-card">
+      <div className="bg-gradient-to-r from-[#0064F6] to-[#0050CC] rounded-3xl p-6 sm:p-8 text-white shadow-card">
         <div className="max-w-xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-medium mb-3 text-white/90">
             <LifeBuoy className="w-3.5 h-3.5" />
@@ -68,7 +68,7 @@ export default function ResidentSupportPage() {
         {/* Manager Contact Card */}
         <div className="bg-white rounded-3xl border border-[#E2E8F0] p-6 sm:p-8 shadow-subtle space-y-4">
           <div className="flex items-center gap-3 pb-4 border-b border-[#E2E8F0]">
-            <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] text-[#1F4B99] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#0064F6] flex items-center justify-center">
               <Building2 className="w-5 h-5" />
             </div>
             <div>
@@ -81,7 +81,7 @@ export default function ResidentSupportPage() {
 
           <div className="space-y-3 text-xs">
             <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-              <Phone className="w-4 h-4 text-[#1F4B99] flex-shrink-0" />
+              <Phone className="w-4 h-4 text-[#0064F6] flex-shrink-0" />
               <div>
                 <p className="font-semibold text-[#0F172A]">Manager Phone</p>
                 <p className="text-[#64748B]">{property?.contactMobile || '+91 98765 43210'}</p>
@@ -89,7 +89,7 @@ export default function ResidentSupportPage() {
             </div>
 
             <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-              <Mail className="w-4 h-4 text-[#1F4B99] flex-shrink-0" />
+              <Mail className="w-4 h-4 text-[#0064F6] flex-shrink-0" />
               <div>
                 <p className="font-semibold text-[#0F172A]">Helpdesk Email</p>
                 <p className="text-[#64748B]">{property?.contactEmail || 'support@apnaspace.in'}</p>
@@ -97,7 +97,7 @@ export default function ResidentSupportPage() {
             </div>
 
             <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-              <Clock className="w-4 h-4 text-[#1F4B99] flex-shrink-0" />
+              <Clock className="w-4 h-4 text-[#0064F6] flex-shrink-0" />
               <div>
                 <p className="font-semibold text-[#0F172A]">Reception Desk Hours</p>
                 <p className="text-[#64748B]">8:00 AM - 10:00 PM Daily</p>
@@ -107,7 +107,7 @@ export default function ResidentSupportPage() {
 
           <Link
             href="/resident/maintenance/new"
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white text-xs font-bold transition-colors"
+            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#0064F6] hover:bg-[#0050CC] text-white text-xs font-bold transition-colors"
           >
             <Wrench className="w-4 h-4" />
             <span>Raise Maintenance Ticket</span>
@@ -165,7 +165,7 @@ export default function ResidentSupportPage() {
       {/* Frequently Asked Questions */}
       <div className="bg-white rounded-3xl border border-[#E2E8F0] p-6 sm:p-8 shadow-subtle space-y-4">
         <h2 className="text-base font-bold text-[#0F172A] flex items-center gap-2">
-          <HelpCircle className="w-5 h-5 text-[#1F4B99]" />
+          <HelpCircle className="w-5 h-5 text-[#0064F6]" />
           <span>Frequently Asked Questions</span>
         </h2>
 

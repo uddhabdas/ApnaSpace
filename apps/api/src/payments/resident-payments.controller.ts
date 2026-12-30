@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   NotFoundException,
@@ -8,6 +9,7 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -17,7 +19,7 @@ import {
   stubSimulatePaymentSchema,
   submitOfflinePaymentSchema,
 } from '@apnaspace/validation';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -118,6 +120,22 @@ export class ResidentPaymentsController {
     });
   }
 
+  @Get('residents/me/receipts/:id/pdf')
+  @Roles('RESIDENT')
+  async downloadMyReceiptPdf(
+    @Param('id') id: string,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const { filename, buffer } = await this.receiptsService.getReceiptPdf(id, {
+      id: req.user!.id,
+      role: req.user?.role,
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
+  }
+
   @Post('residents/me/payments/:id/simulate-stub')
   @HttpCode(200)
   @Roles('RESIDENT')
@@ -126,6 +144,9 @@ export class ResidentPaymentsController {
     @Param('id') id: string,
     @Body(new ZodValidationPipe(stubSimulatePaymentSchema)) body: unknown,
   ) {
+    if (process.env.NODE_ENV === 'production' || (process.env.PAYMENT_PROVIDER ?? 'stub') !== 'stub') {
+      throw new ForbiddenException('Payment simulation is disabled in production');
+    }
     const parsed = stubSimulatePaymentSchema.parse(body);
     return this.paymentsService.simulateStubOutcome(
       id,

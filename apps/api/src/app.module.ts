@@ -17,6 +17,9 @@ import { PlatformModule } from './platform/platform.module';
 import { PublicDiscoveryModule } from './public-discovery/public-discovery.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { OutboxModule } from './outbox/outbox.module';
+import { OperationsModule } from './operations/operations.module';
+import { StaffModule } from './staff/staff.module';
+import { StorageModule } from './storage/storage.module';
 import { WarehouseModule } from './warehouse/warehouse.module';
 import { TenantInterceptor } from './tenant/tenant.interceptor';
 import { TenantModule } from './tenant/tenant.module';
@@ -48,6 +51,9 @@ import { TenantModule } from './tenant/tenant.module';
     PublicDiscoveryModule,
     SubscriptionsModule,
     OutboxModule,
+    StorageModule,
+    StaffModule,
+    OperationsModule,
     WarehouseModule,
   ],
   providers: [

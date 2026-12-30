@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
+import { apiFetch } from '@/lib/api';
 import {
   Banknote,
   Search,
@@ -87,10 +88,31 @@ const INITIAL_PAYOUTS: PayoutItem[] = [
 ];
 
 export default function AdminPayoutsPage() {
-  const [payouts, setPayouts] = useState<PayoutItem[]>(INITIAL_PAYOUTS);
+  const [payouts, setPayouts] = useState<PayoutItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiFetch<{ success: boolean; data: Array<any> }>('/platform/payouts').then((res) => {
+      if (res.success && Array.isArray(res.data?.data) && res.data.data.length > 0) {
+        setPayouts(
+          res.data.data.map((p: any, idx: number) => ({
+            id: p.tenantId || `po-${idx}`,
+            batchRef: `BATCH-${p.slug?.toUpperCase() || idx + 1}`,
+            tenantName: p.tenantName || 'Operator',
+            grossAmount: Math.round((p.grossCollectedPaise || 0) / 100),
+            commissionAmount: Math.round((p.platformCommissionPaise || 0) / 100),
+            netPayout: Math.round((p.netPayoutPaise || 0) / 100),
+            bankAccount: 'Verified Bank',
+            ifsc: 'NEFT/IMPS',
+            status: p.status === 'READY' ? 'PENDING' : 'COMPLETED',
+            payoutDate: 'Scheduled',
+          }))
+        );
+      }
+    }).catch(() => {});
+  }, []);
 
   const filteredPayouts = useMemo(() => {
     return payouts.filter((p) => {
@@ -173,7 +195,7 @@ export default function AdminPayoutsPage() {
         </div>
         <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
           <p className="text-xs font-medium text-slate-500">Platform Fees Collected</p>
-          <p className="text-2xl font-extrabold text-[#1F4B99] mt-1">₹25,520</p>
+          <p className="text-2xl font-extrabold text-[#0064F6] mt-1">₹25,520</p>
           <span className="text-[11px] text-blue-600 font-semibold">Avg 2.0% gateway fee</span>
         </div>
         <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
@@ -192,7 +214,7 @@ export default function AdminPayoutsPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by PG name, batch ref, or UTR number..."
-            className="w-full pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#1F4B99]/20 focus:border-[#1F4B99]"
+            className="w-full pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#0064F6]/20 focus:border-[#0064F6]"
           />
         </div>
 
@@ -277,7 +299,7 @@ export default function AdminPayoutsPage() {
                       <button
                         type="button"
                         onClick={() => handleApprovePayout(p.id)}
-                        className="px-3 py-1 rounded-lg bg-[#1F4B99] hover:bg-[#163875] text-white text-[11px] font-bold transition shadow-xs"
+                        className="px-3 py-1 rounded-lg bg-[#0064F6] hover:bg-[#0050CC] text-white text-[11px] font-bold transition shadow-xs"
                       >
                         Release Funds
                       </button>

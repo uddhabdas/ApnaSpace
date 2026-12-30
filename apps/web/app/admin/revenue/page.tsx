@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
+import { apiFetch } from '@/lib/api';
 import {
   Download,
   Calendar,
@@ -92,6 +93,24 @@ export default function AdminRevenuePage() {
   const [actionMenuOpen, setActionMenuOpen] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [receiptModal, setReceiptModal] = useState<PaymentItem | null>(null);
+
+  useEffect(() => {
+    apiFetch<{ success: boolean; data: { items: Array<any> } }>('/platform/revenue').then((res) => {
+      const items = res.data?.data?.items;
+      if (res.success && Array.isArray(items) && items.length > 0) {
+        setPayments(
+          items.map((p: any) => ({
+            id: p.id,
+            date: new Date(p.paidAt || p.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+            tenant: p.tenantName || 'Operator',
+            type: 'Subscription',
+            amount: `₹${Math.round((p.amountPaise || 0) / 100).toLocaleString('en-IN')}`,
+            status: p.status === 'SUCCESS' ? 'Paid' : p.status === 'FAILED' ? 'Failed' : 'Pending',
+          }))
+        );
+      }
+    }).catch(() => {});
+  }, []);
 
   const filtered = useMemo(() => {
     return payments.filter((item) => {

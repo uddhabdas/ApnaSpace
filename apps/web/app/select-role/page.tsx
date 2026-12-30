@@ -69,7 +69,7 @@ export default function SelectRolePage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-[#1F4B99]" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#0064F6]" />
       </div>
     );
   }
@@ -83,8 +83,8 @@ export default function SelectRolePage() {
     >
       <AuthCard>
         <div className="space-y-6">
-          <div className="p-3 bg-blue-50 border border-blue-200 rounded-2xl text-xs text-[#1F4B99] font-medium flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 shrink-0 text-[#1F4B99]" />
+          <div className="p-3 bg-blue-50 border border-blue-200 rounded-2xl text-xs text-[#0064F6] font-medium flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 shrink-0 text-[#0064F6]" />
             <span>Server verified roles authorized for your account:</span>
           </div>
 
@@ -101,7 +101,7 @@ export default function SelectRolePage() {
           <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <Link
               href="/"
-              className="hover:text-[#1F4B99] transition"
+              className="hover:text-[#0064F6] transition"
             >
               Public Directory
             </Link>

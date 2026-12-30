@@ -8,15 +8,16 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   createRefundSchema,
   paymentListQuerySchema,
   recordManualPaymentSchema,
 } from '@apnaspace/validation';
-import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -109,6 +110,22 @@ export class PaymentsController {
       id: req.user!.id,
       role: req.user?.role,
     });
+  }
+
+  @Get('receipts/:id/pdf')
+  @Roles('PG_OWNER', 'PG_MANAGER', 'PG_STAFF')
+  async downloadReceiptPdf(
+    @Param('id') id: string,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const { filename, buffer } = await this.receiptsService.getReceiptPdf(id, {
+      id: req.user!.id,
+      role: req.user?.role,
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
   }
 
   @Get('refunds/:id')

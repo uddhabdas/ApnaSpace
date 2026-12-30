@@ -5,16 +5,23 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { LucideIcon } from 'lucide-react';
 import {
+  Bell,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  HelpCircle,
   LogOut,
   Menu,
+  MoreHorizontal,
   RefreshCw,
+  Settings,
   WifiOff,
   X,
 } from 'lucide-react';
 import { checkApiHealth, getApiBaseUrl } from '@/lib/api';
 import { Logo } from '@/components/ui/Logo';
+import { Avatar } from '@/components/ui/Avatar';
+import { Dropdown } from '@/components/ui/Dropdown';
 
 export type PortalTheme = 'owner' | 'manager' | 'resident' | 'admin';
 
@@ -35,47 +42,67 @@ const THEME_STYLES: Record<
   {
     activeItem: string;
     activeIcon: string;
+    activeBar: string;
     badgeBg: string;
     rolePill: string;
     avatarBg: string;
-    sidebarAccent: string;
+    mobileActive: string;
+    mobileActiveBg: string;
+    topBar: string;
+    profileGradient: string;
   }
 > = {
   owner: {
     activeItem:
-      'bg-gradient-to-r from-[#1F4B99]/12 via-[#1F4B99]/6 to-transparent text-[#1F4B99] font-semibold border-l-[3px] border-[#1F4B99]',
-    activeIcon: 'text-[#1F4B99]',
-    badgeBg: 'bg-[#EEF4FF] text-[#1F4B99] border border-[#DBEAFE]',
-    rolePill: 'bg-[#EEF4FF] text-[#1F4B99] border-[#DBEAFE]',
-    avatarBg: 'bg-gradient-to-br from-[#1F4B99] to-[#122D5E] text-white',
-    sidebarAccent: 'from-[#1F4B99]/5 to-transparent',
+      'bg-[#EDF3FF] text-[#1D4ED8] font-semibold shadow-subtle border border-[#2563EB]/15',
+    activeIcon: 'text-[#2563EB]',
+    activeBar: 'bg-[#2563EB]',
+    badgeBg: 'bg-[#EDF3FF] text-[#1D4ED8] border border-[#2563EB]/15',
+    rolePill: 'bg-[#EDF3FF] text-[#1D4ED8] border-[#2563EB]/20',
+    avatarBg: 'bg-[#EDF3FF] text-[#1D4ED8] border border-[#2563EB]/20',
+    mobileActive: 'text-[#2563EB]',
+    mobileActiveBg: 'bg-[#EDF3FF]',
+    topBar: 'from-[#2563EB] via-[#1D4ED8] to-[#101B35]',
+    profileGradient: 'from-[#EDF3FF] via-white to-[#FAF8F4]',
   },
   manager: {
     activeItem:
-      'bg-gradient-to-r from-emerald-500/12 via-emerald-500/6 to-transparent text-emerald-700 font-semibold border-l-[3px] border-emerald-600',
-    activeIcon: 'text-emerald-600',
-    badgeBg: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-    rolePill: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    avatarBg: 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white',
-    sidebarAccent: 'from-emerald-500/5 to-transparent',
+      'bg-[#E7F4EE] text-[#087A55] font-semibold shadow-subtle border border-[#087A55]/15',
+    activeIcon: 'text-[#087A55]',
+    activeBar: 'bg-[#087A55]',
+    badgeBg: 'bg-[#E7F4EE] text-[#087A55] border border-[#087A55]/15',
+    rolePill: 'bg-[#E7F4EE] text-[#087A55] border-[#087A55]/20',
+    avatarBg: 'bg-[#E7F4EE] text-[#087A55] border border-[#087A55]/20',
+    mobileActive: 'text-[#087A55]',
+    mobileActiveBg: 'bg-[#E7F4EE]',
+    topBar: 'from-[#087A55] via-emerald-600 to-[#101B35]',
+    profileGradient: 'from-[#E7F4EE] via-white to-[#FAF8F4]',
   },
   resident: {
     activeItem:
-      'bg-gradient-to-r from-blue-600/12 via-blue-600/6 to-transparent text-blue-700 font-semibold border-l-[3px] border-blue-600',
-    activeIcon: 'text-blue-600',
-    badgeBg: 'bg-blue-50 text-blue-700 border border-blue-200',
-    rolePill: 'bg-blue-50 text-blue-700 border-blue-200',
-    avatarBg: 'bg-gradient-to-br from-blue-600 to-indigo-700 text-white',
-    sidebarAccent: 'from-blue-600/5 to-transparent',
+      'bg-[#EDF3FF] text-[#1D4ED8] font-semibold shadow-subtle border border-[#1D4ED8]/15',
+    activeIcon: 'text-[#1D4ED8]',
+    activeBar: 'bg-[#1D4ED8]',
+    badgeBg: 'bg-[#EDF3FF] text-[#1D4ED8] border border-[#1D4ED8]/15',
+    rolePill: 'bg-[#EDF3FF] text-[#1D4ED8] border-[#1D4ED8]/20',
+    avatarBg: 'bg-[#EDF3FF] text-[#1D4ED8] border border-[#1D4ED8]/20',
+    mobileActive: 'text-[#1D4ED8]',
+    mobileActiveBg: 'bg-[#EDF3FF]',
+    topBar: 'from-[#2563EB] via-[#1D4ED8] to-[#101B35]',
+    profileGradient: 'from-[#EDF3FF] via-white to-[#FAF8F4]',
   },
   admin: {
     activeItem:
-      'bg-gradient-to-r from-indigo-600/12 via-indigo-600/6 to-transparent text-indigo-700 font-semibold border-l-[3px] border-indigo-600',
-    activeIcon: 'text-indigo-600',
-    badgeBg: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
-    rolePill: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    avatarBg: 'bg-gradient-to-br from-indigo-600 to-slate-900 text-white',
-    sidebarAccent: 'from-indigo-600/5 to-transparent',
+      'bg-[#F0EBE3] text-[#101B35] font-semibold shadow-subtle border border-[#101B35]/15',
+    activeIcon: 'text-[#101B35]',
+    activeBar: 'bg-[#101B35]',
+    badgeBg: 'bg-[#F0EBE3] text-[#101B35] border border-[#101B35]/15',
+    rolePill: 'bg-[#F0EBE3] text-[#101B35] border-[#101B35]/20',
+    avatarBg: 'bg-[#F0EBE3] text-[#101B35] border border-[#101B35]/20',
+    mobileActive: 'text-[#101B35]',
+    mobileActiveBg: 'bg-[#F0EBE3]',
+    topBar: 'from-[#101B35] via-[#1E293B] to-[#2563EB]',
+    profileGradient: 'from-[#F0EBE3] via-white to-[#FAF8F4]',
   },
 };
 
@@ -86,8 +113,14 @@ type PortalShellProps = {
   sections: PortalNavSection[];
   userLabel?: string;
   userSubLabel?: string;
+  headerLeft?: React.ReactNode;
   headerActions?: React.ReactNode;
   sidebarFooter?: React.ReactNode;
+  showSidebarProfile?: boolean;
+  notificationsHref?: string;
+  helpHref?: string;
+  settingsHref?: string;
+  mobileBottomNav?: PortalNavItem[];
   onLogout: () => void;
   children: React.ReactNode;
 };
@@ -99,8 +132,14 @@ export function PortalShell({
   sections,
   userLabel,
   userSubLabel,
+  headerLeft,
   headerActions,
   sidebarFooter,
+  showSidebarProfile = false,
+  notificationsHref,
+  helpHref,
+  settingsHref,
+  mobileBottomNav,
   onLogout,
   children,
 }: PortalShellProps) {
@@ -137,19 +176,12 @@ export function PortalShell({
       .find((item) => pathname === item.href || (item.href !== homeHref && pathname.startsWith(`${item.href}/`)))
       ?.label || portalBadge;
 
-  const initials = (userLabel || portalBadge)
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('');
-
   const renderNav = (isCollapsed: boolean) => (
-    <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+    <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
       {sections.map((section, idx) => (
         <div key={section.title || idx} className="space-y-1">
           {section.title && !isCollapsed && (
-            <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+            <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-ink-light">
               {section.title}
             </div>
           )}
@@ -164,23 +196,26 @@ export function PortalShell({
                 key={item.href}
                 href={item.href}
                 title={isCollapsed ? item.label : undefined}
-                className={`group flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-[13px] transition-all duration-150 ${
-                  isActive
-                    ? styles.activeItem
-                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border-l-[3px] border-transparent'
-                }`}
+                className={`group relative flex items-center justify-between gap-2.5 rounded-[10px] px-3 py-2 text-[13px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 ${isActive
+                  ? styles.activeItem
+                  : 'text-ink-muted hover:bg-surface-soft/70 hover:text-ink'
+                  } ${isCollapsed ? 'justify-center px-2' : ''}`}
               >
+                {isActive && !isCollapsed && (
+                  <span
+                    className={`absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full ${styles.activeBar}`}
+                  />
+                )}
                 <div className="flex items-center gap-3 min-w-0">
                   <Icon
-                    className={`w-4 h-4 shrink-0 transition-colors ${
-                      isActive ? styles.activeIcon : 'text-slate-400 group-hover:text-slate-700'
-                    }`}
+                    className={`w-4 h-4 shrink-0 transition-colors ${isActive ? styles.activeIcon : 'text-ink-light group-hover:text-ink'
+                      }`}
                   />
                   {!isCollapsed && <span className="truncate">{item.label}</span>}
                 </div>
                 {!isCollapsed && item.badge && (
                   <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${styles.badgeBg}`}
+                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${styles.badgeBg}`}
                   >
                     {item.badge}
                   </span>
@@ -194,47 +229,74 @@ export function PortalShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex">
+    <div className="min-h-screen bg-surface text-ink flex overflow-x-hidden">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden md:flex flex-col sticky top-0 h-screen bg-white border-r border-slate-200/80 transition-all duration-200 shrink-0 ${
-          collapsed ? 'w-[76px]' : 'w-64'
-        }`}
+        className={`hidden md:flex flex-col sticky top-0 h-screen bg-white border-r border-surface-border transition-all duration-200 shrink-0 ${collapsed ? 'w-[76px]' : 'w-[252px]'
+          }`}
       >
-        <div
-          className={`h-16 px-4 flex items-center justify-between border-b border-slate-200/70 bg-gradient-to-b ${styles.sidebarAccent}`}
-        >
+        <div className="h-16 px-4 flex items-center justify-between border-b border-surface-border">
           <Link href={homeHref} className="flex items-center overflow-hidden">
             {collapsed ? (
-              <div
-                className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shadow-sm ${styles.avatarBg}`}
-              >
-                A
-              </div>
+              <Logo variant="icon" height={28} />
             ) : (
-              <Logo height={30} badge={portalBadge} />
+              <Logo height={28} />
             )}
           </Link>
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
+            className="p-1.5 rounded-lg text-ink-light hover:text-ink hover:bg-slate-100 transition-colors"
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
           </button>
         </div>
 
+        {/* Owner / User Profile Block */}
+        {showSidebarProfile && (
+          <div className={`px-3 pt-3 pb-2 border-b border-surface-border/70 ${collapsed ? 'flex justify-center' : ''}`}>
+            {collapsed ? (
+              <Avatar name={userLabel || portalBadge} size="sm" />
+            ) : (
+              <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface border border-surface-border">
+                <Avatar name={userLabel || portalBadge} size="md" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-semibold text-ink truncate">
+                    {userLabel || portalBadge}
+                  </div>
+                  <span
+                    className={`inline-flex items-center mt-0.5 px-1.5 py-0.2 rounded-md text-[10px] font-semibold border ${styles.rolePill}`}
+                  >
+                    {portalBadge}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {renderNav(collapsed)}
 
-        <div className="p-3 border-t border-slate-200/70 space-y-2">
+        <div className="p-3 border-t border-surface-border space-y-1">
           {!collapsed && sidebarFooter}
+          {helpHref && (
+            <Link
+              href={helpHref}
+              title={collapsed ? 'Help & Support' : undefined}
+              className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink-muted hover:text-ink hover:bg-slate-100 transition-colors ${collapsed ? 'justify-center px-2' : ''
+                }`}
+            >
+              <HelpCircle className="w-4 h-4 shrink-0 text-ink-light" />
+              {!collapsed && <span>Help & Support</span>}
+            </Link>
+          )}
           <button
             type="button"
             onClick={onLogout}
-            className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition ${
-              collapsed ? 'justify-center' : ''
-            }`}
+            className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-ink-muted hover:text-status-overdue hover:bg-red-50 transition-colors ${collapsed ? 'justify-center px-2' : ''
+              }`}
             title="Sign out"
           >
             <LogOut className="w-4 h-4 shrink-0" />
@@ -243,33 +305,47 @@ export function PortalShell({
         </div>
       </aside>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Navigation Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"
             onClick={() => setMobileOpen(false)}
           />
           <aside className="relative z-10 w-72 max-w-[85vw] bg-white h-full flex flex-col shadow-float">
-            <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200">
+            <div className="h-14 px-4 flex items-center justify-between border-b border-surface-border">
               <Link href={homeHref} className="flex items-center">
-                <Logo height={30} badge={portalBadge} />
+                <Logo height={26} badge={portalBadge} />
               </Link>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+                className="p-1.5 rounded-lg text-ink-muted hover:bg-slate-100"
+                aria-label="Close navigation"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
+            {showSidebarProfile && (
+              <div className="px-4 py-3 border-b border-surface-border flex items-center gap-3 bg-surface">
+                <Avatar name={userLabel || portalBadge} size="md" />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-ink truncate">
+                    {userLabel || portalBadge}
+                  </div>
+                  {userSubLabel && (
+                    <div className="text-[11px] text-ink-muted truncate">{userSubLabel}</div>
+                  )}
+                </div>
+              </div>
+            )}
             {renderNav(false)}
-            <div className="p-3 border-t border-slate-200 space-y-2">
+            <div className="p-3 border-t border-surface-border space-y-1">
               {sidebarFooter}
               <button
                 type="button"
                 onClick={onLogout}
-                className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 transition"
+                className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-status-overdue hover:bg-red-50 transition-colors"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Sign Out</span>
@@ -281,20 +357,27 @@ export function PortalShell({
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Frosted Header */}
-        <header className="sticky top-0 z-30 h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Sticky Top Header */}
+        <header className="sticky top-0 z-30 h-14 md:h-16 bg-[#FAF8F4]/90 backdrop-blur-md border-b border-surface-border px-3 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition"
+              className="md:hidden p-2 rounded-xl text-ink-muted hover:bg-slate-100 transition-colors shrink-0"
               aria-label="Open navigation"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-sm sm:text-base font-bold text-slate-900 truncate">
+
+            <Link href={homeHref} className="md:hidden shrink-0">
+              <Logo variant="icon" height={24} />
+            </Link>
+
+            {headerLeft ? (
+              <div className="hidden md:flex items-center gap-3 min-w-0 flex-1">{headerLeft}</div>
+            ) : (
+              <div className="min-w-0 flex items-center gap-2">
+                <span className="text-sm sm:text-base font-bold text-ink truncate">
                   {activeNavLabel}
                 </span>
                 <span
@@ -303,27 +386,81 @@ export function PortalShell({
                   {portalBadge}
                 </span>
               </div>
-            </div>
+            )}
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {apiOnline === true && (
+              <span
+                title="Connected to ApnaSpace API"
+                className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50/90 border border-emerald-200/70 text-[11px] font-semibold text-emerald-700"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Live</span>
+              </span>
+            )}
             {headerActions}
 
-            {/* User Avatar Chip */}
-            <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shadow-xs ${styles.avatarBg}`}
+            {notificationsHref && (
+              <Link
+                href={notificationsHref}
+                className="relative p-2 rounded-[10px] text-ink-muted hover:text-ink hover:bg-slate-100/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
+                aria-label="Notifications"
+                title="Notifications"
               >
-                {initials || 'U'}
-              </div>
-              {userLabel && (
-                <div className="hidden lg:block text-left leading-tight max-w-[140px]">
-                  <div className="text-xs font-semibold text-slate-800 truncate">{userLabel}</div>
+                <Bell className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-status-overdue ring-2 ring-white" />
+              </Link>
+            )}
+
+            {helpHref && (
+              <Link
+                href={helpHref}
+                className="hidden sm:inline-flex p-2 rounded-xl text-ink-muted hover:text-ink hover:bg-slate-100 transition-colors"
+                aria-label="Help & Support"
+                title="Help & Support"
+              >
+                <HelpCircle className="w-[18px] h-[18px]" />
+              </Link>
+            )}
+
+            {/* User Avatar + Account Dropdown */}
+            <div className="pl-1.5 sm:pl-2 sm:border-l border-surface-border">
+              <Dropdown
+                align="right"
+                trigger={
+                  <div className="flex items-center gap-2 rounded-xl p-1 hover:bg-slate-100 transition-colors">
+                    <Avatar name={userLabel || portalBadge} size="sm" />
+                    <ChevronDown className="hidden sm:block w-3.5 h-3.5 text-ink-light" />
+                  </div>
+                }
+              >
+                <div className="px-3.5 py-2 border-b border-surface-border">
+                  <div className="text-xs font-bold text-ink truncate">
+                    {userLabel || portalBadge}
+                  </div>
                   {userSubLabel && (
-                    <div className="text-[10px] text-slate-400 truncate">{userSubLabel}</div>
+                    <div className="text-[11px] text-ink-muted truncate">{userSubLabel}</div>
                   )}
                 </div>
-              )}
+                {settingsHref && (
+                  <Link
+                    href={settingsHref}
+                    className="flex items-center gap-2 px-3.5 py-2 text-xs text-ink hover:bg-surface"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-ink-muted" />
+                    <span>Account Settings</span>
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs text-status-overdue hover:bg-red-50 text-left"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
+                </button>
+              </Dropdown>
             </div>
           </div>
         </header>
@@ -334,8 +471,8 @@ export function PortalShell({
             <div className="flex items-center gap-2">
               <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
               <span>
-                Cannot reach the ApnaSpace API at <code className="font-mono font-semibold">{getApiBaseUrl()}</code>.
-                Start the backend server to load live data.
+                Cannot reach the ApnaSpace API at{' '}
+                <code className="font-mono font-semibold">{getApiBaseUrl()}</code>.
               </span>
             </div>
             <button
@@ -350,8 +487,47 @@ export function PortalShell({
         )}
 
         {/* Page Content */}
-        <main className="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">{children}</main>
+        <main
+          className={`flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 animate-fade-up ${mobileBottomNav ? 'pb-24 md:pb-8' : ''
+            }`}
+        >
+          {children}
+        </main>
       </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      {mobileBottomNav && mobileBottomNav.length > 0 && (
+        <nav
+          aria-label="Mobile navigation"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/90 backdrop-blur-xl border-t border-surface-border/90 shadow-float px-2 py-1.5 flex items-center justify-around"
+        >
+          {mobileBottomNav.map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              pathname === item.href ||
+              (item.href !== homeHref && pathname.startsWith(`${item.href}/`));
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded-xl min-w-[56px] text-[10px] font-semibold transition-all ${isActive ? `${styles.mobileActive} ${styles.mobileActiveBg}` : 'text-ink-muted hover:text-ink'
+                  }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span className="truncate max-w-[64px]">{item.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="flex flex-col items-center justify-center gap-0.5 py-1 px-2 rounded-xl min-w-[56px] text-[10px] font-semibold text-ink-muted"
+          >
+            <MoreHorizontal className="w-5 h-5" />
+            <span>More</span>
+          </button>
+        </nav>
+      )}
     </div>
   );
 }

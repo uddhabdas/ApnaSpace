@@ -95,7 +95,7 @@ export default function ResidentNoticesPage() {
               onClick={() => setCategoryFilter(cat)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                 categoryFilter === cat
-                  ? 'bg-[#1F4B99] text-white shadow-sm'
+                  ? 'bg-[#0064F6] text-white shadow-sm'
                   : 'bg-white border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A]'
               }`}
             >
@@ -130,15 +130,15 @@ export default function ResidentNoticesPage() {
             <div
               key={notice.id}
               onClick={() => setSelectedNotice(notice)}
-              className="p-5 sm:p-6 rounded-3xl border border-[#E2E8F0] bg-white shadow-subtle hover:border-[#1F4B99]/40 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-start justify-between gap-4 group"
+              className="p-5 sm:p-6 rounded-3xl border border-[#E2E8F0] bg-white shadow-subtle hover:border-[#0064F6]/40 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-start justify-between gap-4 group"
             >
               <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-2xl bg-[#EEF4FF] text-[#1F4B99] flex items-center justify-center flex-shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+                <div className="w-10 h-10 rounded-2xl bg-[#EFF6FF] text-[#0064F6] flex items-center justify-center flex-shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
                   <Bell className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1F4B99]">
+                    <span className="text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-[#0064F6]">
                       {notice.category}
                     </span>
                     <span className="text-[11px] text-[#64748B]">
@@ -149,7 +149,7 @@ export default function ResidentNoticesPage() {
                       })}
                     </span>
                   </div>
-                  <h3 className="text-base font-bold text-[#0F172A] mt-1 group-hover:text-[#1F4B99] transition-colors">
+                  <h3 className="text-base font-bold text-[#0F172A] mt-1 group-hover:text-[#0064F6] transition-colors">
                     {notice.title}
                   </h3>
                   <p className="text-xs text-[#64748B] mt-1 line-clamp-2 leading-relaxed">
@@ -158,7 +158,7 @@ export default function ResidentNoticesPage() {
                 </div>
               </div>
 
-              <span className="text-xs font-semibold text-[#1F4B99] flex items-center gap-1 self-end sm:self-center flex-shrink-0">
+              <span className="text-xs font-semibold text-[#0064F6] flex items-center gap-1 self-end sm:self-center flex-shrink-0">
                 <span>Read Full</span>
                 <ChevronRight className="w-4 h-4" />
               </span>
@@ -172,7 +172,7 @@ export default function ResidentNoticesPage() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl border border-[#E2E8F0] shadow-float max-w-lg w-full p-6 sm:p-8 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1F4B99]">
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0064F6]">
                 {selectedNotice.category}
               </span>
               <span className="text-xs text-[#64748B]">
@@ -196,7 +196,7 @@ export default function ResidentNoticesPage() {
             <div className="mt-6 flex justify-end">
               <button
                 onClick={() => setSelectedNotice(null)}
-                className="px-5 py-2.5 rounded-xl bg-[#1F4B99] text-white text-xs font-bold hover:bg-[#163875] transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-[#0064F6] text-white text-xs font-bold hover:bg-[#0050CC] transition-colors"
               >
                 Close
               </button>

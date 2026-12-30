@@ -1,4 +1,6 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+import { APP_CONFIG } from './config';
+
+const API_URL = APP_CONFIG.apiUrl;
 
 export function getApiBaseUrl(): string {
   return API_URL;
@@ -115,11 +117,15 @@ export async function apiFetch<T>(
   }
 
   try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), APP_CONFIG.apiTimeoutMs);
     const res = await fetch(`${API_URL}${path}`, {
       ...options,
       headers,
       credentials: 'include',
+      signal: options.signal ?? controller.signal,
     });
+    clearTimeout(timer);
 
     // Handle 401 Unauthorized with silent token refresh
     if (

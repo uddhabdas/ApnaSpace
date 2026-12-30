@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { Prisma } from '@apnaspace/database';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { buildReceiptPdfBuffer } from './pdf-receipt';
 
 @Injectable()
 export class ReceiptsService {
@@ -89,6 +90,44 @@ export class ReceiptsService {
     }
 
     return { success: true, data: this.sanitize(receipt) };
+  }
+
+  async getReceiptPdf(
+    id: string,
+    viewer?: { id: string; role?: string },
+  ): Promise<{ filename: string; buffer: Buffer }> {
+    const receipt = await this.prisma.db.receipt.findFirst({
+      where: { id },
+      include: {
+        payment: true,
+        invoice: true,
+        resident: { include: { profile: true } },
+        property: true,
+      },
+    });
+    if (!receipt) throw new NotFoundException('Receipt not found');
+
+    if (viewer?.role === 'RESIDENT') {
+      if (!receipt.resident || receipt.resident.userId !== viewer.id) {
+        throw new ForbiddenException();
+      }
+    }
+
+    const buffer = buildReceiptPdfBuffer({
+      receiptNumber: receipt.number,
+      paymentDate: new Date(receipt.paymentDate).toLocaleDateString('en-IN'),
+      residentName: receipt.resident?.profile?.fullName || 'Resident',
+      propertyName: receipt.property?.name || 'ApnaSpace PG',
+      invoiceNumber: receipt.invoice?.number || receipt.invoiceId || 'N/A',
+      method: String(receipt.method || receipt.payment?.method || 'ONLINE'),
+      amountInr: (receipt.amountPaise / 100).toFixed(2),
+      status: String(receipt.status),
+    });
+
+    return {
+      filename: `${receipt.number}.pdf`,
+      buffer,
+    };
   }
 
   async listForPayment(paymentId: string) {

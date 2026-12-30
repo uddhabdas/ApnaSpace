@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import { isDemoLoginEnabled } from '@/lib/demo';
 import {
   Bed,
   Receipt,
@@ -265,7 +266,7 @@ export default function ResidentDashboardPage() {
     return (
       <div className="space-y-8 max-w-4xl mx-auto py-4">
         {/* Hero Gate Banner */}
-        <div className="bg-gradient-to-br from-[#1F4B99] via-[#163875] to-[#0F172A] rounded-3xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden">
+        <div className="bg-gradient-to-br from-[#0064F6] via-[#0050CC] to-[#0F172A] rounded-3xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden">
           <div className="absolute right-0 -bottom-10 opacity-10 pointer-events-none">
             <Building2 className="w-80 h-80 text-white" />
           </div>
@@ -293,18 +294,20 @@ export default function ResidentDashboardPage() {
 
             {/* CTA Buttons */}
             <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <button
-                onClick={handleDemoSignIn}
-                disabled={demoSigningIn}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white text-[#1F4B99] text-sm font-bold shadow-lg hover:bg-blue-50 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-75"
-              >
-                {demoSigningIn ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Sparkles className="w-4 h-4 text-amber-500" />
-                )}
-                <span>{demoSigningIn ? 'Accessing Demo Account...' : '1-Click Demo Resident Sign-In'}</span>
-              </button>
+              {isDemoLoginEnabled() && (
+                <button
+                  onClick={handleDemoSignIn}
+                  disabled={demoSigningIn}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white text-[#0064F6] text-sm font-bold shadow-lg hover:bg-blue-50 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-75"
+                >
+                  {demoSigningIn ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-4 h-4 text-amber-500" />
+                  )}
+                  <span>{demoSigningIn ? 'Accessing Demo Account...' : '1-Click Demo Resident Sign-In'}</span>
+                </button>
+              )}
 
               <Link
                 href="/login?role=resident"
@@ -315,16 +318,18 @@ export default function ResidentDashboardPage() {
               </Link>
             </div>
 
-            <p className="mt-3 text-[11px] text-blue-200/70">
-              ⚡ Demo Resident: Rahul Sharma • Mobile: +910000000012 • Room 401, Demo PG Alpha
-            </p>
+            {isDemoLoginEnabled() && (
+              <p className="mt-3 text-[11px] text-blue-200/70">
+                ⚡ Demo Resident: Rahul Sharma • Mobile: +910000000012 • Room 401, Demo PG Alpha
+              </p>
+            )}
           </div>
         </div>
 
         {/* Feature Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-5 rounded-2xl bg-white border border-[#E2E8F0] shadow-subtle hover:border-[#1F4B99]/40 transition-colors">
-            <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] text-[#1F4B99] flex items-center justify-center mb-3">
+          <div className="p-5 rounded-2xl bg-white border border-[#E2E8F0] shadow-subtle hover:border-[#0064F6]/40 transition-colors">
+            <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#0064F6] flex items-center justify-center mb-3">
               <CreditCard className="w-5 h-5" />
             </div>
             <h3 className="text-sm font-bold text-[#0F172A]">Transparent Rent & Receipts</h3>
@@ -334,7 +339,7 @@ export default function ResidentDashboardPage() {
             </p>
           </div>
 
-          <div className="p-5 rounded-2xl bg-white border border-[#E2E8F0] shadow-subtle hover:border-[#1F4B99]/40 transition-colors">
+          <div className="p-5 rounded-2xl bg-white border border-[#E2E8F0] shadow-subtle hover:border-[#0064F6]/40 transition-colors">
             <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
               <Bed className="w-5 h-5" />
             </div>
@@ -345,7 +350,7 @@ export default function ResidentDashboardPage() {
             </p>
           </div>
 
-          <div className="p-5 rounded-2xl bg-white border border-[#E2E8F0] shadow-subtle hover:border-[#1F4B99]/40 transition-colors">
+          <div className="p-5 rounded-2xl bg-white border border-[#E2E8F0] shadow-subtle hover:border-[#0064F6]/40 transition-colors">
             <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
               <Wrench className="w-5 h-5" />
             </div>
@@ -356,7 +361,7 @@ export default function ResidentDashboardPage() {
             </p>
           </div>
 
-          <div className="p-5 rounded-2xl bg-white border border-[#E2E8F0] shadow-subtle hover:border-[#1F4B99]/40 transition-colors">
+          <div className="p-5 rounded-2xl bg-white border border-[#E2E8F0] shadow-subtle hover:border-[#0064F6]/40 transition-colors">
             <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-3">
               <DoorOpen className="w-5 h-5" />
             </div>
@@ -378,7 +383,7 @@ export default function ResidentDashboardPage() {
           </div>
           <Link
             href="/resident/support"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1F4B99] hover:text-[#163875]"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0064F6] hover:text-[#0050CC]"
           >
             <span>Visit Help & Support</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -413,45 +418,59 @@ export default function ResidentDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Welcome Banner */}
-      <div className="bg-gradient-to-r from-[#1F4B99] to-[#163875] rounded-3xl p-6 sm:p-8 text-white shadow-card relative overflow-hidden">
-        <div className="absolute right-0 top-0 bottom-0 opacity-10 pointer-events-none flex items-center pr-10">
-          <Building2 className="w-64 h-64 text-white" />
-        </div>
-        <div className="relative z-10 max-w-xl">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-medium mb-3 text-white/90">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Welcome to your ApnaSpace Portal</span>
+      <div className="bg-navy rounded-2xl p-6 sm:p-7 text-white shadow-card border border-navy-800 relative overflow-hidden">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="max-w-xl">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white/10 text-xs font-medium mb-2.5 text-blue-100">
+              <span>Resident Portal</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+              Hi, {residentName}
+            </h1>
+            <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+              {property?.name ? (
+                <>
+                  Staying at <span className="font-semibold text-white">{property.name}</span>
+                  {roomNumber && (
+                    <>
+                      {' '}
+                      — Room <span className="font-semibold text-white">{roomNumber}</span>, Bed{' '}
+                      <span className="font-semibold text-white">{bedLabel || '1'}</span>
+                    </>
+                  )}
+                </>
+              ) : (
+                'Manage your stay, invoices, maintenance, and verification in one place.'
+              )}
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-            Hi, {residentName}! 👋
-          </h1>
-          <p className="mt-2 text-sm sm:text-base text-blue-100/90 leading-relaxed">
-            {property?.name ? (
-              <>
-                Staying at <span className="font-semibold text-white">{property.name}</span>
-                {roomNumber && (
-                  <>
-                    {' '}
-                    — Room <span className="font-semibold text-white">{roomNumber}</span>, Bed{' '}
-                    <span className="font-semibold text-white">{bedLabel || '1'}</span>
-                  </>
-                )}
-              </>
-            ) : (
-              'Manage your stay, invoices, maintenance, and verification in one place.'
-            )}
-          </p>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Link
+              href="/resident/invoices"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-subtle transition"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              <span>Invoices &amp; Rent</span>
+            </Link>
+            <Link
+              href="/resident/maintenance"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition"
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              <span>Raise Request</span>
+            </Link>
+          </div>
         </div>
       </div>
 
       {/* Main Grid: Stay Card & Rent Due Card */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Stay Card (2 cols) */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-[#E2E8F0] p-6 shadow-subtle flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-surface-border/90 p-6 shadow-card hover:shadow-card-hover transition-all duration-200 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] text-[#1F4B99] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#0064F6] flex items-center justify-center">
                   <Bed className="w-5 h-5" />
                 </div>
                 <div>
@@ -463,7 +482,7 @@ export default function ResidentDashboardPage() {
                 className={`px-3 py-1 rounded-full text-xs font-semibold ${
                   stay?.status === 'ACTIVE' || stay?.status === 'CHECKED_IN'
                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                    : 'bg-blue-50 text-[#1F4B99] border border-blue-200'
+                    : 'bg-blue-50 text-[#0064F6] border border-blue-200'
                 }`}
               >
                 {stay?.status || resident?.lifecycleStatus || 'ACTIVE'}
@@ -529,7 +548,7 @@ export default function ResidentDashboardPage() {
             </span>
             <Link
               href="/resident/stay"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1F4B99] hover:text-[#163875] transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0064F6] hover:text-[#0050CC] transition-colors"
             >
               <span>View Full Stay Details</span>
               <ArrowRight className="w-4 h-4" />
@@ -613,7 +632,7 @@ export default function ResidentDashboardPage() {
             {totalDuePaise > 0 ? (
               <Link
                 href="/resident/invoices"
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#0064F6] hover:bg-[#0050CC] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors"
               >
                 <CreditCard className="w-4 h-4" />
                 <span>Pay Rent Online / Submit UTR</span>
@@ -636,7 +655,7 @@ export default function ResidentDashboardPage() {
         {/* Open Complaints */}
         <Link
           href="/resident/maintenance"
-          className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-subtle hover:border-[#1F4B99]/40 transition-all group"
+          className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-subtle hover:border-[#0064F6]/40 transition-all group"
         >
           <div className="flex items-center justify-between">
             <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform">
@@ -651,10 +670,10 @@ export default function ResidentDashboardPage() {
         {/* Notices */}
         <Link
           href="/resident/notices"
-          className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-subtle hover:border-[#1F4B99]/40 transition-all group"
+          className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-subtle hover:border-[#0064F6]/40 transition-all group"
         >
           <div className="flex items-center justify-between">
-            <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1F4B99] flex items-center justify-center group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#0064F6] flex items-center justify-center group-hover:scale-105 transition-transform">
               <Bell className="w-4 h-4" />
             </div>
             <span className="text-2xl font-bold text-[#0F172A]">{notices.length}</span>
@@ -666,7 +685,7 @@ export default function ResidentDashboardPage() {
         {/* KYC Status */}
         <Link
           href="/resident/kyc"
-          className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-subtle hover:border-[#1F4B99]/40 transition-all group"
+          className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-subtle hover:border-[#0064F6]/40 transition-all group"
         >
           <div className="flex items-center justify-between">
             <div
@@ -698,7 +717,7 @@ export default function ResidentDashboardPage() {
           return (
             <Link
               href="/resident/checkout"
-              className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-subtle hover:border-[#1F4B99]/40 transition-all group"
+              className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] shadow-subtle hover:border-[#0064F6]/40 transition-all group"
             >
               <div className="flex items-center justify-between">
                 <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-105 transition-transform">
@@ -739,9 +758,9 @@ export default function ResidentDashboardPage() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <Link
             href="/resident/invoices"
-            className="flex flex-col items-center text-center p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#1F4B99] hover:bg-[#EEF4FF]/50 transition-all group"
+            className="flex flex-col items-center text-center p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#0064F6] hover:bg-[#EFF6FF]/50 transition-all group"
           >
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1F4B99] flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#0064F6] flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
               <Receipt className="w-5 h-5" />
             </div>
             <span className="text-xs font-bold text-[#0F172A]">Pay Rent</span>
@@ -750,7 +769,7 @@ export default function ResidentDashboardPage() {
 
           <Link
             href="/resident/maintenance/new"
-            className="flex flex-col items-center text-center p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#1F4B99] hover:bg-[#EEF4FF]/50 transition-all group"
+            className="flex flex-col items-center text-center p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#0064F6] hover:bg-[#EFF6FF]/50 transition-all group"
           >
             <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
               <Wrench className="w-5 h-5" />
@@ -761,7 +780,7 @@ export default function ResidentDashboardPage() {
 
           <Link
             href="/resident/kyc"
-            className="flex flex-col items-center text-center p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#1F4B99] hover:bg-[#EEF4FF]/50 transition-all group"
+            className="flex flex-col items-center text-center p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#0064F6] hover:bg-[#EFF6FF]/50 transition-all group"
           >
             <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
               <ShieldCheck className="w-5 h-5" />
@@ -772,7 +791,7 @@ export default function ResidentDashboardPage() {
 
           <Link
             href="/resident/stay"
-            className="flex flex-col items-center text-center p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#1F4B99] hover:bg-[#EEF4FF]/50 transition-all group"
+            className="flex flex-col items-center text-center p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#0064F6] hover:bg-[#EFF6FF]/50 transition-all group"
           >
             <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
               <FileText className="w-5 h-5" />
@@ -783,7 +802,7 @@ export default function ResidentDashboardPage() {
 
           <Link
             href="/resident/checkout"
-            className="flex flex-col items-center text-center p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#1F4B99] hover:bg-[#EEF4FF]/50 transition-all group"
+            className="flex flex-col items-center text-center p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#0064F6] hover:bg-[#EFF6FF]/50 transition-all group"
           >
             <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
               <DoorOpen className="w-5 h-5" />
@@ -794,7 +813,7 @@ export default function ResidentDashboardPage() {
 
           <Link
             href="/resident/support"
-            className="flex flex-col items-center text-center p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#1F4B99] hover:bg-[#EEF4FF]/50 transition-all group"
+            className="flex flex-col items-center text-center p-3.5 rounded-xl border border-[#E2E8F0] hover:border-[#0064F6] hover:bg-[#EFF6FF]/50 transition-all group"
           >
             <div className="w-10 h-10 rounded-xl bg-slate-100 text-[#0F172A] flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
               <Phone className="w-5 h-5" />
@@ -813,7 +832,7 @@ export default function ResidentDashboardPage() {
             <h2 className="text-base font-bold text-[#0F172A]">Recent Invoices</h2>
             <Link
               href="/resident/invoices"
-              className="text-xs font-bold text-[#1F4B99] hover:text-[#163875] flex items-center gap-1"
+              className="text-xs font-bold text-[#0064F6] hover:text-[#0050CC] flex items-center gap-1"
             >
               <span>View All</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -866,7 +885,7 @@ export default function ResidentDashboardPage() {
             <h2 className="text-base font-bold text-[#0F172A]">Maintenance Requests</h2>
             <Link
               href="/resident/maintenance"
-              className="text-xs font-bold text-[#1F4B99] hover:text-[#163875] flex items-center gap-1"
+              className="text-xs font-bold text-[#0064F6] hover:text-[#0050CC] flex items-center gap-1"
             >
               <span>View All</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -879,7 +898,7 @@ export default function ResidentDashboardPage() {
               <p>No maintenance tickets raised</p>
               <Link
                 href="/resident/maintenance/new"
-                className="mt-3 inline-block font-semibold text-[#1F4B99] hover:underline"
+                className="mt-3 inline-block font-semibold text-[#0064F6] hover:underline"
               >
                 + Raise New Request
               </Link>

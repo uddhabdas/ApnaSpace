@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   Building2,
@@ -16,13 +17,22 @@ import {
   Globe,
   Settings,
   ShieldCheck,
-  ChevronDown,
-  Check,
   Wallet,
+  Wrench,
+  UserCog,
+  Search,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { PortalAuthGuard } from '@/components/auth/PortalAuthGuard';
-import { PortalShell, type PortalNavSection } from '@/components/layout/PortalShell';
+import {
+  PortalShell,
+  type PortalNavItem,
+  type PortalNavSection,
+} from '@/components/layout/PortalShell';
+import {
+  PropertySwitcher,
+  type PropertyOption,
+} from '@/components/owner/PropertySwitcher';
 
 const navSections: PortalNavSection[] = [
   {
@@ -31,8 +41,9 @@ const navSections: PortalNavSection[] = [
       { href: '/owner', label: 'Dashboard', icon: LayoutDashboard },
       { href: '/owner/properties', label: 'Properties', icon: Building2 },
       { href: '/owner/rooms', label: 'Rooms & Beds', icon: Bed },
-      { href: '/owner/occupancy', label: 'Occupancy Grid', icon: BarChart3, badge: 'Live' },
-      { href: '/owner/analytics', label: 'Analytics & Insights', icon: LineChart, badge: 'Marts' },
+      { href: '/owner/occupancy', label: 'Occupancy', icon: BarChart3, badge: 'Live' },
+      { href: '/owner/analytics', label: 'Analytics', icon: LineChart },
+      { href: '/owner/operations', label: 'Operations', icon: Wrench },
     ],
   },
   {
@@ -44,21 +55,29 @@ const navSections: PortalNavSection[] = [
     ],
   },
   {
-    title: 'Finance & Invoicing',
+    title: 'Finance',
     items: [
       { href: '/owner/invoices', label: 'Invoices & Billing', icon: CreditCard },
       { href: '/owner/payments', label: 'Payment Collections', icon: Wallet },
     ],
   },
   {
-    title: 'Management & Platform',
+    title: 'Management',
     items: [
       { href: '/owner/notifications', label: 'Notifications', icon: Bell },
       { href: '/owner/public-profile', label: 'Public Profile', icon: Globe },
-      { href: '/owner/billing', label: 'SaaS Subscription', icon: ShieldCheck, badge: 'Active' },
+      { href: '/owner/staff', label: 'Staff', icon: UserCog },
+      { href: '/owner/billing', label: 'Subscription', icon: ShieldCheck },
       { href: '/owner/settings', label: 'Settings', icon: Settings },
     ],
   },
+];
+
+const mobileBottomNav: PortalNavItem[] = [
+  { href: '/owner', label: 'Home', icon: LayoutDashboard },
+  { href: '/owner/properties', label: 'Properties', icon: Building2 },
+  { href: '/owner/occupancy', label: 'Occupancy', icon: Bed },
+  { href: '/owner/residents', label: 'Residents', icon: Users },
 ];
 
 type OwnerUser = {
@@ -69,19 +88,13 @@ type OwnerUser = {
   fullName?: string;
 };
 
-type PropertyOption = {
-  id: string;
-  name: string;
-  city?: string;
-  address?: string;
-};
-
 export default function OwnerLayout({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const [user, setUser] = useState<OwnerUser | null>(null);
   const [propertyName, setPropertyName] = useState<string>('All Properties');
   const [properties, setProperties] = useState<PropertyOption[]>([]);
   const [selectedPropertyId, setSelectedPropertyId] = useState<string>('all');
-  const [propertyDropdownOpen, setPropertyDropdownOpen] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState('');
 
   const loadOwnerState = async () => {
     if (typeof window === 'undefined') return;
@@ -143,20 +156,9 @@ export default function OwnerLayout({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setPropertyDropdownOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
   const handleSelectProperty = (propId: string, propName: string) => {
     setSelectedPropertyId(propId);
     setPropertyName(propName);
-    setPropertyDropdownOpen(false);
     if (typeof window !== 'undefined') {
       localStorage.setItem('apnaspace_active_property_id', propId);
       window.dispatchEvent(
@@ -165,6 +167,13 @@ export default function OwnerLayout({ children }: { children: ReactNode }) {
         }),
       );
     }
+  };
+
+  const handleGlobalSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = globalSearch.trim();
+    if (!q) return;
+    router.push(`/owner/residents?search=${encodeURIComponent(q)}`);
   };
 
   const handleLogout = () => {
@@ -201,44 +210,38 @@ export default function OwnerLayout({ children }: { children: ReactNode }) {
         sections={navSections}
         userLabel={ownerDisplayName}
         userSubLabel={user?.email || user?.mobile}
+        notificationsHref="/owner/notifications"
+        helpHref="/owner/operations"
+        settingsHref="/owner/settings"
+        mobileBottomNav={mobileBottomNav}
+        headerLeft={
+          <div className="flex items-center gap-3 w-full max-w-2xl">
+            <PropertySwitcher
+              properties={properties}
+              selectedPropertyId={selectedPropertyId}
+              propertyName={propertyName}
+              onSelect={handleSelectProperty}
+            />
+            <form onSubmit={handleGlobalSearchSubmit} className="relative flex-1 max-w-sm">
+              <Search className="w-4 h-4 text-ink-light absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                placeholder="Search residents, rooms..."
+                className="w-full h-9 pl-9 pr-3 rounded-xl border border-surface-border bg-surface text-xs text-ink placeholder:text-ink-light focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition-colors"
+              />
+            </form>
+          </div>
+        }
         headerActions={
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setPropertyDropdownOpen((o) => !o)}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/80 hover:bg-slate-200/70 text-xs font-semibold text-slate-700 border border-slate-200/80 transition"
-            >
-              <Building2 className="w-3.5 h-3.5 text-[#1F4B99]" />
-              <span className="max-w-[140px] truncate">{propertyName}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-
-            {propertyDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-slate-200 shadow-float py-1.5 z-50">
-                <button
-                  type="button"
-                  onClick={() => handleSelectProperty('all', 'All Properties')}
-                  className="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between hover:bg-slate-50"
-                >
-                  <span className="font-semibold text-slate-800">All Properties</span>
-                  {selectedPropertyId === 'all' && <Check className="w-3.5 h-3.5 text-[#1F4B99]" />}
-                </button>
-                {properties.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => handleSelectProperty(p.id, p.name)}
-                    className="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between hover:bg-slate-50"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-medium text-slate-800 truncate">{p.name}</div>
-                      {p.city && <div className="text-[10px] text-slate-400 truncate">{p.city}</div>}
-                    </div>
-                    {selectedPropertyId === p.id && <Check className="w-3.5 h-3.5 text-[#1F4B99] shrink-0" />}
-                  </button>
-                ))}
-              </div>
-            )}
+          <div className="md:hidden">
+            <PropertySwitcher
+              properties={properties}
+              selectedPropertyId={selectedPropertyId}
+              propertyName={propertyName}
+              onSelect={handleSelectProperty}
+            />
           </div>
         }
         onLogout={handleLogout}

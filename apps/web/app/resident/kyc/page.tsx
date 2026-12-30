@@ -296,7 +296,7 @@ export default function ResidentKycPage() {
                 type="checkbox"
                 checked={consentAccepted}
                 onChange={(e) => setConsentAccepted(e.target.checked)}
-                className="w-4 h-4 rounded text-[#1F4B99] mt-0.5 focus:ring-[#1F4B99]"
+                className="w-4 h-4 rounded text-[#0064F6] mt-0.5 focus:ring-[#0064F6]"
               />
               <label htmlFor="kyc-consent" className="text-xs text-[#0F172A] leading-relaxed cursor-pointer">
                 I hereby declare that the identity documents submitted belong to me and I consent to
@@ -309,7 +309,7 @@ export default function ResidentKycPage() {
               <button
                 onClick={handleStartKyc}
                 disabled={starting || !consentAccepted}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-[#1F4B99] hover:bg-[#163875] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-[#0064F6] hover:bg-[#0050CC] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>
